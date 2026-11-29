@@ -23,6 +23,9 @@
     <div id="upPrev" style="margin-top:12px"></div>
     <div class="muted" id="upMsg" style="margin-top:10px"></div>
   </section>
+  <section class="card" style="margin-bottom:16px"><h2>Performance · how long did it take?</h2>
+    <div id="perf"></div>
+  </section>
   <section class="card">
     <div class="row" style="margin-bottom:12px">
       <input id="q" placeholder="Search name, unit, campaign, type, purpose…" style="max-width:420px">
@@ -42,6 +45,7 @@
   </section>
 </main>
 <script src="/js/wx.js"></script>
+<script src="/js/perf.js"></script>
 <script src="/js/upload.js"></script>
 <script>
   let ALL = [], sortK = 'id', sortD = -1;
@@ -186,7 +190,8 @@
     } catch (e) { $('upMsg').textContent = 'Not uploaded: ' + e.message; $('upGo').disabled = false; }
   }
 
-  WX.start('logs').then(async () => {
+  WX.start('logs').then(async (me) => {
+    WX.api('/api/systems').then(({ systems }) => WXPerf.mount($('perf'), { me, systems })).catch(() => { $('perf').textContent = 'The systems did not load.'; });
     $('upBtn').onclick = () => { $('up').hidden = !$('up').hidden; };
     $('upFile').onchange = () => { pick = { log: null, page: null, rec: null, look: null }; picked([...$('upFile').files]); };
     $('upPage').onchange = () => picked([...$('upPage').files]);

@@ -85,3 +85,11 @@ CREATE TABLE IF NOT EXISTS blobs (
   updated TEXT NOT NULL,
   size    INTEGER NOT NULL
 );
+
+-- A log's specs edited on the site (29.11): name, purpose, tire size. Kept apart from logs.row so a laptop sending
+-- the log again (its Notes as they were) never undoes them: every ingest lays them over the incoming row.
+CREATE TABLE IF NOT EXISTS log_edits (
+  id      TEXT PRIMARY KEY,                       -- logs.id
+  name    TEXT, purpose TEXT, tire TEXT,          -- NULL: not edited (the log's own value stands)
+  by      TEXT NOT NULL, at TEXT NOT NULL
+);

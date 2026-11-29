@@ -1,0 +1,184 @@
+/* perf.js - the Performance window: "how long did it take?" on the logged runs of a system.
+
+   Ask a deflate or an inflate between two pressures; every logged run of the system that went through them comes
+   back with the time that part took in that very run (read off the run's own pressure curve, GET
+   /api/systems/<id>/runs). The answer leads: the median time, then each run with its own time, a bar against the
+   slowest. Runs that cover only part of the range fold below. A run's log specs (name, purpose, tire size) can be
+   edited from its row (PUT /api/logs/<id>/specs).
+
+     WXPerf.mount(el, {me, system})          a system page: that system
+     WXPerf.mount(el, {me, systems: [...]})  the Logs tab: a system picker first
+*/
+(function () {
+  const css = `
+.wxp-ask { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 18px; }
+.wxp-seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--field); }
+.wxp-seg button { font: inherit; font-weight: 700; font-size: 13px; border: 0; background: transparent; color: var(--muted);
+  padding: 7px 14px; border-radius: 9px; cursor: pointer; transition: background-color 160ms var(--wxp-ease), color 160ms var(--wxp-ease); }
+.wxp-seg button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.wxp-psi { position: relative; display: inline-flex; align-items: center; }
+.wxp-psi input { width: 6.6em; padding-right: 38px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.wxp-psi span { position: absolute; right: 11px; font-size: 11px; font-weight: 700; color: var(--text-3); pointer-events: none; }
+.wxp-arrow { color: var(--text-3); font-weight: 700; }
+.wxp-ask select { width: auto; max-width: 240px; }
+.wxp-out { animation: wxp-in 180ms var(--wxp-ease); }
+@keyframes wxp-in { from { opacity: 0; transform: translateY(4px); } }
+.wxp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 2px 0 16px; }
+.wxp-big { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.wxp-big small { font-size: 17px; font-weight: 700; letter-spacing: 0; color: var(--muted); margin-left: 3px; }
+.wxp-head .muted { font-size: 13px; }
+.wxp-runs { display: flex; flex-direction: column; gap: 6px; }
+.wxp-run { display: grid; grid-template-columns: 7.2em 1fr auto; gap: 4px 16px; align-items: center; padding: 11px 14px;
+  border-radius: 14px; background: var(--fill); cursor: pointer; transition: background-color 160ms var(--wxp-ease); }
+.wxp-run:hover { background: var(--hover); }
+.wxp-t { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wxp-t small { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
+.wxp-bar { height: 4px; border-radius: 4px; background: var(--fill-2); margin-top: 6px; overflow: hidden; }
+.wxp-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent-lo), var(--accent-hi)); }
+.wxp-what { min-width: 0; }
+.wxp-what b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wxp-what div { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wxp-side { text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wxp-side b { color: var(--text); font-size: 13px; }
+.wxp-edit { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 4px 6px; margin-left: 6px;
+  border-radius: 8px; transition: transform 120ms var(--wxp-ease), background-color 120ms var(--wxp-ease); }
+.wxp-edit:hover { background: var(--fill-2); color: var(--text); }
+.wxp-edit:active { transform: scale(0.94); }
+.wxp-part { margin-top: 18px; }
+.wxp-part summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--muted); list-style: none; padding: 6px 0; }
+.wxp-part summary::-webkit-details-marker { display: none; }
+.wxp-part summary::before { content: "›"; display: inline-block; margin-right: 8px; transition: transform 160ms var(--wxp-ease); }
+.wxp-part[open] summary::before { transform: rotate(90deg); }
+.wxp-part .wxp-run { background: transparent; border: 1px dashed var(--line-2); }
+.wxp-note { font-size: 12px; color: var(--text-3); margin: 14px 0 0; max-width: 80ch; }
+.wxp-empty { padding: 18px 0 4px; color: var(--muted); }
+dialog.wxp-dlg { border: 0; padding: 22px 24px; border-radius: 20px; width: min(440px, calc(100vw - 32px)); color: var(--text);
+  background: var(--panel); box-shadow: 0 24px 60px -18px rgba(0,0,0,.45); }
+dialog.wxp-dlg[open] { animation: wxp-pop 200ms var(--wxp-ease); }
+dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
+@keyframes wxp-pop { from { opacity: 0; transform: scale(0.96); } }
+.wxp-dlg h3 { margin: 0 0 4px; font-size: 17px; letter-spacing: -0.01em; }
+.wxp-dlg p { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+.wxp-dlg label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 12px; }
+.wxp-dlg .row { justify-content: flex-end; gap: 8px; margin-top: 6px; }
+@media (max-width: 640px) {
+  .wxp-run { grid-template-columns: 1fr auto; } .wxp-what { grid-column: 1 / -1; order: 3; }
+  .wxp-big { font-size: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { .wxp-out, dialog.wxp-dlg[open] { animation: none; } }
+:root { --wxp-ease: cubic-bezier(0.23, 1, 0.32, 1); }`;
+  let styled = false;
+  const E = (s) => WX.esc(s);
+  const psi = (x) => (x == null || isNaN(x)) ? '' : (Math.round(x * 10) / 10).toString();
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  function time(s) {                         // under a minute in seconds, else m:ss min
+    if (s == null) return '';
+    if (s < 59.95) return `${(Math.round(s * 10) / 10).toFixed(s < 10 ? 1 : 0)}<small>s</small>`;
+    const v = Math.round(s), m = Math.floor(v / 60);
+    return `${m}:${String(v % 60).padStart(2, '0')}<small>min</small>`;
+  }
+  const plain = (s) => time(s).replace(/<[^>]+>/g, ' ').trim();
+
+  function mount(el, opt) {
+    if (!styled) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); styled = true; }
+    const me = opt.me || {}, canEdit = me.mode === 'developer' || me.grp === 'Engineering';
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('wx_perf_ask') || '{}') || {}; } catch (e) { /* none */ }
+    let kind = saved.kind === 'inflate' ? 'inflate' : 'deflate', last = null;
+    const systems = opt.systems || null;
+    el.innerHTML = `<form class="wxp-ask">
+        ${systems ? `<select data-k="sys" aria-label="System">${systems.map(s => `<option value="${E(s.id)}">${E(s.id)}</option>`).join('')}</select>` : ''}
+        <div class="wxp-seg" role="group" aria-label="Run"><button type="button" data-kind="deflate">Deflate</button><button type="button" data-kind="inflate">Inflate</button></div>
+        <label class="wxp-psi"><input data-k="from" type="number" step="0.5" inputmode="decimal" placeholder="From" aria-label="From, PSI" required><span>PSI</span></label>
+        <span class="wxp-arrow">→</span>
+        <label class="wxp-psi"><input data-k="to" type="number" step="0.5" inputmode="decimal" placeholder="To" aria-label="To, PSI" required><span>PSI</span></label>
+        <button class="btn primary" type="submit">Find</button></form><div data-k="out"></div>`;
+    const q = (k) => el.querySelector(`[data-k="${k}"]`), out = q('out');
+    if (saved.from != null) q('from').value = saved.from;
+    if (saved.to != null) q('to').value = saved.to;
+    if (systems && saved.sys && systems.some(s => s.id === saved.sys)) q('sys').value = saved.sys;
+    const seg = () => el.querySelectorAll('.wxp-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+    seg();
+    el.querySelectorAll('.wxp-seg button').forEach(b => b.onclick = () => {
+      if (kind === b.dataset.kind) return;
+      kind = b.dataset.kind; seg();
+      const f = q('from').value, t = q('to').value;           // the other direction: the levels swap with it
+      if (f !== '' && t !== '' && (kind === 'inflate' ? +t < +f : +t > +f)) { q('from').value = t; q('to').value = f; }
+      if (f !== '' && t !== '') find();
+    });
+    el.querySelector('form').onsubmit = (e) => { e.preventDefault(); find(); };
+    if (systems) q('sys').onchange = () => q('from').value !== '' && q('to').value !== '' && find();
+
+    function row(r, a, b, top, part) {
+      const w = top ? Math.max(4, Math.round(r.secs / top * 100)) : 0;
+      const read = !part && (Math.abs(r.from - a) > 0.01 || Math.abs(r.to - b) > 0.01);
+      const tire = [r.tire, r.tire_l ? `${Math.round(r.tire_l)} L` : ''].filter(Boolean).join(' · ');
+      return `<div class="wxp-run" data-log="${E(r.log_id)}" title="Open the log">
+        <div><div class="wxp-t">${time(r.secs)}</div>${part ? '' : `<div class="wxp-bar"><i style="width:${w}%"></i></div>`}</div>
+        <div class="wxp-what"><b>${E(r.log)}</b>
+          <div>${E(r.date)} ${E((r.at || '').slice(0, 5))} · ${E(r.unit_name || r.unit)}${tire ? ' · ' + E(tire) : ''}${r.temp != null ? ` · ${WX.num(r.temp, 0)} °C` : ''}</div>
+          <div>Performed ${psi(r.p0)} → ${psi(r.p1)} PSI in ${plain(r.flow)}${part || read ? ` · this part ${psi(r.from)} → ${psi(r.to)}` : ''}</div></div>
+        <div class="wxp-side"><b>${WX.num(r.psi_min, 1)}</b> PSI/min${canEdit ? `<button class="wxp-edit" type="button" data-edit="${E(r.log_id)}" title="Edit the log's name, purpose and tire" aria-label="Edit log specs">✎</button>` : ''}</div></div>`;
+    }
+
+    async function find() {
+      const sys = systems ? q('sys').value : opt.system, from = q('from').value, to = q('to').value;
+      if (!sys || from === '' || to === '') return;
+      try { localStorage.setItem('wx_perf_ask', JSON.stringify({ kind, from, to, sys })); } catch (e) { /* not kept */ }
+      let r;
+      try { r = await WX.api(`/api/systems/${encodeURIComponent(sys)}/runs?kind=${kind}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`); }
+      catch (x) { out.innerHTML = `<div class="wxp-empty">${E(x.message || x)}</div>`; return; }
+      last = r;
+      draw();
+    }
+
+    function draw() {
+      const r = last, s = r.summary, top = Math.max(0, ...r.full.map(x => x.secs));
+      let h = s.runs
+        ? `<div class="wxp-head"><span class="wxp-big">${time(s.median_s)}</span>
+             <span class="muted">${s.runs > 1 ? 'median' : 'took'} for ${psi(r.from)} → ${psi(r.to)} PSI · ${plural(s.runs, 'run')} in ${plural(s.logs, 'log')}${s.runs > 1 ? ` · fastest ${plain(s.min_s)}, slowest ${plain(s.max_s)}` : ''}</span></div>
+           <div class="wxp-runs">${r.full.map(x => row(x, r.from, r.to, top, false)).join('')}</div>`
+        : `<div class="wxp-empty">No logged ${r.kind} of ${E(r.system)} went all the way from ${psi(r.from)} to ${psi(r.to)} PSI.</div>`;
+      if (r.partial.length)
+        h += `<details class="wxp-part"${s.runs ? '' : ' open'}><summary>Covers part of it · ${plural(r.partial.length, 'run')}</summary>
+          <div class="wxp-runs">${r.partial.map(x => row(x, r.from, r.to, 0, true)).join('')}</div></details>`;
+      h += `<p class="wxp-note">Read off each run's own pressure curve. A run counts as going all the way when it stopped within ${r.slack_psi} PSI of a level; a partial run covers at least ${r.partial_min.psi} PSI or ${Math.round(r.partial_min.frac * 100)} % of the range (first guesses). Only units whose system is set are here.</p>`;
+      out.innerHTML = `<div class="wxp-out">${h}</div>`;
+      out.querySelectorAll('.wxp-run').forEach(d => d.onclick = (e) => {
+        const ed = e.target.closest('[data-edit]');
+        if (ed) { e.stopPropagation(); edit(ed.dataset.edit); return; }
+        location.href = '/log.html?id=' + encodeURIComponent(d.dataset.log);
+      });
+    }
+
+    async function edit(id) {                // the log's specs: name, purpose, tire size (PUT /api/logs/<id>/specs)
+      let row;
+      try { row = (await WX.api('/api/logs/' + encodeURIComponent(id))).row; } catch (x) { WX.toast(x.message || x); return; }
+      const d = document.createElement('dialog');
+      d.className = 'wxp-dlg';
+      d.innerHTML = `<form method="dialog"><h3>Log specs</h3><p>${E(row.date)} ${E((row.start || '').slice(0, 5))} · ${E(row.title || row.file || id)}</p>
+        <label>Name<input data-f="name" maxlength="120" value="${E(row.name || '')}" placeholder="${E(row.title || '')}"></label>
+        <label>Purpose<textarea data-f="purpose" rows="3" maxlength="2000">${E(row.purpose || '')}</textarea></label>
+        <label>Tire size<input data-f="tire" maxlength="60" value="${E(row.tire || '')}" placeholder="e.g. 295/80 R22.5"></label>
+        <div class="row"><button class="btn" value="cancel" type="submit">Cancel</button><button class="btn primary" value="save" type="submit">Save</button></div></form>`;
+      document.body.appendChild(d);
+      d.addEventListener('close', async () => {
+        const v = d.returnValue;
+        const body = {};
+        d.querySelectorAll('[data-f]').forEach(i => body[i.dataset.f] = i.value.trim());
+        d.remove();
+        if (v !== 'save') return;
+        try {
+          await WX.api('/api/logs/' + encodeURIComponent(id) + '/specs', { method: 'PUT', body: JSON.stringify(body) });
+          WX.toast('Saved');
+          find();
+        } catch (x) { WX.toast('Not saved: ' + (x.message || x)); }
+      });
+      d.showModal();
+      d.querySelector('[data-f="name"]').focus();
+    }
+
+    if (q('from').value !== '' && q('to').value !== '') find();
+  }
+  window.WXPerf = { mount };
+})();

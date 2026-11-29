@@ -8,12 +8,6 @@
   .cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; margin-bottom: 16px; }
   .txt { white-space: pre-wrap; }
   .up { padding: 10px 0; border-bottom: 1px solid var(--line); } .up:last-child { border: 0; }
-  .ask { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 14px; }
-  .ask label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
-  .ask input { width: 7.5em; } .ask select { width: auto; }
-  .sum { margin: 4px 0 12px; } .sum b { font-size: 18px; }
-  td.big { font-weight: 700; font-variant-numeric: tabular-nums; }
-  h3.part { font-size: 14px; margin: 22px 0 6px; }
   @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -27,14 +21,7 @@
     <section class="card"><h2>Budget</h2><div id="budget"></div></section>
   </div>
   <section class="card" style="margin-bottom:16px"><h2>Updates</h2><div id="ups"></div></section>
-  <section class="card" style="margin-bottom:16px"><h2>Performance: how long did it take?</h2>
-    <p class="muted" style="margin:0 0 12px">Ask for an inflate or a deflate between two pressures: every logged run of this system that went through them, with the time that part took in that very run (read off its own pressure curve).</p>
-    <form class="ask" id="askF">
-      <label>Run<select id="aKind"><option value="deflate">Deflate</option><option value="inflate">Inflate</option></select></label>
-      <label>From, PSI<input id="aFrom" type="number" step="0.5" inputmode="decimal" required></label>
-      <label>To, PSI<input id="aTo" type="number" step="0.5" inputmode="decimal" required></label>
-      <button class="btn primary" type="submit">Find</button>
-    </form>
+  <section class="card" style="margin-bottom:16px"><h2>Performance · how long did it take?</h2>
     <div id="perf"></div>
   </section>
   <section class="card"><h2>Logs on this system</h2>
@@ -42,6 +29,7 @@
   </section>
 </main>
 <script src="/js/wx.js"></script>
+<script src="/js/perf.js"></script>
 <script>
   const id = new URLSearchParams(location.search).get('id') || '';
   const $ = (x) => document.getElementById(x);
@@ -75,52 +63,12 @@
       : '<tr><td colspan="6" class="empty">No logs carry this system yet (a unit\'s system is set when it goes on a tire).</td></tr>';
   }
 
-  // ---- Performance: the runs that went through a pressure range (GET /api/systems/<id>/runs)
-  const mss = (s) => { if (s == null) return ''; const v = Math.round(s * 10) / 10, m = Math.floor(v / 60); return `${m}:${(v - m * 60).toFixed(1).padStart(4, '0')}`; };
-  const psi = (x) => WX.num(x, 1);
-  function runRows(rows, part, a, b) {          // a, b: the asked levels (a full run read a hair inside them is said)
-    return rows.map(r => `<tr class="go" onclick="location.href='/log.html?id=${encodeURIComponent(r.log_id)}'">
-      <td style="white-space:nowrap">${WX.esc(r.date)} ${WX.esc((r.at || '').slice(0, 5))}</td><td>${WX.esc(r.log)}</td>
-      <td><span class="pill">${WX.esc(r.unit_name || r.unit)}</span></td>
-      <td>${WX.esc(r.tire || '')}${r.tire_l ? `${r.tire ? ' · ' : ''}${WX.num(r.tire_l, 0)} L` : ''}</td>
-      <td style="white-space:nowrap">${psi(r.p0)} → ${psi(r.p1)} <span class="muted">in ${mss(r.flow)}</span></td>
-      <td class="n">${WX.num(r.temp, 1)}</td>
-      ${part ? `<td style="white-space:nowrap">${psi(r.from)} → ${psi(r.to)}</td>` : ''}
-      <td class="n big">${mss(r.secs)}${!part && (Math.abs(r.from - a) > 0.01 || Math.abs(r.to - b) > 0.01) ? `<div class="muted" style="font-size:11px;font-weight:400">${psi(r.from)} → ${psi(r.to)}</div>` : ''}</td><td class="n">${WX.num(r.psi_min, 2)}</td></tr>`).join('');
-  }
-  function head(part, a, b) {
-    return `<thead><tr><th>Date · time</th><th>Log</th><th>Unit</th><th>Tire</th><th>Performed</th><th class="n">Unit °C</th>
-      ${part ? '<th>Part covered</th>' : ''}<th class="n">Time ${part ? 'for that part' : `${psi(a)} → ${psi(b)}`}</th><th class="n">PSI/min</th></tr></thead>`;
-  }
-  async function ask(e) {
-    e && e.preventDefault();
-    const kind = $('aKind').value, from = $('aFrom').value, to = $('aTo').value;
-    if (from === '' || to === '') return;
-    $('perf').innerHTML = '<div class="muted">Looking…</div>';
-    let r;
-    try { r = await WX.api(`/api/systems/${encodeURIComponent(id)}/runs?kind=${kind}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`); }
-    catch (x) { $('perf').innerHTML = `<div class="muted">${WX.esc(x.message || x)}</div>`; return; }
-    const s = r.summary, word = kind === 'inflate' ? 'inflate' : 'deflate';
-    let h = s.runs
-      ? `<div class="sum"><b>${mss(s.median_s)}</b> <span class="muted">median for ${psi(r.from)} → ${psi(r.to)} PSI · ${s.runs} run${s.runs === 1 ? '' : 's'} in ${s.logs} log${s.logs === 1 ? '' : 's'}${s.runs > 1 ? ` · from ${mss(s.min_s)} to ${mss(s.max_s)}` : ''}</span></div>
-         <div class="tablewrap"><table class="t">${head(false, r.from, r.to)}<tbody>${runRows(r.full, false, r.from, r.to)}</tbody></table></div>`
-      : `<div class="muted">No logged ${word} of this system went all the way from ${psi(r.from)} to ${psi(r.to)} PSI.</div>`;
-    if (r.partial.length)
-      h += `<h3 class="part">Covers part of it <span class="muted" style="font-weight:400">(${r.partial.length} run${r.partial.length === 1 ? '' : 's'})</span></h3>
-        <div class="tablewrap"><table class="t">${head(true)}<tbody>${runRows(r.partial, true)}</tbody></table></div>`;
-    h += `<p class="muted" style="font-size:12px;margin:10px 0 0">A run counts as going all the way when it stopped within ${r.slack_psi} PSI of a level; a partial run covers at least ${r.partial_min.psi} PSI or ${Math.round(r.partial_min.frac * 100)} % of the range (first guesses). Only runs of units whose system is set (when they went on a tire) are here.</p>`;
-    $('perf').innerHTML = h;
-    try { localStorage.setItem('wx_perf_ask', JSON.stringify({ kind, from, to })); } catch (x) { /* not kept */ }
-  }
-  $('askF').onsubmit = ask;
-  try { const a = JSON.parse(localStorage.getItem('wx_perf_ask') || 'null'); if (a) { $('aKind').value = a.kind; $('aFrom').value = a.from; $('aTo').value = a.to; } } catch (x) { /* none */ }
-
   async function save(body) {
     await WX.api('/api/systems/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify(Object.assign({ kind: S.kind, vehicle: S.vehicle, reqs: S.reqs, budget: S.budget }, body)) });
     WX.toast('Saved'); load();
   }
   async function load() { const r = await WX.api('/api/systems/' + encodeURIComponent(id)); S = r.system; draw(r.logs); }
-  WX.start('systems').then((me) => { ME = me; return load(); }).catch(() => { $('t').textContent = 'System not found'; });
+  WX.start('systems').then((me) => { ME = me; WXPerf.mount(document.getElementById('perf'), { me, system: id }); return load(); }).catch(() => { $('t').textContent = 'System not found'; });
 </script>
 </body>
 </html>
