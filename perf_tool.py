@@ -282,7 +282,7 @@ def system_of(rel, unit, names=None, entry=None):
         if camp in LEFT_OUT:
             return None, LEFT_OUT[camp]
     entry = entry or {}
-    s, L = entry.get("perf_system"), entry.get("tire_l")
+    s, L = psys.canonical(entry.get("perf_system")), entry.get("tire_l")
     if not s or not L:
         miss = " and ".join(w for w, v in (("tire volume", L), ("system", s)) if not v)
         return None, f"needs a tire: no {miss} for unit {unit} in this log (set it in the Data Center, Performance)"

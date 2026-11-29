@@ -56,6 +56,7 @@
       shape_depth: med(shapes.map(s => s.depth)), shape_w: med(shapes.map(s => s.w)),
       shape_noise: med(saved.map(x => x.noise_mm)) ?? med(shapes.map(s => s.noise_mm ?? s.v_rms_mm)),
       saved: saved.length, speed_gyro: gyro, speed_said: said.slice(0, 6).map(([k, v]) => `${k} ${v}`), flags,
+      rec_v: rec.version || 0,                   // below 2: a laptop Data Center analyzes it again (catch_up)
     };
   }
 

@@ -241,39 +241,61 @@ async function pull(env: Env, p: string): Promise<Response | null> {
 }
 
 // ------------------------------------------------------------------ a log's specs edited on the site (29.11)
-// Name, purpose, tire size. log_edits keeps them, so a laptop sending the log again never undoes them: every ingest
-// lays them over the incoming row (and the tire over its runs).
+// Name, purpose, tire size, tire volume [L], system: anyone signed in. log_edits keeps them, so a laptop sending the
+// log again never undoes them: every ingest lays them over the incoming row (the volume and system on every unit of
+// the log) and over its runs.
 const SPECS: Record<string, number> = { name: 120, purpose: 2000, tire: 60 };
+type Edit = { name: string | null; purpose: string | null; tire: string | null; tire_l: number | null; perf_system: string | null };
 
-async function withEdits(env: Env, id: string, row: any): Promise<{ row: any; tire: string | null }> {
-  const e: any = await env.DB.prepare("SELECT name, purpose, tire FROM log_edits WHERE id = ?").bind(id).first();
-  if (!e) return { row, tire: null };
+function lay(row: any, e: Edit): any {
   const out = { ...row };
-  for (const k of Object.keys(SPECS)) if (e[k] !== null && e[k] !== undefined) out[k] = e[k];
-  return { row: out, tire: e.tire ?? null };
+  for (const k of Object.keys(SPECS)) if ((e as any)[k] != null) out[k] = (e as any)[k];
+  if (e.tire_l != null || e.perf_system != null) {
+    out.units = (out.units || []).map((u: any) => ({ ...u, ...(e.tire_l != null ? { tire_l: e.tire_l } : {}),
+      ...(e.perf_system != null ? { perf_system: e.perf_system } : {}) }));
+    if (e.tire_l != null) out.tire_l = e.tire_l;
+  }
+  return out;
+}
+const systemsOf = (r: any) => [...new Set((r.units || []).map((u: any) => u.perf_system || u.system).filter(Boolean))].join(",");
+const fixRuns = (env: Env, id: string, e: Edit) => env.DB.prepare(
+  "UPDATE runs SET tire = COALESCE(?, tire), tire_l = COALESCE(?, tire_l), system = COALESCE(?, system) WHERE log_id = ?")
+  .bind(e.tire, e.tire_l, e.perf_system, id);
+
+async function withEdits(env: Env, id: string, row: any): Promise<{ row: any; edit: Edit | null }> {
+  const e: any = await env.DB.prepare("SELECT name, purpose, tire, tire_l, perf_system FROM log_edits WHERE id = ?").bind(id).first();
+  return e ? { row: lay(row, e), edit: e } : { row, edit: null };
 }
 
 async function editSpecs(req: Request, env: Env, id: string, me: Me): Promise<Response> {
-  if (!(me.mode === "developer" || me.grp === "Engineering")) return err(403, "Engineering and developers only");
   const x: any = await env.DB.prepare("SELECT row FROM logs WHERE id = ?").bind(id).first();
   if (!x) return err(404, "no such log");
   const b = (await req.json().catch(() => ({}))) as any;
-  const v: Record<string, string | null> = {};
-  for (const [k, n] of Object.entries(SPECS)) v[k] = typeof b[k] === "string" ? b[k].trim().slice(0, n) : null;
-  if (Object.values(v).every((s) => s === null)) return err(400, "name, purpose or tire needed");
-  const prev: any = await env.DB.prepare("SELECT name, purpose, tire FROM log_edits WHERE id = ?").bind(id).first();
-  for (const k of Object.keys(SPECS)) if (v[k] === null && prev) v[k] = prev[k];
-  const row = JSON.parse(x.row);
-  for (const k of Object.keys(SPECS)) if (v[k] !== null) row[k] = v[k];
-  const st = [
-    env.DB.prepare(`INSERT INTO log_edits (id, name, purpose, tire, by, at) VALUES (?,?,?,?,?,?)
-      ON CONFLICT(id) DO UPDATE SET name=excluded.name, purpose=excluded.purpose, tire=excluded.tire, by=excluded.by, at=excluded.at`)
-      .bind(id, v.name, v.purpose, v.tire, me.name, now()),
-    env.DB.prepare("UPDATE logs SET row = ? WHERE id = ?").bind(JSON.stringify(row), id),
-  ];
-  if (v.tire !== null) st.push(env.DB.prepare("UPDATE runs SET tire = ? WHERE log_id = ?").bind(v.tire, id));
-  await env.DB.batch(st);
-  return json({ ok: true, id, name: row.name, purpose: row.purpose, tire: row.tire });
+  const v: Edit = { name: null, purpose: null, tire: null, tire_l: null, perf_system: null };
+  for (const [k, n] of Object.entries(SPECS)) (v as any)[k] = typeof b[k] === "string" ? b[k].trim().slice(0, n) : null;
+  if (b.tire_l !== undefined && b.tire_l !== null && b.tire_l !== "") {
+    const L = Number(b.tire_l);
+    if (!(L >= 1 && L <= 2000)) return err(400, "the tire volume is in litres, 1 to 2000");
+    v.tire_l = Math.round(L * 10) / 10;
+  }
+  if (typeof b.perf_system === "string" && b.perf_system) {
+    const s = await env.DB.prepare("SELECT id FROM systems WHERE id = ?").bind(b.perf_system).first();
+    if (!s) return err(400, "no such system");
+    v.perf_system = b.perf_system;
+  }
+  if (Object.values(v).every((s) => s === null)) return err(400, "nothing to change");
+  const prev: any = await env.DB.prepare("SELECT name, purpose, tire, tire_l, perf_system FROM log_edits WHERE id = ?").bind(id).first();
+  for (const k of Object.keys(v)) if ((v as any)[k] === null && prev) (v as any)[k] = prev[k];
+  const row = lay(JSON.parse(x.row), v);
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO log_edits (id, name, purpose, tire, tire_l, perf_system, by, at) VALUES (?,?,?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET name=excluded.name, purpose=excluded.purpose, tire=excluded.tire, tire_l=excluded.tire_l,
+        perf_system=excluded.perf_system, by=excluded.by, at=excluded.at`)
+      .bind(id, v.name, v.purpose, v.tire, v.tire_l, v.perf_system, me.name, now()),
+    env.DB.prepare("UPDATE logs SET row = ?, systems = ? WHERE id = ?").bind(JSON.stringify(row), systemsOf(row), id),
+    fixRuns(env, id, v),
+  ]);
+  return json({ ok: true, id, name: row.name, purpose: row.purpose, tire: row.tire, tire_l: row.tire_l, perf_system: v.perf_system });
 }
 
 async function ingest(req: Request, env: Env): Promise<Response> {
@@ -283,18 +305,18 @@ async function ingest(req: Request, env: Env): Promise<Response> {
   for (const [n, v] of Object.entries(b.files)) if (INGEST_FILES.includes(n)) sizes[n] = Number(v) || 0;
   const prev: any = await env.DB.prepare("SELECT files FROM logs WHERE id = ?").bind(b.id).first();
   const files = { ...(prev ? JSON.parse(prev.files) : {}), ...sizes };
-  const { row: r, tire: editedTire } = await withEdits(env, b.id, b.row);   // the site's edits stand
+  const { row: r, edit } = await withEdits(env, b.id, b.row);   // the site's edits stand
   const units = (r.units || []).map((u: any) => u.id).join(",");
-  const systems = [...new Set((r.units || []).map((u: any) => u.perf_system || u.system).filter(Boolean))].join(",");
+  const systems = systemsOf(r);
   await env.DB.prepare(
     `INSERT INTO logs (id, date, start, title, campaign, type, units, systems, row, files, uploaded, by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
      ON CONFLICT(id) DO UPDATE SET date=excluded.date, start=excluded.start, title=excluded.title, campaign=excluded.campaign,
        type=excluded.type, units=excluded.units, systems=excluded.systems, row=excluded.row, files=excluded.files,
-       uploaded=excluded.uploaded, by=excluded.by`)
+       uploaded=excluded.uploaded, by=CASE WHEN logs.by != '' THEN logs.by ELSE excluded.by END`)
     .bind(b.id, r.date || "", r.start || "", r.title || "", r.campaign || "", r.type || "", units, systems,
       JSON.stringify(r), JSON.stringify(files), now(), String(b.by || "").slice(0, 60)).run();
   const runs = await saveRuns(env, b.id, b.runs);
-  if (editedTire !== null) await env.DB.prepare("UPDATE runs SET tire = ? WHERE log_id = ?").bind(editedTire, b.id).run();
+  if (edit) await fixRuns(env, b.id, edit).run();
   return json({ ok: true, id: b.id, files, runs });
 }
 
@@ -323,7 +345,10 @@ async function putPackage(req: Request, env: Env, url: URL): Promise<Response> {
 }
 
 // ------------------------------------------------------------------ people: the site's API
-const rowOf = (x: any) => ({ ...JSON.parse(x.row), files: JSON.parse(x.files), uploaded_cloud: x.uploaded });
+// A log as the site shows it: its row, its files, when it came and who sent it, who last edited its specs.
+const rowOf = (x: any) => ({ ...JSON.parse(x.row), files: JSON.parse(x.files), uploaded_cloud: x.uploaded,
+  uploaded_by: x.by || "", edited_by: x.eby || "", edited_at: x.eat || "" });
+const LOG_COLS = "l.row, l.files, l.uploaded, l.by, e.by AS eby, e.at AS eat FROM logs l LEFT JOIN log_edits e ON e.id = l.id";
 
 async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> {
   const p = url.pathname;
@@ -388,19 +413,19 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
     if (!Object.keys(sizes).length) return err(400, "upload the files first");
     const prev: any = await env.DB.prepare("SELECT files FROM logs WHERE id = ?").bind(id).first();
     const files = { ...(prev ? JSON.parse(prev.files) : {}), ...sizes };
-    const { row: r0, tire: editedTire } = await withEdits(env, id, b.row);   // the site's edits stand
+    const { row: r0, edit } = await withEdits(env, id, b.row);   // the site's edits stand
     const r = { ...r0, id, uploaded: now() };
     const units = (r.units || []).map((u: any) => String(u.id)).join(",");
-    const systems = [...new Set((r.units || []).map((u: any) => u.perf_system || u.system).filter(Boolean))].join(",");
+    const systems = systemsOf(r);
     await env.DB.prepare(
       `INSERT INTO logs (id, date, start, title, campaign, type, units, systems, row, files, uploaded, by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT(id) DO UPDATE SET date=excluded.date, start=excluded.start, title=excluded.title, campaign=excluded.campaign,
          type=excluded.type, units=excluded.units, systems=excluded.systems, row=excluded.row, files=excluded.files,
-         uploaded=excluded.uploaded, by=excluded.by`)
+         uploaded=excluded.uploaded, by=CASE WHEN logs.by != '' THEN logs.by ELSE excluded.by END`)
       .bind(id, String(r.date || ""), String(r.start || ""), String(r.title || ""), String(r.campaign || ""), String(r.type || ""),
         units, systems, JSON.stringify(r), JSON.stringify(files), now(), me.name).run();
     const runs = await saveRuns(env, id, b.runs);
-    if (editedTire !== null) await env.DB.prepare("UPDATE runs SET tire = ? WHERE log_id = ?").bind(editedTire, id).run();
+    if (edit) await fixRuns(env, id, edit).run();
     return json({ ok: true, id, files, runs });
   }
 
@@ -430,14 +455,14 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
   }
 
   if (p === "/api/logs") {
-    const { results } = await env.DB.prepare("SELECT row, files, uploaded FROM logs ORDER BY id DESC LIMIT 2000").all();
+    const { results } = await env.DB.prepare(`SELECT ${LOG_COLS} ORDER BY l.id DESC LIMIT 2000`).all();
     return json({ logs: results.map(rowOf) });
   }
   let m = p.match(/^\/api\/logs\/([^/]+)\/specs$/);
   if (m && req.method === "PUT") return ID_RE.test(m[1]) ? editSpecs(req, env, m[1], me) : err(400, "bad id");
   m = p.match(/^\/api\/logs\/([^/]+)$/);
   if (m) {
-    const x: any = await env.DB.prepare("SELECT row, files, uploaded FROM logs WHERE id = ?").bind(m[1]).first();
+    const x: any = await env.DB.prepare(`SELECT ${LOG_COLS} WHERE l.id = ?`).bind(m[1]).first();
     if (!x) return err(404, "no such log");
     const rec = await env.STORE.get(`logs/${m[1]}/record.json`);
     return json({ row: rowOf(x), record: rec ? await rec.json() : null });
@@ -474,7 +499,7 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
       return json({ ok: true });
     }
     if (!s) return err(404, "no such system");
-    const { results } = await env.DB.prepare("SELECT row, files, uploaded FROM logs WHERE (',' || systems || ',') LIKE ? ORDER BY id DESC")
+    const { results } = await env.DB.prepare(`SELECT ${LOG_COLS} WHERE (',' || l.systems || ',') LIKE ? ORDER BY l.id DESC`)
       .bind(`%,${id},%`).all();
     return json({ system: { ...s, updates: JSON.parse(s.updates) }, logs: results.map(rowOf) });
   }
@@ -511,6 +536,20 @@ export default {
       if (p === "/api/package" && req.method === "PUT") return tokenOk(req, env) ? putPackage(req, env, url) : err(401, "bad token");
       const bm = p.match(/^\/api\/blob\/(.+)$/);
       if (bm && (req.method === "PUT" || req.method === "DELETE")) return tokenOk(req, env) ? putBlob(req, env, bm[1]) : err(401, "bad token");
+      if (req.method === "GET" && tokenOk(req, env)) {      // a laptop Data Center: the logs it should analyze, and their files
+        if (p === "/api/catchup") {
+          const { results } = await env.DB.prepare(
+            "SELECT id, files, row FROM logs WHERE COALESCE(json_extract(row, '$.rec_v'), 0) < 2 ORDER BY id DESC LIMIT 200").all();
+          return json({ logs: (results as any[]).map((x) => ({ id: x.id, files: JSON.parse(x.files), row: JSON.parse(x.row) })) });
+        }
+        const lf = p.match(/^\/logs\/([^/]+)\/file$/);
+        if (lf && ID_RE.test(lf[1])) {
+          const x: any = await env.DB.prepare("SELECT files FROM logs WHERE id = ?").bind(lf[1]).first();
+          const name = x ? Object.keys(JSON.parse(x.files)).find((n) => n.startsWith("log.")) : null;
+          if (!name) return new Response("Not found", { status: 404 });
+          return file(env, `logs/${lf[1]}/${name}`, name, false);
+        }
+      }
       if ((p === "/api/pull" || bm) && req.method === "GET" && tokenOk(req, env)) {   // a laptop: its token is enough
         const r = await pull(env, p);
         if (r) return r;

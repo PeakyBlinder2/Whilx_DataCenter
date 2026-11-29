@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -109,6 +110,7 @@ def row_of(rec, lid):
         or _med([s.get("noise_mm") if s.get("noise_mm") is not None else s.get("v_rms_mm") for s in shapes]),
         saved=sum(len(s.get("saved") or []) for s in shapes),
         speed_gyro=gyro, speed_said=[f"{k} {v:g}" for k, v in said[:6]], flags=flags,
+        rec_v=rec.get("version"),               # the record's version: below 2 = no run curves (catch_up)
         uploaded=dt.datetime.now().isoformat(timespec="seconds"))
 
 
@@ -257,6 +259,68 @@ def remake_records(only=None):
             print(f"[{i}/{len(ids)}] {lid}: not remade: {e}", flush=True)
     print(f"Done: {len(ids) - bad} records remade, {bad} not")
     return bad
+
+
+# ============================================================================ the online Data Center's new logs analyzed
+CATCH_UP_S = 600     # how often the running Data Center looks for them
+
+
+def cloud_catch_up(url=None, token=None):
+    """Every log on the online Data Center without an analysis as the log viewer makes it now (uploaded on the site by
+    someone whose log viewer is older, or with the log alone): its log downloaded, analyzed here, kept in this store,
+    and its record, row and runs sent back (record-only: the site keeps its page). The name, purpose, type and tire
+    typed on the site stay. A log this store already has at version 2 only gets its row sent again. -> (done, failed)."""
+    if url is None or token is None:
+        url, token = cloud_push.settings()
+    if not url or not token:
+        return 0, 0
+    todo = json.loads(cloud_push.get(f"{url}/api/catchup", token))["logs"]
+    done = bad = 0
+    for it in todo:
+        lid, row = it["id"], it.get("row") or {}
+        try:
+            mine = record(lid)
+            if mine and (mine.get("version") or 0) >= 2:
+                ok = cloud_push.push(lid, url, token, record_only=True)
+            else:
+                name = next((n for n in it.get("files") or {} if n.startswith("log.")), None)
+                if name is None:
+                    raise RuntimeError("no log file on the site")
+                data = cloud_push.get(f"{url}/logs/{lid}/file", token, timeout=300)
+                tmpd = Path(tempfile.mkdtemp(prefix="whilx_dc_"))
+                try:
+                    f = tmpd / (Path(row.get("file") or "").name or f"{lid}{name[3:]}")
+                    f.write_bytes(data)
+                    rec, page = _record_from_viewer(f)
+                finally:
+                    shutil.rmtree(tmpd, ignore_errors=True)
+                notes = rec.setdefault("notes", {})
+                for k in ("name", "purpose", "type", "tire", "important"):
+                    if not notes.get(k) and row.get(k):
+                        notes[k] = row[k]                       # what was typed on the site stands
+                rec["conditions"] = dict(rec.get("conditions") or {}, campaign=row.get("campaign") or "Site uploads",
+                                         rel=row.get("rel") or row.get("file") or f.name)
+                if log_id(rec) != lid:
+                    raise RuntimeError(f"the analysis gives another id ({log_id(rec)})")
+                ingest(rec, {name: data, "view.html": page}, push=False)
+                ok = cloud_push.push(lid, url, token, record_only=True)
+            if not ok:
+                raise RuntimeError("not sent back")
+            done += 1
+            print(f"{dt.datetime.now():%H:%M:%S}  analyzed for the online Data Center: {lid}", flush=True)
+        except (Exception, SystemExit) as e:  # noqa: BLE001  (tried again next round)
+            bad += 1
+            print(f"{dt.datetime.now():%H:%M:%S}  {lid}: not analyzed: {e}", flush=True)
+    return done, bad
+
+
+def _catch_up_loop():
+    while True:
+        try:
+            cloud_catch_up()
+        except Exception as e:  # noqa: BLE001  (no network: next round)
+            print(f"online Data Center catch-up: {e}", flush=True)
+        time.sleep(CATCH_UP_S)
 
 
 def refresh_all():
@@ -793,6 +857,8 @@ def serve(port=PORT, open_browser=True):
     url = f"http://127.0.0.1:{port}/"
     print(f"Whilx Data Center: {url}   (store: {STORE})   Ctrl+C to stop", flush=True)
     threading.Thread(target=refresh_all, daemon=True).start()   # a page for a stored log that has none
+    if all(cloud_push.settings()):                                # the site's new logs analyzed here, every CATCH_UP_S
+        threading.Thread(target=_catch_up_loop, daemon=True, name="cloud-catch-up").start()
     if open_browser:
         webbrowser.open(url)
     try:
@@ -807,9 +873,14 @@ def main():
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--no-open", action="store_true")
     ap.add_argument("--scan", action="store_true", help="take in every log in LOGS with a view page first")
+    ap.add_argument("--catch-up", action="store_true", help="analyze the online Data Center's logs that need it, then exit")
     ap.add_argument("--records", nargs="*", metavar="ID", help="remake every stored log's record (or these ids), "
                     "pages kept, then exit")
     a = ap.parse_args()
+    if a.catch_up:
+        n, b = cloud_catch_up()
+        print(f"Done: {n} analyzed, {b} not")
+        sys.exit(1 if b else 0)
     if a.records is not None:
         sys.exit(1 if remake_records(a.records or None) else 0)
     if a.scan:

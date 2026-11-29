@@ -4,6 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Logs · Whilx Data Center</title>
 <link rel="stylesheet" href="/css/wx.css">
+<style>
+  .miss { color: #d13b52; font-weight: 700; font-size: 12px; }
+  td.tmiss { background: color-mix(in srgb, #d13b52 9%, transparent); }
+  .pen { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px 6px; margin-left: 4px; border-radius: 7px; }
+  .pen:hover { background: var(--fill-2); color: var(--text); } .pen:active { transform: scale(0.94); }
+</style>
 </head>
 <body>
 <main>
@@ -16,6 +22,9 @@
       <label class="f" style="flex:2;min-width:240px;margin:0"><span>Files</span><input type="file" id="upFile" multiple accept=".xlsx,.xlsm,.csv,.html,.htm"></label>
       <label class="f" style="flex:1;min-width:160px;margin:0"><span>Name</span><input id="upName" placeholder="e.g. Dyno 60 km/h"></label>
       <label class="f" style="flex:2;min-width:200px;margin:0"><span>Purpose</span><input id="upPurpose" placeholder="What the test was for"></label>
+      <label class="f" style="flex:1;min-width:150px;margin:0"><span>Tire size *</span><input id="upTire" placeholder="e.g. 295/80 R22.5"></label>
+      <label class="f" style="flex:0 0 7em;margin:0"><span>Volume, L *</span><input id="upVol" type="number" min="1" max="2000" step="0.5" inputmode="decimal"></label>
+      <label class="f" style="flex:1;min-width:170px;margin:0"><span>System</span><select id="upSys"><option value="">As in the log</option></select></label>
       <button class="btn primary" id="upGo" disabled>Upload</button>
     </div>
     <input type="file" id="upPage" accept=".html,.htm" hidden>
@@ -36,7 +45,7 @@
     <div class="tablewrap"><table class="t">
       <thead><tr>
         <th data-k="id">Date</th><th data-k="name">Name</th><th data-k="type">Type</th><th data-k="campaign">Campaign</th><th>Units</th>
-        <th data-k="tire_l" class="n">Tire L</th><th data-k="dur_s" class="n">Min</th><th data-k="inf_rate" class="n">Inflate PSI/min</th>
+        <th data-k="tire_l">Tire</th><th data-k="dur_s" class="n">Min</th><th data-k="inf_rate" class="n">Inflate PSI/min</th>
         <th data-k="def_rate" class="n">Deflate PSI/min</th><th data-k="heat" class="n">Heat °C/min</th><th data-k="shape_depth" class="n">Dip mm</th>
         <th data-k="speed_gyro" class="n">Gyro km/h</th><th>Flags</th><th data-k="uploaded_cloud">Uploaded</th>
       </tr></thead>
@@ -66,11 +75,12 @@
       <td><b>${WX.esc(l.name || l.title)}</b>${l.purpose ? `<div class="muted">${WX.esc(l.purpose)}</div>` : ''}</td>
       <td>${WX.esc(l.type)}</td><td class="muted">${WX.esc(l.campaign)}</td>
       <td>${(l.units || []).map(u => `<span class="pill">${WX.esc(u.name || u.id)}</span>`).join('')}</td>
-      <td class="n">${WX.num(l.tire_l, 0)}</td><td class="n">${WX.num((l.dur_s || 0) / 60, 1)}</td>
+      <td style="white-space:nowrap" ${!l.tire || !l.tire_l ? 'class="tmiss"' : ''}>${l.tire ? WX.esc(l.tire) : '<span class="miss">size missing</span>'}<br>${l.tire_l ? `${WX.num(l.tire_l, 0)} L` : '<span class="miss">volume missing</span>'}<button class="pen" type="button" data-edit="${WX.esc(l.id)}" title="Edit the log's name, purpose, tire and system" aria-label="Edit log specs">✎</button></td>
+      <td class="n">${WX.num((l.dur_s || 0) / 60, 1)}</td>
       <td class="n">${WX.num(l.inf_rate, 2)}</td><td class="n">${WX.num(l.def_rate, 2)}</td><td class="n">${WX.num(l.heat, 2)}</td>
       <td class="n">${l.shape ? WX.num(l.shape_depth, 1) : ''}</td><td class="n">${WX.num(l.speed_gyro, 1)}</td>
       <td>${(l.flags || []).map(f => `<div class="flag">${WX.esc(f)}</div>`).join('')}</td>
-      <td class="muted" style="white-space:nowrap">${WX.when(l.uploaded_cloud)}</td></tr>`).join('')
+      <td class="muted" style="white-space:nowrap">${WX.when(l.uploaded_cloud)}${l.uploaded_by ? `<div style="font-size:11px">by ${WX.esc(l.uploaded_by)}</div>` : ''}${l.edited_by ? `<div style="font-size:11px">edited by ${WX.esc(l.edited_by)}</div>` : ''}</td></tr>`).join('')
       : '<tr><td colspan="14" class="empty">No logs match.</td></tr>';
   }
 
@@ -169,6 +179,8 @@
     else { const r = U.rawRow(pick.log, pick.look || { units: [], notes: {} }); id = r.id; row = r.row; }
     if ($('upName').value.trim()) row.name = $('upName').value.trim();
     if ($('upPurpose').value.trim()) row.purpose = $('upPurpose').value.trim();
+    const tireIn = $('upTire').value.trim() || row.tire || '', volIn = $('upVol').value || row.tire_l || '';
+    if (!tireIn || !volIn) { $('upMsg').innerHTML = '<span class="miss">Type the tire size and its volume first.</span>'; return; }
     const parts = [];
     if (pick.log) parts.push(['log.' + pick.log.name.split('.').pop().toLowerCase(), pick.log]);
     if (pick.page) parts.push(['view.html', pick.page]);
@@ -183,6 +195,7 @@
       }
       const runs = pick.rec ? U.runsOf(pick.rec) : undefined;   // a page's record: its runs for the system pages
       await send(`/api/upload/${id}`, 'POST', JSON.stringify({ row, files, runs }), () => {});
+      await WX.api(`/api/logs/${id}/specs`, { method: 'PUT', body: JSON.stringify({ tire: tireIn, tire_l: volIn, perf_system: $('upSys').value }) });
       $('upMsg').innerHTML = `Uploaded. <a href="/log.html?id=${encodeURIComponent(id)}">Open it</a>`;
       pick = { log: null, page: null, rec: null, look: null };
       $('upFile').value = ''; $('upName').value = ''; $('upPurpose').value = ''; $('upHint').innerHTML = ''; $('upPrev').innerHTML = '';
@@ -191,7 +204,16 @@
   }
 
   WX.start('logs').then(async (me) => {
-    WX.api('/api/systems').then(({ systems }) => WXPerf.mount($('perf'), { me, systems })).catch(() => { $('perf').textContent = 'The systems did not load.'; });
+    WX.api('/api/systems').then(({ systems }) => {
+      WXPerf.mount($('perf'), { me, systems });
+      for (const s of systems) $('upSys').insertAdjacentHTML('beforeend', `<option>${WX.esc(s.id)}</option>`);
+    }).catch(() => { $('perf').textContent = 'The systems did not load.'; });
+    $('rows').addEventListener('click', (e) => {            // the pencil: the log's specs, without opening the log
+      const b = e.target.closest('[data-edit]');
+      if (!b) return;
+      e.stopPropagation();
+      WXPerf.editLog(me, b.dataset.edit, async () => { ALL = (await WX.api('/api/logs')).logs; draw(); });
+    }, true);
     $('upBtn').onclick = () => { $('up').hidden = !$('up').hidden; };
     $('upFile').onchange = () => { pick = { log: null, page: null, rec: null, look: null }; picked([...$('upFile').files]); };
     $('upPage').onchange = () => picked([...$('upPage').files]);

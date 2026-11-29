@@ -1573,7 +1573,9 @@ def build(path, tire=True):
         u["sheet"] = sheet
         u["label"] = unit_label(u["id"], u["name"]) + (f" · {sheet}" if sheet else "")
         t = ((log_notes or {}).get("tires") or {}).get(u["id"]) or {}
-        u["tire_l"], u["perf_system"] = t.get("tire_l"), t.get("perf_system")
+        reg = dash.get(u["id"], {})              # the log's Notes first; else the unit's tire and system in the registry
+        u["tire_l"] = t.get("tire_l") or reg.get("tire_l")
+        u["perf_system"] = _system_now(t.get("perf_system") or reg.get("perf_system"))
     maps = _perf_maps()
     for u in units:                              # every run against its system's map as it stands before this log
         perf_compare(u, maps)
@@ -1655,8 +1657,17 @@ SUMMARY_V = 2              # 2 (29.11): every run has n, flow and its curve (whe
 SPEED_TEXT = re.compile(r"(\d+(?:\.\d+)?)\s*km\s*/?\s*h\b", re.I)
 
 
+def _system_now(key):
+    """A system's key as dash/perf_systems.json has it now (Scania merged into Egged, 29.11)."""
+    try:
+        import perf_systems
+        return perf_systems.canonical(key)
+    except Exception:  # noqa: BLE001  (an older software folder: the key as it is)
+        return key
+
+
 def _unit_names():
-    """device id -> {name, system}: dash/units.json, this laptop's dash/units.local.json over it."""
+    """device id -> {name, system, tire_l, perf_system}: dash/units.json, this laptop's dash/units.local.json over it."""
     out = {}
     for f in ("units.json", "units.local.json"):
         try:
@@ -1665,7 +1676,7 @@ def _unit_names():
             continue
         for k, v in u.items():
             if isinstance(v, dict):
-                out.setdefault(k, {}).update({x: v[x] for x in ("name", "system") if x in v})
+                out.setdefault(k, {}).update({x: v[x] for x in ("name", "system", "tire_l", "perf_system") if x in v})
     return out
 
 

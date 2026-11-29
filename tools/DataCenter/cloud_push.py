@@ -71,6 +71,13 @@ def _send(url, token, method, data, ctype, timeout):
         return r.status == 200
 
 
+def get(url, token, timeout=60.0):
+    """GET with the laptop's token -> the body."""
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as r:
+        return r.read()
+
+
 def _t_of(start, t):
     """The time of day a run began: the log's start + the run's own t [s]."""
     try:

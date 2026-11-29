@@ -48,8 +48,11 @@ CREATE TABLE IF NOT EXISTS systems (
 INSERT OR IGNORE INTO systems (id, kind, vehicle) VALUES
   ('Stellantis BD-07x2', 'Private', 'Stellantis'),
   ('Stellantis BD-07x3', 'Private', 'Stellantis'),
-  ('Egged ARB-Singlex1', 'Heavy', 'Egged'),
-  ('Scania ARB-Singlex1', 'Heavy', 'Scania');
+  ('Egged ARB-Singlex1', 'Heavy', 'Egged & Scania');
+-- 29.11 Scania merged into Egged (one ARB-Single system), run once on the live D1:
+--   DELETE FROM systems WHERE id = 'Scania ARB-Singlex1'; UPDATE systems SET vehicle = 'Egged & Scania' WHERE id = 'Egged ARB-Singlex1';
+--   UPDATE runs SET system = 'Egged ARB-Singlex1' WHERE system = 'Scania ARB-Singlex1';
+--   UPDATE log_edits SET perf_system = 'Egged ARB-Singlex1' WHERE perf_system = 'Scania ARB-Singlex1';
 
 -- One row a download package (tools/Release/make_packages.py): dashboard | full.
 CREATE TABLE IF NOT EXISTS downloads (
@@ -86,10 +89,12 @@ CREATE TABLE IF NOT EXISTS blobs (
   size    INTEGER NOT NULL
 );
 
--- A log's specs edited on the site (29.11): name, purpose, tire size. Kept apart from logs.row so a laptop sending
+-- A log's specs edited on the site (29.11): name, purpose, tire size, tire volume, system. Kept apart from logs.row so a laptop sending
 -- the log again (its Notes as they were) never undoes them: every ingest lays them over the incoming row.
 CREATE TABLE IF NOT EXISTS log_edits (
   id      TEXT PRIMARY KEY,                       -- logs.id
   name    TEXT, purpose TEXT, tire TEXT,          -- NULL: not edited (the log's own value stands)
-  by      TEXT NOT NULL, at TEXT NOT NULL
+  by      TEXT NOT NULL, at TEXT NOT NULL,
+  tire_l  REAL, perf_system TEXT                  -- the tire volume [L] and the system, on every unit of the log
 );
+-- Added 29.11 to a live table (once, already run): ALTER TABLE log_edits ADD COLUMN tire_l REAL; ALTER TABLE log_edits ADD COLUMN perf_system TEXT;

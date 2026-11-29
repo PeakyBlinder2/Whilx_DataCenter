@@ -21,7 +21,9 @@
     document.getElementById('t').textContent = l.name || l.title;
     document.getElementById('s').innerHTML = [`${WX.esc(l.date)} ${WX.esc(l.start)}`, WX.esc(l.type), WX.esc(l.campaign),
       (l.units || []).map(u => `<span class="pill">${WX.esc(u.name || u.id)}${u.perf_system ? ' · ' + WX.esc(u.perf_system) : ''}</span>`).join(''),
-      l.purpose ? WX.esc(l.purpose) : ''].filter(Boolean).join(' · ');
+      l.purpose ? WX.esc(l.purpose) : ''].filter(Boolean).join(' · ') +
+      `<div class="muted" style="font-size:12px;margin-top:6px">Uploaded ${WX.when(l.uploaded_cloud)}${l.uploaded_by ? ' by ' + WX.esc(l.uploaded_by) : ''}` +
+      `${l.edited_by ? ` · specs edited ${WX.when(l.edited_at)} by ${WX.esc(l.edited_by)}` : ''}</div>`;
     const acts = [`<a class="btn" href="/logs/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">Open page in a tab</a>`];
     if (me.mode === 'developer' || me.grp === 'Engineering') acts.push(`<a class="btn primary" href="/logs/${encodeURIComponent(id)}/file">Download the log</a>`);
     document.getElementById('acts').innerHTML = acts.join('');

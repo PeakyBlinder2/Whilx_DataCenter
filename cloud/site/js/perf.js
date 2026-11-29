@@ -8,6 +8,8 @@
 
      WXPerf.mount(el, {me, system})          a system page: that system
      WXPerf.mount(el, {me, systems: [...]})  the Logs tab: a system picker first
+     WXPerf.editLog(me, id, onSaved)         the log specs sheet alone (the Logs table's ✎)
+   A missing tire size or volume shows in red; anyone signed in fills it in (Yuval 29.11).
 */
 (function () {
   const css = `
@@ -50,6 +52,8 @@ table.wxp-t { width: 100%; border-collapse: collapse; font-size: 13px; font-vari
   border-radius: 8px; transition: transform 120ms var(--wxp-ease), background-color 120ms var(--wxp-ease); }
 .wxp-edit:hover { background: var(--fill-2); color: var(--text); }
 .wxp-edit:active { transform: scale(0.94); }
+.wxp-miss { color: #d13b52; font-weight: 700; }
+.wxp-t td.wxp-misscell { background: color-mix(in srgb, #d13b52 9%, transparent); }
 .wxp-part .wxp-wrap { background: transparent; border: 1px dashed var(--line-2); }
 .wxp-note { font-size: 12px; color: var(--text-3); margin: 14px 0 0; max-width: 80ch; }
 .wxp-empty { padding: 18px 0 4px; color: var(--muted); }
@@ -79,7 +83,7 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
 
   function mount(el, opt) {
     if (!styled) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); styled = true; }
-    const me = opt.me || {}, canEdit = me.mode === 'developer' || me.grp === 'Engineering';
+    const me = opt.me || {}, canEdit = true;      // anyone signed in edits a log's specs (Yuval 29.11)
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem('wx_perf_ask') || '{}') || {}; } catch (e) { /* none */ }
     let kind = saved.kind === 'inflate' ? 'inflate' : 'deflate', last = null;
@@ -123,7 +127,8 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
           <td>${E(r.date)}</td><td>${E((r.at || '').slice(0, 5))}</td>
           <td class="log">${E(r.log)}</td>
           <td>${E(r.unit_name || r.unit)}${r.unit_name && r.unit_name !== r.unit ? `<span class="wxp-sub">${E(r.unit)}</span>` : ''}</td>
-          <td>${E(r.tire || '')}</td><td class="n">${r.tire_l ? `${Math.round(r.tire_l)} L` : ''}</td>
+          ${r.tire ? `<td>${E(r.tire)}</td>` : `<td class="wxp-misscell"><span class="wxp-miss">missing</span></td>`}
+          ${r.tire_l ? `<td class="n">${Math.round(r.tire_l)} L</td>` : `<td class="n wxp-misscell"><span class="wxp-miss">missing</span></td>`}
           <td class="n">${WX.num(r.temp, 1)}</td>
           <td>${psi(r.p0)} → ${psi(r.p1)} PSI</td><td class="n">${plain(r.flow)}</td>
           <td class="n"><b>${WX.num(r.psi_min, 1)}</b></td>
@@ -162,33 +167,53 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
     }
 
     async function edit(id) {                // the log's specs: name, purpose, tire size (PUT /api/logs/<id>/specs)
-      let row;
-      try { row = (await WX.api('/api/logs/' + encodeURIComponent(id))).row; } catch (x) { WX.toast(x.message || x); return; }
+      let row, sys;
+      try {
+        row = (await WX.api('/api/logs/' + encodeURIComponent(id))).row;
+        sys = systems || (await WX.api('/api/systems')).systems;
+      } catch (x) { WX.toast(x.message || x); return; }
+      const U = row.units || [], vol = row.tire_l || (U.find(u => u.tire_l) || {}).tire_l || '';
+      const cur = (U.find(u => u.perf_system) || {}).perf_system || '';
       const d = document.createElement('dialog');
       d.className = 'wxp-dlg';
       d.innerHTML = `<form method="dialog"><h3>Log specs</h3><p>${E(row.date)} ${E((row.start || '').slice(0, 5))} · ${E(row.title || row.file || id)}</p>
         <label>Name<input data-f="name" maxlength="120" value="${E(row.name || '')}" placeholder="${E(row.title || '')}"></label>
         <label>Purpose<textarea data-f="purpose" rows="3" maxlength="2000">${E(row.purpose || '')}</textarea></label>
-        <label>Tire size<input data-f="tire" maxlength="60" value="${E(row.tire || '')}" placeholder="e.g. 295/80 R22.5"></label>
-        <div class="row"><button class="btn" value="cancel" type="submit">Cancel</button><button class="btn primary" value="save" type="submit">Save</button></div></form>`;
+        <div style="display:grid;grid-template-columns:1fr 8em;gap:10px">
+          <label>Tire size<input data-f="tire" maxlength="60" value="${E(row.tire || '')}" placeholder="e.g. 295/80 R22.5" required></label>
+          <label>Volume, L<input data-f="tire_l" type="number" min="1" max="2000" step="0.5" inputmode="decimal" value="${E(vol)}" required></label></div>
+        <label>System${U.length > 1 ? ' (every unit of the log)' : ''}<select data-f="perf_system"><option value="">${cur ? '' : 'Not set'}</option>
+          ${sys.map(s => `<option value="${E(s.id)}"${s.id === cur ? ' selected' : ''}>${E(s.id)}</option>`).join('')}</select></label>
+        <div class="wxp-miss" data-k="err" style="font-size:12px;min-height:1em"></div>
+        <div class="row"><button class="btn" value="cancel" type="button" data-k="cancel">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`;
       document.body.appendChild(d);
-      d.addEventListener('close', async () => {
-        const v = d.returnValue;
+      d.addEventListener('close', () => d.remove());
+      d.querySelector('[data-k="cancel"]').onclick = () => d.close();
+      d.querySelector('form').onsubmit = async (e) => {    // the tire size and volume are asked for (the browser checks them)
+        e.preventDefault();
         const body = {};
         d.querySelectorAll('[data-f]').forEach(i => body[i.dataset.f] = i.value.trim());
-        d.remove();
-        if (v !== 'save') return;
         try {
           await WX.api('/api/logs/' + encodeURIComponent(id) + '/specs', { method: 'PUT', body: JSON.stringify(body) });
+          d.close();
           WX.toast('Saved');
-          find();
-        } catch (x) { WX.toast('Not saved: ' + (x.message || x)); }
-      });
+          if (opt.onSaved) opt.onSaved(id);
+          if (last) find();
+        } catch (x) { d.querySelector('[data-k="err"]').textContent = 'Not saved: ' + (x.message || x); }
+      };
       d.showModal();
       d.querySelector('[data-f="name"]').focus();
     }
 
+    if (opt.editOnly) { edit(opt.editOnly); return; }
     if (q('from').value !== '' && q('to').value !== '') find();
   }
-  window.WXPerf = { mount };
+  // the sheet alone, for the Logs table: WXPerf.editLog(me, id, onSaved)
+  function editLog(me, id, onSaved) {
+    const host = document.createElement('div');
+    host.hidden = true;
+    document.body.appendChild(host);
+    mount(host, { me, system: '', onSaved, editOnly: id });
+  }
+  window.WXPerf = { mount, editLog };
 })();
