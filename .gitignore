@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+node_modules/
+
+# The online Data Center's local dev state and secrets (wrangler dev)
+cloud/.wrangler/
+cloud/.dev.vars
+
+# tire_shape_standalone.py run inside the repo: its saves and cache (the repo keeps tools/TireShape/shapes)
+tools/TireShape/tire_shapes/
+tools/TireShape/tire_shape_data/
+
+# perf_tool.py: the log cache and rates (regenerated from Software/LOGS) and this laptop's compressor / battery settings
+tools/Perf/runs.json
+tools/Perf/rates.json
+tools/Perf/settings.json
+tools/Perf/cloud_runs.json
+tools/Perf/sync.json
+
+# The Data Center's store: uploaded logs, their pages and records - data, not source
+tools/DataCenter/store/

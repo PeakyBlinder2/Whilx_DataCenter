@@ -1,0 +1,15 @@
+{
+  "name": "whilx-datacenter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The online Whilx Data Center: one Cloudflare Worker serving the site (site/) and its API (src/index.ts).",
+  "scripts": {
+    "dev": "wrangler dev --local --persist-to .wrangler/state --port 8790",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20240208.0",
+    "typescript": "^5.3.3",
+    "wrangler": "^3.28.0"
+  }
+}

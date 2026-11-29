@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="whilx">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systems · Whilx Data Center</title>
+<link rel="stylesheet" href="/css/wx.css">
+</head>
+<body>
+<main>
+  <h1>Systems</h1>
+  <p class="sub">One page a Whilx system: customer requirements, updates, budget and its logs.</p>
+  <div id="list"></div>
+</main>
+<script src="/js/wx.js"></script>
+<script>
+  WX.start('systems').then(async (me) => {
+    const { systems } = await WX.api('/api/systems');
+    const out = [];
+    for (const kind of ['Private', 'Heavy']) {
+      const s = systems.filter(x => x.kind === kind);
+      out.push(`<h2 style="margin:22px 0 12px">${kind === 'Private' ? 'Private vehicles' : 'Heavy vehicles'}</h2><div class="grid">` +
+        (s.length ? s.map(x => `<a class="card" href="/system.html?id=${encodeURIComponent(x.id)}" style="color:inherit;text-decoration:none">
+          <div class="row"><b style="font-size:17px">${WX.esc(x.id)}</b><span class="space"></span><span class="pill acc">${WX.esc(x.kind)}</span></div>
+          <div class="muted" style="margin-top:6px">${WX.esc(x.vehicle)} · ${x.logs} log${x.logs === 1 ? '' : 's'} · ${x.updates.length} update${x.updates.length === 1 ? '' : 's'}</div>
+          ${x.edited ? `<div class="muted" style="font-size:12px;margin-top:8px">Edited ${WX.esc(x.edited.slice(0, 10))} by ${WX.esc(x.edited_by)}</div>` : ''}</a>`).join('')
+          : '<div class="card empty">None yet.</div>') + '</div>');
+    }
+    document.getElementById('list').innerHTML = out.join('');
+  });
+</script>
+</body>
+</html>

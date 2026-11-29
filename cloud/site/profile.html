@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-theme="whilx">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile · Whilx Data Center</title>
+<link rel="stylesheet" href="/css/wx.css">
+</head>
+<body>
+<main style="max-width:820px">
+  <h1 id="t">Your profile</h1>
+  <p class="sub" id="s">Saved for you on every computer you sign in from.</p>
+  <section class="card" style="margin-bottom:16px">
+    <div class="row"><b id="nm" style="font-size:18px"></b><span class="pill acc" id="gp"></span><span class="space"></span><a href="#" id="out">Not you? Sign out</a></div>
+    <div id="mode" style="margin-top:14px"></div>
+  </section>
+  <section class="card" style="margin-bottom:16px"><h2>Look</h2><div class="skins" id="skins"></div></section>
+  <div class="row" style="margin-bottom:22px"><span class="space"></span><button class="btn primary" id="save">Save</button></div>
+
+  <section class="card" id="ppl" hidden>
+    <h2>Staff list</h2>
+    <p class="muted" style="margin-top:-6px">The names on the sign-in list. Group decides what a viewer sees; Developer gets everything.</p>
+    <div class="row" style="margin-bottom:12px">
+      <input id="pName" placeholder="Name" maxlength="60" style="max-width:260px">
+      <select id="pGrp" style="max-width:170px"><option>Engineering</option><option>Business</option></select>
+      <label class="row" style="gap:6px"><input type="checkbox" id="pDev" style="width:auto"> Developer</label>
+      <button class="btn primary" id="pAdd">Add</button>
+    </div>
+    <table class="t"><thead><tr><th>Name</th><th>Group</th><th>Developer</th><th></th></tr></thead><tbody id="pRows"></tbody></table>
+  </section>
+</main>
+<script src="/js/wx.js"></script>
+<script>
+  const SK = {
+    whilx: ['Whilx', 'linear-gradient(135deg,#e9eef0 0 55%,#fff 55% 78%,#13a9cc 78%)'],
+    dark: ['Aurora', 'linear-gradient(135deg,#060a14 0 55%,#1b2436 55% 78%,#3B82F6 78%)'],
+    light: ['Daylight', 'linear-gradient(135deg,#e3f5f9 0 55%,#fff 55% 78%,#007aff 78%)'],
+    halva: ['Halva', 'linear-gradient(135deg,#e6dccd 0 55%,#fbf7f1 55% 78%,#2aa58f 78%)'],
+    'halva-night': ['Halva night', 'linear-gradient(135deg,#15120e 0 55%,#2a251e 55% 78%,#5fd8c4 78%)'],
+  };
+  const $ = (x) => document.getElementById(x);
+  let skin, viewAs, ME;
+
+  async function people() {
+    const { people } = await WX.api('/api/people/all');
+    $('pRows').innerHTML = people.map(p => `<tr><td><b>${WX.esc(p.name)}</b></td>
+      <td><select data-n="${WX.esc(p.name)}" class="g" style="width:auto">${ME.groups.map(g => `<option ${g === p.grp ? 'selected' : ''}>${g}</option>`).join('')}</select></td>
+      <td><input type="checkbox" data-n="${WX.esc(p.name)}" class="d" style="width:auto" ${p.developer ? 'checked' : ''} ${p.name === ME.name ? 'disabled' : ''}></td>
+      <td>${p.name === ME.name ? '<span class="muted">you</span>' : `<a href="#" data-n="${WX.esc(p.name)}" class="x">Remove</a>`}</td></tr>`).join('');
+    const save = async (name) => {
+      const g = $('pRows').querySelector(`select.g[data-n="${CSS.escape(name)}"]`).value;
+      const d = $('pRows').querySelector(`input.d[data-n="${CSS.escape(name)}"]`).checked;
+      await WX.api('/api/people', { method: 'PUT', body: JSON.stringify({ name, grp: g, developer: d }) }); WX.toast('Saved');
+    };
+    $('pRows').querySelectorAll('select.g, input.d').forEach(el => el.onchange = () => save(el.dataset.n));
+    $('pRows').querySelectorAll('a.x').forEach(a => a.onclick = async (e) => {
+      e.preventDefault();
+      if (!confirm(`Take ${a.dataset.n} off the list?`)) return;
+      await WX.api('/api/people/' + encodeURIComponent(a.dataset.n), { method: 'DELETE' }); people();
+    });
+  }
+
+  WX.start('profile').then((me) => {
+    ME = me;
+    if (new URLSearchParams(location.search).get('first')) { $('t').textContent = `Welcome, ${me.name}`; $('s').textContent = 'Pick your look. You can change it here any time.'; }
+    $('nm').textContent = me.name; $('gp').textContent = me.grp;
+    $('out').onclick = (e) => { e.preventDefault(); WX.signOut(); };
+    skin = me.skin || 'whilx'; viewAs = me.view_as || '';
+    const drawSkins = () => $('skins').innerHTML = me.skins.map(k => `<button type="button" class="skin ${k === skin ? 'on' : ''}" data-k="${k}"><i style="background:${SK[k][1]}"></i><b>${SK[k][0]}${k === 'whilx' ? ' · default' : ''}</b></button>`).join('');
+    drawSkins();
+    $('skins').onclick = (e) => { const b = e.target.closest('.skin'); if (!b) return; skin = b.dataset.k; WX.setSkin(skin); drawSkins(); };
+    if (me.developer) {
+      $('mode').innerHTML = `<label class="f" style="margin:0"><span>Mode</span><select id="va"><option value="">Developer: everything</option><option value="viewer" ${viewAs === 'viewer' ? 'selected' : ''}>See the site as a viewer of my group</option></select></label>`;
+      $('va').onchange = () => viewAs = $('va').value;
+      $('ppl').hidden = false; people();
+      $('pAdd').onclick = async () => {
+        const name = $('pName').value.trim(); if (!name) { $('pName').focus(); return; }
+        await WX.api('/api/people', { method: 'PUT', body: JSON.stringify({ name, grp: $('pGrp').value, developer: $('pDev').checked }) });
+        $('pName').value = ''; $('pDev').checked = false; WX.toast('Added'); people();
+      };
+    } else {
+      $('mode').innerHTML = '<p class="muted" style="margin:0">Viewer. Your group and Developer mode are set by a Whilx developer.</p>';
+    }
+    $('save').onclick = async () => {
+      await WX.api('/api/me', { method: 'PUT', body: JSON.stringify({ skin, view_as: viewAs }) });
+      WX.toast('Saved');
+      setTimeout(() => location.href = new URLSearchParams(location.search).get('first') ? '/' : location.pathname, 500);
+    };
+  });
+</script>
+</body>
+</html>

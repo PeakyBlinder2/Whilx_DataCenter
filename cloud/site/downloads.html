@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="whilx">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downloads · Whilx Data Center</title>
+<link rel="stylesheet" href="/css/wx.css">
+</head>
+<body>
+<main>
+  <div class="row"><h1 style="margin:0">Downloads</h1><span class="space"></span><a class="btn" id="repo" target="_blank" rel="noopener">The Whilx software on GitHub ↗</a></div>
+  <p class="sub" style="margin-top:6px">Made by GitHub from the code itself on every push to main; the latest three of each are kept.</p>
+  <div class="grid" id="pk" style="grid-template-columns:repeat(auto-fill,minmax(360px,1fr));margin-bottom:18px"></div>
+  <section class="card"><h2>All versions</h2>
+    <div class="tablewrap"><table class="t"><thead><tr><th>Package</th><th>Version</th><th>Commit</th><th>Made</th><th class="n">Size</th><th>Note</th><th></th></tr></thead><tbody id="all"></tbody></table></div>
+  </section>
+</main>
+<script src="/js/wx.js"></script>
+<script>
+  const KIND = {
+    dashboard: ['Dashboard', 'The laptop side: the dashboard, the tools page (TOOLS.bat), the log viewer and the analysis tools. Unzip, then RUN.bat.'],
+    full: ['Full', 'Everything at that version: the dashboard and tools plus the RX / TX unit firmware, the cloud Worker and pages, the build files.'],
+  };
+  const mb = (b) => (b / 1048576).toFixed(1) + ' MB';
+  WX.start('downloads').then(async () => {
+    const { downloads: D, mayFull, repo } = await WX.api('/api/downloads');
+    document.getElementById('repo').href = repo || WX.REPO;
+    const commit = (d) => `<a href="${repo || WX.REPO}/commit/${encodeURIComponent(d.commit_)}" target="_blank" rel="noopener">${WX.esc(d.commit_.slice(0, 7))}</a>`;
+    document.getElementById('pk').innerHTML = Object.entries(KIND).filter(([k]) => k === 'dashboard' || mayFull).map(([k, [t, about]]) => {
+      const d = D.find(x => x.kind === k);
+      return `<section class="card"><div class="row"><h2 style="margin:0">${t}</h2><span class="space"></span>${d ? `<span class="pill acc">${WX.esc(d.version)}</span>` : ''}</div>
+        <p class="muted">${about}</p>
+        ${d ? `<div class="row"><a class="btn primary" href="/dl/${encodeURIComponent(d.id)}">Download ${t}</a><span class="muted">${mb(d.size)} · ${WX.when(d.made)} · commit ${commit(d)}</span></div>`
+            : '<div class="muted">No package yet.</div>'}</section>`;
+    }).join('');
+    document.getElementById('all').innerHTML = D.length ? D.map(d => `<tr><td>${KIND[d.kind] ? KIND[d.kind][0] : WX.esc(d.kind)}</td><td>${WX.esc(d.version)}</td>
+      <td>${commit(d)}</td><td>${WX.when(d.made)}</td><td class="n">${mb(d.size)}</td>
+      <td class="muted">${WX.esc(d.note)}</td><td><a href="/dl/${encodeURIComponent(d.id)}">Download</a></td></tr>`).join('')
+      : '<tr><td colspan="7" class="empty">No packages yet.</td></tr>';
+  });
+</script>
+</body>
+</html>

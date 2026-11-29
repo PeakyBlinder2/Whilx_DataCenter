@@ -1,0 +1,5522 @@
+{
+ "made": "2026-11-29T12:28:03",
+ "logs": "C:\\Yuval\\Me\\Projects\\Whilx\\Live Work\\Software\\LOGS",
+ "cards": [
+  {
+   "rel": "105 to 110 PSI_25_11_2026_16_19_29.xlsx",
+   "unit": "531138",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-25",
+   "time": "16:19:29",
+   "label": "105 to 110 PSI_25_11_2026_16_19_29",
+   "cond": {
+    "PSI": [
+     110.0
+    ]
+   },
+   "kinds": [
+    "Pressure"
+   ],
+   "vehicle": null,
+   "ok": false,
+   "id": "261125_161929_531138",
+   "device": "531138",
+   "dur": 157.1,
+   "psi": [
+    -0.03,
+    -0.03
+   ],
+   "why": "no Load-Sense distance",
+   "key": "105 to 110 PSI_25_11_2026_16_19_29.xlsx|292488|1795616562|531138"
+  },
+  {
+   "rel": "105 to 110 PSI_25_11_2026_16_19_29.xlsx",
+   "unit": "FL",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-25",
+   "time": "16:19:29",
+   "label": "105 to 110 PSI_25_11_2026_16_19_29",
+   "cond": {
+    "PSI": [
+     110.0
+    ]
+   },
+   "kinds": [
+    "Pressure"
+   ],
+   "vehicle": null,
+   "ok": false,
+   "id": "261125_161929_fl",
+   "device": "6555E0",
+   "dur": 157.0,
+   "psi": [
+    105.04,
+    110.64
+   ],
+   "why": "no Load-Sense distance",
+   "key": "105 to 110 PSI_25_11_2026_16_19_29.xlsx|292488|1795616562|FL"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_09_39_08 - Test.xlsx",
+   "unit": "FR",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "09:39:08",
+   "label": "Test",
+   "cond": {},
+   "kinds": [
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_093908_fr",
+   "device": "57D410",
+   "dur": 415.0,
+   "psi": [
+    112.68,
+    113.51
+   ],
+   "hz": 215,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "11.10.26 Egged/11_10_2026_09_39_08 - Test.xlsx|23462976|1791701207|FR"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_09_39_08 - Test.xlsx",
+   "unit": "FL",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "09:39:08",
+   "label": "Test",
+   "cond": {},
+   "kinds": [
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_093908_fl",
+   "device": "57CE2C",
+   "dur": 21.2,
+   "psi": [
+    95.77,
+    95.79
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_09_39_08 - Test.xlsx|23462976|1791701207|FL"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_09_39_08 - Test.xlsx",
+   "unit": "RLI",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "09:39:08",
+   "label": "Test",
+   "cond": {},
+   "kinds": [
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_093908_rli",
+   "device": "83ADC4",
+   "dur": 22.8,
+   "psi": [
+    80.99,
+    81.01
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_09_39_08 - Test.xlsx|23462976|1791701207|RLI"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_09_39_08 - Test.xlsx",
+   "unit": "RRI",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "09:39:08",
+   "label": "Test",
+   "cond": {},
+   "kinds": [
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_093908_rri",
+   "device": "5E66DC",
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_09_39_08 - Test.xlsx|23462976|1791701207|RRI"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_10_23_33 - System 6 - EMPTY.xlsx",
+   "unit": "FR",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "10:23:33",
+   "label": "System 6 - EMPTY",
+   "cond": {},
+   "kinds": [
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": true,
+   "id": "261011_102333_fr",
+   "device": "57CE2C",
+   "dur": 83.3,
+   "psi": [
+    111.73,
+    111.89
+   ],
+   "hz": 362,
+   "turns": 12,
+   "rpm": 15.5,
+   "rpm_range": [
+    15.1,
+    15.6
+   ],
+   "depth": null,
+   "depth_range": null,
+   "free": 136.4,
+   "key": "11.10.26 Egged/11_10_2026_10_23_33 - System 6 - EMPTY.xlsx|4752487|1791703506|FR"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_10_23_33 - System 6 - EMPTY.xlsx",
+   "unit": "RRI",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "10:23:33",
+   "label": "System 6 - EMPTY",
+   "cond": {},
+   "kinds": [
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_102333_rri",
+   "device": "57D410",
+   "dur": 59.6,
+   "psi": [
+    112.67,
+    112.8
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_10_23_33 - System 6 - EMPTY.xlsx|4752487|1791703506|RRI"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_10_23_33 - System 6 - EMPTY.xlsx",
+   "unit": "FL",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "10:23:33",
+   "label": "System 6 - EMPTY",
+   "cond": {},
+   "kinds": [
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_102333_fl",
+   "device": "83ADC4",
+   "dur": 69.5,
+   "psi": [
+    105.91,
+    105.95
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_10_23_33 - System 6 - EMPTY.xlsx|4752487|1791703506|FL"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_11_09_22 - FULL LOAD 1.xlsx",
+   "unit": "FR",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "11:09:22",
+   "label": "FULL LOAD 1",
+   "cond": {},
+   "kinds": [
+    "Load",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": true,
+   "id": "261011_110922_fr",
+   "device": "57CE2C",
+   "dur": 460.5,
+   "psi": [
+    112.42,
+    113.02
+   ],
+   "hz": 323,
+   "turns": 65,
+   "rpm": 31.2,
+   "rpm_range": [
+    15.6,
+    35.9
+   ],
+   "depth": 45.2,
+   "depth_range": [
+    45.2,
+    45.2
+   ],
+   "free": 137.8,
+   "key": "11.10.26 Egged/11_10_2026_11_09_22 - FULL LOAD 1.xlsx|27093692|1791706681|FR"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_11_09_22 - FULL LOAD 1.xlsx",
+   "unit": "FL",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "11:09:22",
+   "label": "FULL LOAD 1",
+   "cond": {},
+   "kinds": [
+    "Load",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_110922_fl",
+   "device": "83ADC4",
+   "dur": 442.9,
+   "psi": [
+    106.66,
+    106.69
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_11_09_22 - FULL LOAD 1.xlsx|27093692|1791706681|FL"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_11_09_22 - FULL LOAD 1.xlsx",
+   "unit": "RRI",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "11:09:22",
+   "label": "FULL LOAD 1",
+   "cond": {},
+   "kinds": [
+    "Load",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_110922_rri",
+   "device": "57D410",
+   "dur": 308.0,
+   "psi": [
+    113.01,
+    113.09
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_11_09_22 - FULL LOAD 1.xlsx|27093692|1791706681|RRI"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_11_23_07 - FULL LOAD 2.xlsx",
+   "unit": "FR",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "11:23:07",
+   "label": "FULL LOAD 2",
+   "cond": {},
+   "kinds": [
+    "Load",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": true,
+   "id": "261011_112307_fr",
+   "device": "57CE2C",
+   "dur": 102.8,
+   "psi": [
+    112.69,
+    112.99
+   ],
+   "hz": 320,
+   "turns": 12,
+   "rpm": 19.4,
+   "rpm_range": [
+    18.5,
+    21.4
+   ],
+   "depth": null,
+   "depth_range": null,
+   "free": 137.8,
+   "key": "11.10.26 Egged/11_10_2026_11_23_07 - FULL LOAD 2.xlsx|5896551|1791707105|FR"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_11_23_07 - FULL LOAD 2.xlsx",
+   "unit": "FL",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "11:23:07",
+   "label": "FULL LOAD 2",
+   "cond": {},
+   "kinds": [
+    "Load",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_112307_fl",
+   "device": "83ADC4",
+   "dur": 98.3,
+   "psi": [
+    106.64,
+    106.65
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_11_23_07 - FULL LOAD 2.xlsx|5896551|1791707105|FL"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_11_23_07 - FULL LOAD 2.xlsx",
+   "unit": "RRI",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "11:23:07",
+   "label": "FULL LOAD 2",
+   "cond": {},
+   "kinds": [
+    "Load",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_112307_rri",
+   "device": "57D410",
+   "dur": 95.6,
+   "psi": [
+    112.94,
+    112.97
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_11_23_07 - FULL LOAD 2.xlsx|5896551|1791707105|RRI"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_14_52_21 - Normal 0KMH.xlsx",
+   "unit": "RRI",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "14:52:21",
+   "label": "Normal 0KMH",
+   "cond": {
+    "km/h": [
+     0.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_145221_rri",
+   "device": "57D410",
+   "dur": 219.5,
+   "psi": [
+    94.12,
+    113.13
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_14_52_21 - Normal 0KMH.xlsx|1543219|1795611973|RRI"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_14_52_21 - Normal 0KMH.xlsx",
+   "unit": "RLI",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "14:52:21",
+   "label": "Normal 0KMH",
+   "cond": {
+    "km/h": [
+     0.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_145221_rli",
+   "device": "83ADC4",
+   "dur": 219.4,
+   "psi": [
+    94.13,
+    112.81
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_14_52_21 - Normal 0KMH.xlsx|1543219|1795611973|RLI"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_14_52_21 - Normal 0KMH.xlsx",
+   "unit": "FR",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "14:52:21",
+   "label": "Normal 0KMH",
+   "cond": {
+    "km/h": [
+     0.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_145221_fr",
+   "device": "57CE2C",
+   "dur": 219.4,
+   "psi": [
+    94.13,
+    112.9
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_14_52_21 - Normal 0KMH.xlsx|1543219|1795611973|FR"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_14_52_21 - Normal 0KMH.xlsx",
+   "unit": "263C30",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "14:52:21",
+   "label": "Normal 0KMH",
+   "cond": {
+    "km/h": [
+     0.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_145221_263c30",
+   "device": "263C30",
+   "dur": 217.6,
+   "psi": [
+    104.56,
+    104.56
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_14_52_21 - Normal 0KMH.xlsx|1543219|1795611973|263C30"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_14_59_17 - Normal 30KMH.xlsx",
+   "unit": "RRI",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "14:59:17",
+   "label": "Normal 30KMH",
+   "cond": {
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_145917_rri",
+   "device": "57D410",
+   "dur": 156.2,
+   "psi": [
+    96.66,
+    100.63
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_14_59_17 - Normal 30KMH.xlsx|946141|1795611983|RRI"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_14_59_17 - Normal 30KMH.xlsx",
+   "unit": "RLI",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "14:59:17",
+   "label": "Normal 30KMH",
+   "cond": {
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_145917_rli",
+   "device": "83ADC4",
+   "dur": 156.1,
+   "psi": [
+    96.76,
+    100.63
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_14_59_17 - Normal 30KMH.xlsx|946141|1795611983|RLI"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_14_59_17 - Normal 30KMH.xlsx",
+   "unit": "FR",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "14:59:17",
+   "label": "Normal 30KMH",
+   "cond": {
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_145917_fr",
+   "device": "57CE2C",
+   "dur": 156.0,
+   "psi": [
+    96.37,
+    100.46
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_14_59_17 - Normal 30KMH.xlsx|946141|1795611983|FR"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_14_59_17 - Normal 30KMH.xlsx",
+   "unit": "263C30",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "14:59:17",
+   "label": "Normal 30KMH",
+   "cond": {
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_145917_263c30",
+   "device": "263C30",
+   "dur": 147.7,
+   "psi": [
+    104.56,
+    104.56
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_14_59_17 - Normal 30KMH.xlsx|946141|1795611983|263C30"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_15_16_17 - Normal 65KMH.xlsx",
+   "unit": "RRO",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "15:16:17",
+   "label": "Normal 65KMH",
+   "cond": {
+    "km/h": [
+     65.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_151617_rro",
+   "device": "57D410",
+   "dur": 466.6,
+   "psi": [
+    104.11,
+    110.64
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_15_16_17 - Normal 65KMH.xlsx|1974318|1795612003|RRO"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_15_16_17 - Normal 65KMH.xlsx",
+   "unit": "RLO",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "15:16:17",
+   "label": "Normal 65KMH",
+   "cond": {
+    "km/h": [
+     65.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_151617_rlo",
+   "device": "83ADC4",
+   "dur": 271.6,
+   "psi": [
+    104.16,
+    109.28
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_15_16_17 - Normal 65KMH.xlsx|1974318|1795612003|RLO"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_15_16_17 - Normal 65KMH.xlsx",
+   "unit": "FR",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "15:16:17",
+   "label": "Normal 65KMH",
+   "cond": {
+    "km/h": [
+     65.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_151617_fr",
+   "device": "57CE2C",
+   "dur": 466.5,
+   "psi": [
+    104.05,
+    110.52
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_15_16_17 - Normal 65KMH.xlsx|1974318|1795612003|FR"
+  },
+  {
+   "rel": "11.10.26 Egged/11_10_2026_15_16_17 - Normal 65KMH.xlsx",
+   "unit": "263C30",
+   "campaign": "11.10 Egged",
+   "date": "2026-10-11",
+   "time": "15:16:17",
+   "label": "Normal 65KMH",
+   "cond": {
+    "km/h": [
+     65.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "261011_151617_263c30",
+   "device": "263C30",
+   "dur": 245.0,
+   "psi": [
+    104.56,
+    104.56
+   ],
+   "why": "no Load-Sense distance",
+   "key": "11.10.26 Egged/11_10_2026_15_16_17 - Normal 65KMH.xlsx|1974318|1795612003|263C30"
+  },
+  {
+   "rel": "18.10 LeakMode LabTest/18_10_2026_15_15_14 - Leak 7 1st.xlsx",
+   "unit": "FR",
+   "campaign": "18.10 LeakMode LabTest",
+   "date": "2026-10-18",
+   "time": "15:15:14",
+   "label": "Leak 7 1st",
+   "cond": {},
+   "kinds": [
+    "Leakage"
+   ],
+   "vehicle": null,
+   "ok": false,
+   "id": "261018_151514_fr",
+   "device": "263C30",
+   "dur": 439.0,
+   "psi": [
+    92.8,
+    109.48
+   ],
+   "why": "no Load-Sense distance",
+   "key": "18.10 LeakMode LabTest/18_10_2026_15_15_14 - Leak 7 1st.xlsx|1530937|1792326156|FR"
+  },
+  {
+   "rel": "18.10 LeakMode LabTest/18_10_2026_15_25_15 - Leak 7 2nd.xlsx",
+   "unit": "FR",
+   "campaign": "18.10 LeakMode LabTest",
+   "date": "2026-10-18",
+   "time": "15:25:15",
+   "label": "Leak 7 2nd",
+   "cond": {},
+   "kinds": [
+    "Leakage"
+   ],
+   "vehicle": null,
+   "ok": false,
+   "id": "261018_152515_fr",
+   "device": "263C30",
+   "dur": 505.0,
+   "psi": [
+    93.06,
+    105.07
+   ],
+   "why": "no Load-Sense distance",
+   "key": "18.10 LeakMode LabTest/18_10_2026_15_25_15 - Leak 7 2nd.xlsx|1405490|1792326823|FR"
+  },
+  {
+   "rel": "18.10 LeakMode LabTest/18_10_2026_16_32_36 - Leak 8 1st.xlsx",
+   "unit": "FR",
+   "campaign": "18.10 LeakMode LabTest",
+   "date": "2026-10-18",
+   "time": "16:32:36",
+   "label": "Leak 8 1st",
+   "cond": {},
+   "kinds": [
+    "Leakage"
+   ],
+   "vehicle": null,
+   "ok": false,
+   "id": "261018_163236_fr",
+   "device": "6555E0",
+   "dur": 610.5,
+   "psi": [
+    79.21,
+    105.16
+   ],
+   "hz": 26,
+   "why": "distance only 26 times a second: too few for a tire shape",
+   "key": "18.10 LeakMode LabTest/18_10_2026_16_32_36 - Leak 8 1st.xlsx|2108369|1792330970|FR"
+  },
+  {
+   "rel": "18.10 LeakMode LabTest/18_10_2026_16_59_33 - Leak 8 2nd.xlsx",
+   "unit": "FR",
+   "campaign": "18.10 LeakMode LabTest",
+   "date": "2026-10-18",
+   "time": "16:59:33",
+   "label": "Leak 8 2nd",
+   "cond": {},
+   "kinds": [
+    "Leakage"
+   ],
+   "vehicle": null,
+   "ok": false,
+   "id": "261018_165933_fr",
+   "device": "6555E0",
+   "dur": 617.3,
+   "psi": [
+    92.96,
+    99.76
+   ],
+   "why": "no Load-Sense distance",
+   "key": "18.10 LeakMode LabTest/18_10_2026_16_59_33 - Leak 8 2nd.xlsx|1857750|1792332594|FR"
+  },
+  {
+   "rel": "24.9 Real Egged Test/Front Right Wheel/5 people on the bus (beside the driver and guy) 80 kg average weight 24_09_2026_15_29_35.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "24.09 Real Egged",
+   "date": "2026-09-24",
+   "time": "15:29:35",
+   "label": "5 people on the bus (beside the driver and guy) 80 kg average weight 24_09_2026_15_29_35",
+   "cond": {
+    "kg": [
+     80.0
+    ],
+    "people": [
+     5.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": true,
+   "id": "260924_152935_cef0a0",
+   "device": "CEF0A0",
+   "dur": 240.9,
+   "psi": [
+    107.48,
+    107.72
+   ],
+   "hz": 529,
+   "turns": 77,
+   "rpm": 25.9,
+   "rpm_range": [
+    23.1,
+    36.7
+   ],
+   "depth": 30.0,
+   "depth_range": [
+    29.4,
+    31.5
+   ],
+   "free": 108.2,
+   "key": "24.9 Real Egged Test/Front Right Wheel/5 people on the bus (beside the driver and guy) 80 kg average weight 24_09_2026_15_29_35.xlsx|18013041|1790253444|CEF0A0"
+  },
+  {
+   "rel": "24.9 Real Egged Test/Front Right Wheel/Driver + Guy on the bus 24_09_2026_15_37_30.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "24.09 Real Egged",
+   "date": "2026-09-24",
+   "time": "15:37:30",
+   "label": "Driver + Guy on the bus 24_09_2026_15_37_30",
+   "cond": {},
+   "kinds": [
+    "Load",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": true,
+   "id": "260924_153730_cef0a0",
+   "device": "CEF0A0",
+   "dur": 145.5,
+   "psi": [
+    107.66,
+    107.88
+   ],
+   "hz": 523,
+   "turns": 30,
+   "rpm": 17.0,
+   "rpm_range": [
+    15.7,
+    20.8
+   ],
+   "depth": 30.1,
+   "depth_range": [
+    29.6,
+    31.0
+   ],
+   "free": 108.0,
+   "key": "24.9 Real Egged Test/Front Right Wheel/Driver + Guy on the bus 24_09_2026_15_37_30.xlsx|10665077|1790253759|CEF0A0"
+  },
+  {
+   "rel": "24.9 Real Egged Test/Left Rare Inner Wheel, All Other Wheels at 110PSI/7 people on the bus (beside the drive and guy) average weight 80 kg 24_09_2026_11_54_24.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "24.09 Real Egged",
+   "date": "2026-09-24",
+   "time": "11:54:24",
+   "label": "7 people on the bus (beside the drive and guy) average weight 80 kg 24_09_2026_11_54_24",
+   "cond": {
+    "PSI": [
+     110.0
+    ],
+    "kg": [
+     80.0
+    ],
+    "people": [
+     7.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": true,
+   "id": "260924_115424_cef0a0",
+   "device": "CEF0A0",
+   "dur": 94.6,
+   "psi": [
+    118.84,
+    119.16
+   ],
+   "hz": 362,
+   "turns": 9,
+   "rpm": 24.6,
+   "rpm_range": [
+    24.6,
+    24.6
+   ],
+   "depth": 28.1,
+   "depth_range": [
+    28.0,
+    28.1
+   ],
+   "free": 108.6,
+   "key": "24.9 Real Egged Test/Left Rare Inner Wheel, All Other Wheels at 110PSI/7 people on the bus (beside the drive and guy) average weight 80 kg 24_09_2026_11_54_24.xlsx|4261455|1790240252|CEF0A0"
+  },
+  {
+   "rel": "24.9 Real Egged Test/Left Rare Inner Wheel, All Other Wheels at 110PSI/8 people on the bus (beside the driver and guy) average weight 80 kg  24_09_2026_12_03_03.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "24.09 Real Egged",
+   "date": "2026-09-24",
+   "time": "12:03:03",
+   "label": "8 people on the bus (beside the driver and guy) average weight 80 kg  24_09_2026_12_03_03",
+   "cond": {
+    "PSI": [
+     110.0
+    ],
+    "kg": [
+     80.0
+    ],
+    "people": [
+     8.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": true,
+   "id": "260924_120303_cef0a0",
+   "device": "CEF0A0",
+   "dur": 157.5,
+   "psi": [
+    118.88,
+    119.44
+   ],
+   "hz": 376,
+   "turns": 11,
+   "rpm": 27.6,
+   "rpm_range": [
+    12.2,
+    29.8
+   ],
+   "depth": null,
+   "depth_range": null,
+   "free": 108.8,
+   "key": "24.9 Real Egged Test/Left Rare Inner Wheel, All Other Wheels at 110PSI/8 people on the bus (beside the driver and guy) average weight 80 kg  24_09_2026_12_03_03.xlsx|8468253|1790240884|CEF0A0"
+  },
+  {
+   "rel": "24.9 Real Egged Test/Left Rare Inner Wheel, All Other Wheels at 110PSI/driver + Guy on bus 24_09_2026_11_49_56.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "24.09 Real Egged",
+   "date": "2026-09-24",
+   "time": "11:49:56",
+   "label": "driver + Guy on bus 24_09_2026_11_49_56",
+   "cond": {
+    "PSI": [
+     110.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": true,
+   "id": "260924_114956_cef0a0",
+   "device": "CEF0A0",
+   "dur": 97.3,
+   "psi": [
+    118.88,
+    119.07
+   ],
+   "hz": 392,
+   "turns": 6,
+   "rpm": 7.7,
+   "rpm_range": [
+    7.7,
+    7.7
+   ],
+   "depth": 27.7,
+   "depth_range": [
+    25.3,
+    28.5
+   ],
+   "free": 108.1,
+   "key": "24.9 Real Egged Test/Left Rare Inner Wheel, All Other Wheels at 110PSI/driver + Guy on bus 24_09_2026_11_49_56.xlsx|5087634|1790239994|CEF0A0"
+  },
+  {
+   "rel": "24.9 Real Egged Test/Left Rare Inner Wheel, All Other Wheels at 110PSI/Only Driver On Bus 24_09_2026_11_43_32.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "24.09 Real Egged",
+   "date": "2026-09-24",
+   "time": "11:43:32",
+   "label": "Only Driver On Bus 24_09_2026_11_43_32",
+   "cond": {
+    "PSI": [
+     110.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": true,
+   "id": "260924_114332_cef0a0",
+   "device": "CEF0A0",
+   "dur": 151.7,
+   "psi": [
+    118.84,
+    119.03
+   ],
+   "hz": 497,
+   "turns": 7,
+   "rpm": 10.7,
+   "rpm_range": [
+    10.6,
+    10.9
+   ],
+   "depth": 28.4,
+   "depth_range": [
+    27.0,
+    29.1
+   ],
+   "free": 109.3,
+   "key": "24.9 Real Egged Test/Left Rare Inner Wheel, All Other Wheels at 110PSI/Only Driver On Bus 24_09_2026_11_43_32.xlsx|10252708|1790239721|CEF0A0"
+  },
+  {
+   "rel": "24.9 Real Egged Test/Left Rare Outer wheel - leakage simulation without inflattion 24_09_2026_14_34_28.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "24.09 Real Egged",
+   "date": "2026-09-24",
+   "time": "14:34:28",
+   "label": "Left Rare Outer wheel - leakage simulation without inflattion 24_09_2026_14_34_28",
+   "cond": {},
+   "kinds": [
+    "Leakage",
+    "Bus"
+   ],
+   "vehicle": "Egged bus",
+   "ok": false,
+   "id": "260924_143428_cef0a0",
+   "device": "CEF0A0",
+   "dur": 518.7,
+   "psi": [
+    94.87,
+    109.09
+   ],
+   "hz": 39,
+   "why": "distance only 39 times a second: too few for a tire shape",
+   "key": "24.9 Real Egged Test/Left Rare Outer wheel - leakage simulation without inflattion 24_09_2026_14_34_28.xlsx|1902184|1790250226|CEF0A0"
+  },
+  {
+   "rel": "24_11_2026_11_29_19.xlsx",
+   "unit": "654B30",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-24",
+   "time": "11:29:19",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261124_112919_654b30",
+   "device": "654B30",
+   "dur": 0.9,
+   "psi": [
+    96.38,
+    96.51
+   ],
+   "why": "only 19 distance samples",
+   "key": "24_11_2026_11_29_19.xlsx|6532|1795512560|654B30"
+  },
+  {
+   "rel": "24_11_2026_11_39_14.xlsx",
+   "unit": "654B30",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-24",
+   "time": "11:39:14",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261124_113914_654b30",
+   "device": "654B30",
+   "dur": 45.5,
+   "psi": [
+    90.96,
+    91.25
+   ],
+   "why": "only 914 distance samples",
+   "key": "24_11_2026_11_39_14.xlsx|78439|1795513200|654B30"
+  },
+  {
+   "rel": "24_11_2026_12_05_30.xlsx",
+   "unit": "654B30",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-24",
+   "time": "12:05:30",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261124_120530_654b30",
+   "device": "654B30",
+   "dur": 131.3,
+   "psi": [
+    80.72,
+    91.17
+   ],
+   "hz": 20,
+   "why": "distance only 20 times a second: too few for a tire shape",
+   "key": "24_11_2026_12_05_30.xlsx|220062|1795514862|654B30"
+  },
+  {
+   "rel": "24_11_2026_13_28_07.xlsx",
+   "unit": "654B30",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-24",
+   "time": "13:28:07",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261124_132807_654b30",
+   "device": "654B30",
+   "dur": 60.2,
+   "psi": [
+    34.77,
+    100.08
+   ],
+   "hz": 20,
+   "why": "distance only 20 times a second: too few for a tire shape",
+   "key": "24_11_2026_13_28_07.xlsx|82000|1795519824|654B30"
+  },
+  {
+   "rel": "24_11_2026_13_35_31.xlsx",
+   "unit": "654B30",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-24",
+   "time": "13:35:31",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261124_133531_654b30",
+   "device": "654B30",
+   "dur": 122.9,
+   "psi": [
+    99.66,
+    100.89
+   ],
+   "hz": 20,
+   "why": "distance only 20 times a second: too few for a tire shape",
+   "key": "24_11_2026_13_35_31.xlsx|159508|1795520295|654B30"
+  },
+  {
+   "rel": "24_11_2026_13_56_46.xlsx",
+   "unit": "654B30",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-24",
+   "time": "13:56:46",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261124_135646_654b30",
+   "device": "654B30",
+   "dur": 42.6,
+   "psi": [
+    99.38,
+    99.67
+   ],
+   "why": "only 858 distance samples",
+   "key": "24_11_2026_13_56_46.xlsx|62853|1795521542|654B30"
+  },
+  {
+   "rel": "24_11_2026_14_30_49.xlsx",
+   "unit": "654B30",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-24",
+   "time": "14:30:49",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261124_143049_654b30",
+   "device": "654B30",
+   "dur": 81.6,
+   "psi": [
+    93.1,
+    93.36
+   ],
+   "hz": 20,
+   "why": "distance only 20 times a second: too few for a tire shape",
+   "key": "24_11_2026_14_30_49.xlsx|115716|1795523598|654B30"
+  },
+  {
+   "rel": "29.10 Dyno/29_10_2026_11_09_38 30KMH.xlsx",
+   "unit": "655498",
+   "campaign": "29.10 Dyno",
+   "date": "2026-10-29",
+   "time": "11:09:38",
+   "label": "30KMH",
+   "cond": {
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno",
+   "ok": false,
+   "id": "261029_110938_655498",
+   "device": "655498",
+   "dur": 106.1,
+   "psi": [
+    31.75,
+    33.61
+   ],
+   "hz": 33,
+   "why": "distance only 33 times a second: too few for a tire shape",
+   "key": "29.10 Dyno/29_10_2026_11_09_38 30KMH.xlsx|510570|1793265086|655498"
+  },
+  {
+   "rel": "29.10 Dyno/29_10_2026_11_11_28 60KMH.xlsx",
+   "unit": "655498",
+   "campaign": "29.10 Dyno",
+   "date": "2026-10-29",
+   "time": "11:11:28",
+   "label": "60KMH",
+   "cond": {
+    "km/h": [
+     60.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno",
+   "ok": false,
+   "id": "261029_111128_655498",
+   "device": "655498",
+   "dur": 83.8,
+   "psi": [
+    32.12,
+    35.22
+   ],
+   "hz": 28,
+   "why": "distance only 28 times a second: too few for a tire shape",
+   "key": "29.10 Dyno/29_10_2026_11_11_28 60KMH.xlsx|354270|1793265173|655498"
+  },
+  {
+   "rel": "29.10 Dyno/29_10_2026_11_12_59 90KMH.xlsx",
+   "unit": "655498",
+   "campaign": "29.10 Dyno",
+   "date": "2026-10-29",
+   "time": "11:12:59",
+   "label": "90KMH",
+   "cond": {
+    "km/h": [
+     90.0
+    ]
+   },
+   "kinds": [
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno",
+   "ok": false,
+   "id": "261029_111259_655498",
+   "device": "655498",
+   "dur": 127.4,
+   "psi": [
+    32.04,
+    35.67
+   ],
+   "hz": 27,
+   "why": "distance only 27 times a second: too few for a tire shape",
+   "key": "29.10 Dyno/29_10_2026_11_12_59 90KMH.xlsx|515781|1793265308|655498"
+  },
+  {
+   "rel": "29.10 Dyno/29_10_2026_11_16_04 DISTANCE.xlsx",
+   "unit": "655498",
+   "campaign": "29.10 Dyno",
+   "date": "2026-10-29",
+   "time": "11:16:04",
+   "label": "DISTANCE",
+   "cond": {},
+   "kinds": [
+    "Dyno"
+   ],
+   "vehicle": "dyno",
+   "ok": false,
+   "id": "261029_111604_655498",
+   "device": "655498",
+   "dur": 36.2,
+   "psi": [
+    32.46,
+    32.59
+   ],
+   "hz": 173,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "29.10 Dyno/29_10_2026_11_16_04 DISTANCE.xlsx|1690772|1793265405|655498"
+  },
+  {
+   "rel": "29.10 Dyno/29_10_2026_11_16_48 OFFROAD.xlsx",
+   "unit": "655498",
+   "campaign": "29.10 Dyno",
+   "date": "2026-10-29",
+   "time": "11:16:48",
+   "label": "OFFROAD",
+   "cond": {},
+   "kinds": [
+    "Off-road",
+    "Dyno"
+   ],
+   "vehicle": "dyno",
+   "ok": false,
+   "id": "261029_111648_655498",
+   "device": "655498",
+   "dur": 522.2,
+   "psi": [
+    19.27,
+    35.12
+   ],
+   "why": "only 480 distance samples",
+   "key": "29.10 Dyno/29_10_2026_11_16_48 OFFROAD.xlsx|2460179|1793266053|655498"
+  },
+  {
+   "rel": "3.11.26 MW/03_11_2026_14_04_15 10kmh 3KN DEF.xlsx",
+   "unit": "6553F4",
+   "campaign": "03.11 MW dyno",
+   "date": "2026-11-03",
+   "time": "14:04:15",
+   "label": "10kmh 3KN DEF",
+   "cond": {
+    "kN": [
+     3.0
+    ],
+    "km/h": [
+     10.0
+    ]
+   },
+   "kinds": [
+    "Deflate",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": true,
+   "id": "261103_140415_6553f4",
+   "device": "6553F4",
+   "dur": 50.3,
+   "psi": [
+    19.02,
+    31.68
+   ],
+   "hz": 142,
+   "turns": 20,
+   "rpm": 66.3,
+   "rpm_range": [
+    66.0,
+    66.4
+   ],
+   "depth": 12.4,
+   "depth_range": [
+    12.4,
+    12.4
+   ],
+   "free": 132.9,
+   "key": "3.11.26 MW/03_11_2026_14_04_15 10kmh 3KN DEF.xlsx|225409|1795612006|6553F4"
+  },
+  {
+   "rel": "3.11.26 MW/03_11_2026_14_05_45 10kmh 3KN INF.xlsx",
+   "unit": "6553F4",
+   "campaign": "03.11 MW dyno",
+   "date": "2026-11-03",
+   "time": "14:05:45",
+   "label": "10kmh 3KN INF",
+   "cond": {
+    "kN": [
+     3.0
+    ],
+    "km/h": [
+     10.0
+    ]
+   },
+   "kinds": [
+    "Inflate",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": true,
+   "id": "261103_140545_6553f4",
+   "device": "6553F4",
+   "dur": 326.4,
+   "psi": [
+    20.28,
+    34.71
+   ],
+   "hz": 105,
+   "turns": 86,
+   "rpm": 65.8,
+   "rpm_range": [
+    65.6,
+    66.2
+   ],
+   "depth": 9.0,
+   "depth_range": [
+    8.8,
+    12.8
+   ],
+   "free": 129.4,
+   "key": "3.11.26 MW/03_11_2026_14_05_45 10kmh 3KN INF.xlsx|1061398|1795612016|6553F4"
+  },
+  {
+   "rel": "3.11.26 MW/03_11_2026_14_38_13 30kmh 3KN INF.xlsx",
+   "unit": "6553F4",
+   "campaign": "03.11 MW dyno",
+   "date": "2026-11-03",
+   "time": "14:38:13",
+   "label": "30kmh 3KN INF",
+   "cond": {
+    "kN": [
+     3.0
+    ],
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Inflate",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": true,
+   "id": "261103_143813_6553f4",
+   "device": "6553F4",
+   "dur": 54.8,
+   "psi": [
+    34.0,
+    34.12
+   ],
+   "hz": 186,
+   "turns": 88,
+   "rpm": 197.6,
+   "rpm_range": [
+    196.7,
+    198.4
+   ],
+   "depth": 3.6,
+   "depth_range": [
+    3.5,
+    3.8
+   ],
+   "free": 130.3,
+   "key": "3.11.26 MW/03_11_2026_14_38_13 30kmh 3KN INF.xlsx|678457|1793709559|6553F4"
+  },
+  {
+   "rel": "3.11.26 MW/03_11_2026_14_41_19 30kmh 3KN DEF.xlsx",
+   "unit": "6553F4",
+   "campaign": "03.11 MW dyno",
+   "date": "2026-11-03",
+   "time": "14:41:19",
+   "label": "30kmh 3KN DEF",
+   "cond": {
+    "kN": [
+     3.0
+    ],
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Deflate",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": false,
+   "id": "261103_144119_6553f4",
+   "device": "6553F4",
+   "dur": 61.6,
+   "psi": [
+    19.61,
+    35.41
+   ],
+   "hz": 29,
+   "why": "distance only 29 times a second: too few for a tire shape",
+   "key": "3.11.26 MW/03_11_2026_14_41_19 30kmh 3KN DEF.xlsx|106360|1795612017|6553F4"
+  },
+  {
+   "rel": "3.11.26 MW/03_11_2026_14_51_55 90kmh 3KN INF.xlsx",
+   "unit": "6553F4",
+   "campaign": "03.11 MW dyno",
+   "date": "2026-11-03",
+   "time": "14:51:55",
+   "label": "90kmh 3KN INF",
+   "cond": {
+    "kN": [
+     3.0
+    ],
+    "km/h": [
+     90.0
+    ]
+   },
+   "kinds": [
+    "Inflate",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": false,
+   "id": "261103_145155_6553f4",
+   "device": "6553F4",
+   "dur": 130.4,
+   "psi": [
+    34.62,
+    34.81
+   ],
+   "hz": 194,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "3.11.26 MW/03_11_2026_14_51_55 90kmh 3KN INF.xlsx|1600619|1793710451|6553F4"
+  },
+  {
+   "rel": "3.11.26 MW/03_11_2026_14_51_55 90kmh 3KN INF.xlsx",
+   "unit": "BROADCAST",
+   "campaign": "03.11 MW dyno",
+   "date": "2026-11-03",
+   "time": "14:51:55",
+   "label": "90kmh 3KN INF",
+   "cond": {
+    "kN": [
+     3.0
+    ],
+    "km/h": [
+     90.0
+    ]
+   },
+   "kinds": [
+    "Inflate",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": false,
+   "id": "261103_145155_broadcast",
+   "device": "BROADCAST",
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "3.11.26 MW/03_11_2026_14_51_55 90kmh 3KN INF.xlsx|1600619|1793710451|BROADCAST"
+  },
+  {
+   "rel": "3.11.26 MW/03_11_2026_14_54_19 90kmh 3KN DEF.xlsx",
+   "unit": "6553F4",
+   "campaign": "03.11 MW dyno",
+   "date": "2026-11-03",
+   "time": "14:54:19",
+   "label": "90kmh 3KN DEF",
+   "cond": {
+    "kN": [
+     3.0
+    ],
+    "km/h": [
+     90.0
+    ]
+   },
+   "kinds": [
+    "Deflate",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": false,
+   "id": "261103_145419_6553f4",
+   "device": "6553F4",
+   "dur": 174.7,
+   "psi": [
+    32.03,
+    35.22
+   ],
+   "hz": 160,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "3.11.26 MW/03_11_2026_14_54_19 90kmh 3KN DEF.xlsx|844802|1795612026|6553F4"
+  },
+  {
+   "rel": "3.11.26 MW/03_11_2026_15_07_01.xlsx",
+   "unit": "6553F4",
+   "campaign": "03.11 MW dyno",
+   "date": "2026-11-03",
+   "time": "15:07:01",
+   "label": "",
+   "cond": {},
+   "kinds": [
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": false,
+   "id": "261103_150701_6553f4",
+   "device": "6553F4",
+   "dur": 110.7,
+   "psi": [
+    35.12,
+    35.2
+   ],
+   "hz": 39,
+   "why": "distance only 39 times a second: too few for a tire shape",
+   "key": "3.11.26 MW/03_11_2026_15_07_01.xlsx|324071|1793711333|6553F4"
+  },
+  {
+   "rel": "3.11.26 MW/03_11_2026_15_07_01.xlsx",
+   "unit": "BROADCAST",
+   "campaign": "03.11 MW dyno",
+   "date": "2026-11-03",
+   "time": "15:07:01",
+   "label": "",
+   "cond": {},
+   "kinds": [
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": false,
+   "id": "261103_150701_broadcast",
+   "device": "BROADCAST",
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "3.11.26 MW/03_11_2026_15_07_01.xlsx|324071|1793711333|BROADCAST"
+  },
+  {
+   "rel": "3.11.26 MW/DYNAMIC 3KN/03_11_2026_15_09_32 Dynamic 30 60 90 KMH.xlsx",
+   "unit": "6553F4",
+   "campaign": "03.11 MW dyno",
+   "date": "2026-11-03",
+   "time": "15:09:32",
+   "label": "Dynamic 30 60 90 KMH",
+   "cond": {
+    "kN": [
+     3.0
+    ],
+    "km/h": [
+     30.0,
+     60.0,
+     90.0
+    ]
+   },
+   "kinds": [
+    "Dynamic",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": false,
+   "id": "261103_150932_6553f4",
+   "device": "6553F4",
+   "dur": 610.8,
+   "psi": [
+    32.01,
+    35.23
+   ],
+   "hz": 33,
+   "why": "distance only 33 times a second: too few for a tire shape",
+   "key": "3.11.26 MW/DYNAMIC 3KN/03_11_2026_15_09_32 Dynamic 30 60 90 KMH.xlsx|1104401|1795612033|6553F4"
+  },
+  {
+   "rel": "3.11.26 MW/DYNAMIC 5KN/03_11_2026_18_34_00 30 60 90 5KN.xlsx",
+   "unit": "6553F4",
+   "campaign": "03.11 MW dyno",
+   "date": "2026-11-03",
+   "time": "18:34:00",
+   "label": "30 60 90 5KN",
+   "cond": {
+    "kN": [
+     5.0
+    ],
+    "km/h": [
+     30.0,
+     60.0,
+     90.0
+    ]
+   },
+   "kinds": [
+    "Dynamic",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": false,
+   "id": "261103_183400_6553f4",
+   "device": "6553F4",
+   "dur": 592.1,
+   "psi": [
+    32.36,
+    35.19
+   ],
+   "why": "no Load-Sense distance",
+   "key": "3.11.26 MW/DYNAMIC 5KN/03_11_2026_18_34_00 30 60 90 5KN.xlsx|986124|1795612040|6553F4"
+  },
+  {
+   "rel": "4.11.26 MW/5KN 30KMH OFFROAD/04_11_2026_10_19_15 5KN 30KMH FULL OFFROAD.xlsx",
+   "unit": "FR",
+   "campaign": "04.11 MW dyno",
+   "date": "2026-11-04",
+   "time": "10:19:15",
+   "label": "5KN 30KMH FULL OFFROAD",
+   "cond": {
+    "kN": [
+     5.0
+    ],
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Off-road",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": false,
+   "id": "261104_101915_fr",
+   "device": "6553F4",
+   "dur": 388.7,
+   "psi": [
+    19.55,
+    35.18
+   ],
+   "hz": 26,
+   "why": "distance only 26 times a second: too few for a tire shape",
+   "key": "4.11.26 MW/5KN 30KMH OFFROAD/04_11_2026_10_19_15 5KN 30KMH FULL OFFROAD.xlsx|577641|1795612043|FR"
+  },
+  {
+   "rel": "4.11.26 MW/7 KN 20KMH OFFROAD/04_11_2026_10_48_49 7KN OFFROAD.xlsx",
+   "unit": "FR",
+   "campaign": "04.11 MW dyno",
+   "date": "2026-11-04",
+   "time": "10:48:49",
+   "label": "7KN OFFROAD",
+   "cond": {
+    "kN": [
+     7.0
+    ],
+    "km/h": [
+     20.0
+    ]
+   },
+   "kinds": [
+    "Off-road",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": false,
+   "id": "261104_104849_fr",
+   "device": "6553F4",
+   "dur": 462.6,
+   "psi": [
+    19.5,
+    35.16
+   ],
+   "hz": 25,
+   "why": "distance only 25 times a second: too few for a tire shape",
+   "key": "4.11.26 MW/7 KN 20KMH OFFROAD/04_11_2026_10_48_49 7KN OFFROAD.xlsx|672238|1795612047|FR"
+  },
+  {
+   "rel": "4.11.26 MW/7KN 5 10 20 KMH DYNAMIC/04_11_2026_10_32_24 DYNAMIC 7KN.xlsx",
+   "unit": "FR",
+   "campaign": "04.11 MW dyno",
+   "date": "2026-11-04",
+   "time": "10:32:24",
+   "label": "DYNAMIC 7KN",
+   "cond": {
+    "kN": [
+     7.0
+    ],
+    "km/h": [
+     5.0,
+     10.0,
+     20.0
+    ]
+   },
+   "kinds": [
+    "Dynamic",
+    "Load",
+    "Speed",
+    "Dyno"
+   ],
+   "vehicle": "dyno, MW TechLab",
+   "ok": true,
+   "id": "261104_103224_fr",
+   "device": "6553F4",
+   "dur": 152.9,
+   "psi": [
+    32.38,
+    35.16
+   ],
+   "hz": 164,
+   "turns": 6,
+   "rpm": 133.2,
+   "rpm_range": [
+    133.2,
+    133.3
+   ],
+   "depth": null,
+   "depth_range": null,
+   "free": 130.3,
+   "key": "4.11.26 MW/7KN 5 10 20 KMH DYNAMIC/04_11_2026_10_32_24 DYNAMIC 7KN.xlsx|1121671|1795612054|FR"
+  },
+  {
+   "rel": "E2E check_24_11_2026_13_20_38.xlsx",
+   "unit": "654B30",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-24",
+   "time": "13:20:38",
+   "label": "E2E check_24_11_2026_13_20_38",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261124_132038_654b30",
+   "device": "654B30",
+   "dur": 84.0,
+   "psi": [
+    80.75,
+    81.07
+   ],
+   "hz": 21,
+   "why": "distance only 21 times a second: too few for a tire shape",
+   "key": "E2E check_24_11_2026_13_20_38.xlsx|120446|1795519357|654B30"
+  },
+  {
+   "rel": "johndeere/jd_full_12_08_2026_12_56_55.csv",
+   "unit": null,
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-12",
+   "time": "12:56:55",
+   "label": "jd_full_12_08_2026_12_56_55",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260812_125655_jd_full_12_08_2026_12_56_55_2",
+   "device": null,
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_12_08_2026_12_56_55.csv|1237612|1786533365|None"
+  },
+  {
+   "rel": "johndeere/jd_full_12_08_2026_12_57_20.csv",
+   "unit": null,
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-12",
+   "time": "12:57:20",
+   "label": "jd_full_12_08_2026_12_57_20",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260812_125720_jd_full_12_08_2026_12_57_20",
+   "device": null,
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_12_08_2026_12_57_20.csv|2240|1786528644|None"
+  },
+  {
+   "rel": "johndeere/jd_full_12_08_2026_14_18_09.csv",
+   "unit": "A06F70",
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-12",
+   "time": "14:18:09",
+   "label": "jd_full_12_08_2026_14_18_09",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260812_141809_a06f70",
+   "device": "A06F70",
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_12_08_2026_14_18_09.csv|743139|1786534656|A06F70"
+  },
+  {
+   "rel": "johndeere/jd_full_12_08_2026_14_51_13.csv",
+   "unit": "A1C9F4",
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-12",
+   "time": "14:51:13",
+   "label": "jd_full_12_08_2026_14_51_13",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260812_145113_a1c9f4",
+   "device": "A1C9F4",
+   "dur": 43.2,
+   "psi": [
+    0.0,
+    0.0
+   ],
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_12_08_2026_14_51_13.csv|31249|1786535519|A1C9F4"
+  },
+  {
+   "rel": "johndeere/jd_full_12_08_2026_14_58_55.csv",
+   "unit": "A1C9F4",
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-12",
+   "time": "14:58:55",
+   "label": "jd_full_12_08_2026_14_58_55",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260812_145855_a1c9f4",
+   "device": "A1C9F4",
+   "dur": 589.6,
+   "psi": [
+    0.0,
+    0.0
+   ],
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_12_08_2026_14_58_55.csv|410162|1786536526|A1C9F4"
+  },
+  {
+   "rel": "johndeere/jd_full_12_08_2026_15_06_31.csv",
+   "unit": "A1C9F4",
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-12",
+   "time": "15:06:31",
+   "label": "jd_full_12_08_2026_15_06_31",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260812_150631_a1c9f4",
+   "device": "A1C9F4",
+   "dur": 1230.0,
+   "psi": [
+    0.0,
+    18.36
+   ],
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_12_08_2026_15_06_31.csv|1122536|1786537817|A1C9F4"
+  },
+  {
+   "rel": "johndeere/jd_full_12_08_2026_15_48_43.csv",
+   "unit": "A1C9F4",
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-12",
+   "time": "15:48:43",
+   "label": "jd_full_12_08_2026_15_48_43",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260812_154843_a1c9f4",
+   "device": "A1C9F4",
+   "dur": 738.8,
+   "psi": [
+    7.19,
+    22.37
+   ],
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_12_08_2026_15_48_43.csv|700959|1786539663|A1C9F4"
+  },
+  {
+   "rel": "johndeere/jd_full_12_08_2026_16_20_50.csv",
+   "unit": "A1C9F4",
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-12",
+   "time": "16:20:50",
+   "label": "jd_full_12_08_2026_16_20_50",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260812_162050_a1c9f4",
+   "device": "A1C9F4",
+   "dur": 271.2,
+   "psi": [
+    5.37,
+    15.07
+   ],
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_12_08_2026_16_20_50.csv|254494|1786541123|A1C9F4"
+  },
+  {
+   "rel": "johndeere/jd_full_12_08_2026_16_26_35.csv",
+   "unit": "A1C9F4",
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-12",
+   "time": "16:26:35",
+   "label": "jd_full_12_08_2026_16_26_35",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260812_162635_a1c9f4",
+   "device": "A1C9F4",
+   "dur": 862.7,
+   "psi": [
+    5.86,
+    22.17
+   ],
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_12_08_2026_16_26_35.csv|852186|1786542060|A1C9F4"
+  },
+  {
+   "rel": "johndeere/jd_full_13_08_2026_10_45_28.csv",
+   "unit": null,
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-13",
+   "time": "10:45:28",
+   "label": "jd_full_13_08_2026_10_45_28",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260813_104528_jd_full_13_08_2026_10_45_28",
+   "device": null,
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_13_08_2026_10_45_28.csv|23026|1786607176|None"
+  },
+  {
+   "rel": "johndeere/jd_full_20_08_2026_17_29_45.csv",
+   "unit": null,
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-20",
+   "time": "17:29:45",
+   "label": "jd_full_20_08_2026_17_29_45",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260820_172945_jd_full_20_08_2026_17_29_45",
+   "device": null,
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_20_08_2026_17_29_45.csv|9447|1787236198|None"
+  },
+  {
+   "rel": "johndeere/jd_full_20_08_2026_18_12_37.csv",
+   "unit": null,
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-20",
+   "time": "18:12:37",
+   "label": "jd_full_20_08_2026_18_12_37",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260820_181237_jd_full_20_08_2026_18_12_37",
+   "device": null,
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_20_08_2026_18_12_37.csv|6765|1787238771|None"
+  },
+  {
+   "rel": "johndeere/jd_full_20_08_2026_18_14_52.csv",
+   "unit": null,
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-20",
+   "time": "18:14:52",
+   "label": "jd_full_20_08_2026_18_14_52",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260820_181452_jd_full_20_08_2026_18_14_52",
+   "device": null,
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_20_08_2026_18_14_52.csv|61055|1787239005|None"
+  },
+  {
+   "rel": "johndeere/jd_full_20_08_2026_18_16_58.csv",
+   "unit": null,
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-20",
+   "time": "18:16:58",
+   "label": "jd_full_20_08_2026_18_16_58",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260820_181658_jd_full_20_08_2026_18_16_58",
+   "device": null,
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_20_08_2026_18_16_58.csv|818935|1787240233|None"
+  },
+  {
+   "rel": "johndeere/jd_full_20_08_2026_18_38_31.csv",
+   "unit": null,
+   "campaign": "12-20.08 John Deere",
+   "date": "2026-08-20",
+   "time": "18:38:31",
+   "label": "jd_full_20_08_2026_18_38_31",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260820_183831_jd_full_20_08_2026_18_38_31",
+   "device": null,
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "johndeere/jd_full_20_08_2026_18_38_31.csv|165002|1787241385|None"
+  },
+  {
+   "rel": "JohnDeere Test/02_08_2026_17_14.csv",
+   "unit": "037D28",
+   "campaign": "02.08 John Deere",
+   "date": "2026-08-02",
+   "time": "17:14:00",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260802_171400_037d28",
+   "device": "037D28",
+   "dur": 1948.8,
+   "psi": [
+    -0.14,
+    21.85
+   ],
+   "why": "no Load-Sense distance",
+   "key": "JohnDeere Test/02_08_2026_17_14.csv|24596828|1785743582|037D28"
+  },
+  {
+   "rel": "JohnDeere Test/02_08_2026_17_14.csv",
+   "unit": "A1C9F4",
+   "campaign": "02.08 John Deere",
+   "date": "2026-08-02",
+   "time": "17:14:00",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": "John Deere tractor",
+   "ok": false,
+   "id": "260802_171400_a1c9f4",
+   "device": "A1C9F4",
+   "dur": 1926.8,
+   "psi": [
+    -1.45,
+    21.86
+   ],
+   "why": "no Load-Sense distance",
+   "key": "JohnDeere Test/02_08_2026_17_14.csv|24596828|1785743582|A1C9F4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/32.8PSI/18_06_2026_14_38 - No Load.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:38:00",
+   "label": "No Load",
+   "cond": {
+    "PSI": [
+     32.8
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_143800_614fb4",
+   "device": "614FB4",
+   "dur": 45.7,
+   "psi": [
+    32.84,
+    33.01
+   ],
+   "why": "only 324 distance samples",
+   "key": "Load Test - Rear Tire/32.8PSI/18_06_2026_14_38 - No Load.xlsx|46167|1781782732|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/32.8PSI/18_06_2026_14_39 - Ofek 90KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:39:00",
+   "label": "Ofek 90KG",
+   "cond": {
+    "PSI": [
+     32.8
+    ],
+    "kg": [
+     90.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_143900_614fb4",
+   "device": "614FB4",
+   "dur": 34.7,
+   "psi": [
+    32.91,
+    33.03
+   ],
+   "why": "only 253 distance samples",
+   "key": "Load Test - Rear Tire/32.8PSI/18_06_2026_14_39 - Ofek 90KG.xlsx|37256|1781782782|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/32.8PSI/18_06_2026_14_40 - Ofek Yuval 168KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:40:00",
+   "label": "Ofek Yuval 168KG",
+   "cond": {
+    "PSI": [
+     32.8
+    ],
+    "kg": [
+     168.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_144000_614fb4",
+   "device": "614FB4",
+   "dur": 40.6,
+   "psi": [
+    32.91,
+    33.12
+   ],
+   "why": "only 256 distance samples",
+   "key": "Load Test - Rear Tire/32.8PSI/18_06_2026_14_40 - Ofek Yuval 168KG.xlsx|37635|1781782846|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/32.8PSI/18_06_2026_14_41 - Yuval 78KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:41:00",
+   "label": "Yuval 78KG",
+   "cond": {
+    "PSI": [
+     32.8
+    ],
+    "kg": [
+     78.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_144100_614fb4",
+   "device": "614FB4",
+   "dur": 39.5,
+   "psi": [
+    32.91,
+    33.07
+   ],
+   "why": "only 259 distance samples",
+   "key": "Load Test - Rear Tire/32.8PSI/18_06_2026_14_41 - Yuval 78KG.xlsx|37575|1781782919|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/35PSI/18_06_2026_14_42 - No Load.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:42:00",
+   "label": "No Load",
+   "cond": {
+    "PSI": [
+     35.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_144200_614fb4",
+   "device": "614FB4",
+   "dur": 26.3,
+   "psi": [
+    35.1,
+    35.25
+   ],
+   "why": "only 180 distance samples",
+   "key": "Load Test - Rear Tire/35PSI/18_06_2026_14_42 - No Load.xlsx|28207|1781782996|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/35PSI/18_06_2026_14_43 - Ofek 90KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:43:00",
+   "label": "Ofek 90KG",
+   "cond": {
+    "PSI": [
+     35.0
+    ],
+    "kg": [
+     90.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_144300_614fb4",
+   "device": "614FB4",
+   "dur": 32.6,
+   "psi": [
+    35.12,
+    35.29
+   ],
+   "why": "only 233 distance samples",
+   "key": "Load Test - Rear Tire/35PSI/18_06_2026_14_43 - Ofek 90KG.xlsx|34917|1781783040|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/35PSI/18_06_2026_14_44 - Ofek Yuval 168KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:44:00",
+   "label": "Ofek Yuval 168KG",
+   "cond": {
+    "PSI": [
+     35.0
+    ],
+    "kg": [
+     168.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_144400_614fb4",
+   "device": "614FB4",
+   "dur": 36.4,
+   "psi": [
+    35.2,
+    35.32
+   ],
+   "why": "only 205 distance samples",
+   "key": "Load Test - Rear Tire/35PSI/18_06_2026_14_44 - Ofek Yuval 168KG.xlsx|31352|1781783096|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/35PSI/18_06_2026_14_45 - Yuval 78KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:45:00",
+   "label": "Yuval 78KG",
+   "cond": {
+    "PSI": [
+     35.0
+    ],
+    "kg": [
+     78.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_144500_614fb4",
+   "device": "614FB4",
+   "dur": 39.8,
+   "psi": [
+    35.12,
+    35.26
+   ],
+   "why": "only 266 distance samples",
+   "key": "Load Test - Rear Tire/35PSI/18_06_2026_14_45 - Yuval 78KG.xlsx|38756|1781783141|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/40PSI/18_06_2026_14_46 - No Load.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:46:00",
+   "label": "No Load",
+   "cond": {
+    "PSI": [
+     40.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_144600_614fb4",
+   "device": "614FB4",
+   "dur": 63.4,
+   "psi": [
+    39.89,
+    40.18
+   ],
+   "why": "only 454 distance samples",
+   "key": "Load Test - Rear Tire/40PSI/18_06_2026_14_46 - No Load.xlsx|62164|1781783248|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/40PSI/18_06_2026_14_47 - Ofek 90KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:47:00",
+   "label": "Ofek 90KG",
+   "cond": {
+    "PSI": [
+     40.0
+    ],
+    "kg": [
+     90.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_144700_614fb4",
+   "device": "614FB4",
+   "dur": 53.3,
+   "psi": [
+    39.92,
+    40.05
+   ],
+   "why": "only 369 distance samples",
+   "key": "Load Test - Rear Tire/40PSI/18_06_2026_14_47 - Ofek 90KG.xlsx|51708|1781783308|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/40PSI/18_06_2026_14_48 - Ofek Yuval 168KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:48:00",
+   "label": "Ofek Yuval 168KG",
+   "cond": {
+    "PSI": [
+     40.0
+    ],
+    "kg": [
+     168.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_144800_614fb4",
+   "device": "614FB4",
+   "dur": 54.1,
+   "psi": [
+    39.96,
+    40.11
+   ],
+   "why": "only 342 distance samples",
+   "key": "Load Test - Rear Tire/40PSI/18_06_2026_14_48 - Ofek Yuval 168KG.xlsx|48176|1781783372|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/40PSI/18_06_2026_14_49 - Yuval 78KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:49:00",
+   "label": "Yuval 78KG",
+   "cond": {
+    "PSI": [
+     40.0
+    ],
+    "kg": [
+     78.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_144900_614fb4",
+   "device": "614FB4",
+   "dur": 54.7,
+   "psi": [
+    39.9,
+    40.06
+   ],
+   "why": "only 365 distance samples",
+   "key": "Load Test - Rear Tire/40PSI/18_06_2026_14_49 - Yuval 78KG.xlsx|51465|1781783430|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/45PSI/18_06_2026_14_51 - No Load.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:51:00",
+   "label": "No Load",
+   "cond": {
+    "PSI": [
+     45.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_145100_614fb4",
+   "device": "614FB4",
+   "dur": 45.4,
+   "psi": [
+    44.7,
+    44.95
+   ],
+   "why": "only 321 distance samples",
+   "key": "Load Test - Rear Tire/45PSI/18_06_2026_14_51 - No Load.xlsx|45877|1781783534|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/45PSI/18_06_2026_14_52 - Ofek 90KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:52:00",
+   "label": "Ofek 90KG",
+   "cond": {
+    "PSI": [
+     45.0
+    ],
+    "kg": [
+     90.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_145200_614fb4",
+   "device": "614FB4",
+   "dur": 63.0,
+   "psi": [
+    44.7,
+    44.83
+   ],
+   "why": "only 435 distance samples",
+   "key": "Load Test - Rear Tire/45PSI/18_06_2026_14_52 - Ofek 90KG.xlsx|60201|1781783604|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/45PSI/18_06_2026_14_53 - Ofek Yuval 168KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:53:00",
+   "label": "Ofek Yuval 168KG",
+   "cond": {
+    "PSI": [
+     45.0
+    ],
+    "kg": [
+     168.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_145300_614fb4",
+   "device": "614FB4",
+   "dur": 66.1,
+   "psi": [
+    44.75,
+    44.89
+   ],
+   "why": "only 389 distance samples",
+   "key": "Load Test - Rear Tire/45PSI/18_06_2026_14_53 - Ofek Yuval 168KG.xlsx|54431|1781783678|614FB4"
+  },
+  {
+   "rel": "Load Test - Rear Tire/45PSI/18_06_2026_14_54 - Yuval 78KG.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Load - Rear Tire",
+   "date": "2026-06-18",
+   "time": "14:54:00",
+   "label": "Yuval 78KG",
+   "cond": {
+    "PSI": [
+     45.0
+    ],
+    "kg": [
+     78.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_145400_614fb4",
+   "device": "614FB4",
+   "dur": 60.3,
+   "psi": [
+    44.68,
+    44.86
+   ],
+   "why": "only 391 distance samples",
+   "key": "Load Test - Rear Tire/45PSI/18_06_2026_14_54 - Yuval 78KG.xlsx|54198|1781783743|614FB4"
+  },
+  {
+   "rel": "Scania Test_25_11_2026_16_54_59.xlsx",
+   "unit": "FL",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-25",
+   "time": "16:54:59",
+   "label": "Scania Test_25_11_2026_16_54_59",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261125_165459_fl",
+   "device": "6555E0",
+   "dur": 665.7,
+   "psi": [
+    90.04,
+    110.38
+   ],
+   "why": "no Load-Sense distance",
+   "key": "Scania Test_25_11_2026_16_54_59.xlsx|1196711|1795619226|FL"
+  },
+  {
+   "rel": "Scania Test_25_11_2026_16_54_59.xlsx",
+   "unit": "531138",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-25",
+   "time": "16:54:59",
+   "label": "Scania Test_25_11_2026_16_54_59",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261125_165459_531138",
+   "device": "531138",
+   "dur": 665.7,
+   "psi": [
+    -0.03,
+    -0.03
+   ],
+   "why": "no Load-Sense distance",
+   "key": "Scania Test_25_11_2026_16_54_59.xlsx|1196711|1795619226|531138"
+  },
+  {
+   "rel": "Spare LOGS/03_11_2026_19_14_55.xlsx",
+   "unit": "FR",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-03",
+   "time": "19:14:55",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261103_191455_fr",
+   "device": "6553F4",
+   "dur": 46.0,
+   "psi": [
+    20.16,
+    20.29
+   ],
+   "hz": 143,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Spare LOGS/03_11_2026_19_14_55.xlsx|428914|1793726143|FR"
+  },
+  {
+   "rel": "Spare LOGS/04_11_2026_16_12_00 TC1 TC2 TC5 DYNAMIC 5KN 30 60 90 .xlsx",
+   "unit": "FR",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-04",
+   "time": "16:12:00",
+   "label": "TC1 TC2 TC5 DYNAMIC 5KN 30 60 90",
+   "cond": {
+    "kN": [
+     5.0
+    ],
+    "km/h": [
+     30.0,
+     60.0,
+     90.0
+    ]
+   },
+   "kinds": [
+    "Dynamic",
+    "Test case",
+    "Load",
+    "Speed"
+   ],
+   "vehicle": null,
+   "ok": false,
+   "id": "261104_161200_fr",
+   "device": "6553F4",
+   "dur": 1067.1,
+   "psi": [
+    32.33,
+    35.41
+   ],
+   "hz": 33,
+   "why": "distance only 33 times a second: too few for a tire shape",
+   "key": "Spare LOGS/04_11_2026_16_12_00 TC1 TC2 TC5 DYNAMIC 5KN 30 60 90 .xlsx|1695105|1795612066|FR"
+  },
+  {
+   "rel": "Spare LOGS/04_11_2026_16_36_11 TC6 LEAKAGE.xlsx",
+   "unit": "FR",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-04",
+   "time": "16:36:11",
+   "label": "TC6 LEAKAGE",
+   "cond": {},
+   "kinds": [
+    "Leakage",
+    "Test case"
+   ],
+   "vehicle": null,
+   "ok": false,
+   "id": "261104_163611_fr",
+   "device": "6553F4",
+   "dur": 319.8,
+   "psi": [
+    35.04,
+    35.23
+   ],
+   "hz": 40,
+   "why": "distance only 40 times a second: too few for a tire shape",
+   "key": "Spare LOGS/04_11_2026_16_36_11 TC6 LEAKAGE.xlsx|945381|1793803294|FR"
+  },
+  {
+   "rel": "Spare LOGS/04_11_2026_16_42_53 TC5 Endurance - with TC1 TC2.xlsx",
+   "unit": "FR",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-04",
+   "time": "16:42:53",
+   "label": "TC5 Endurance - with TC1 TC2",
+   "cond": {},
+   "kinds": [
+    "Endurance",
+    "Test case"
+   ],
+   "vehicle": null,
+   "ok": false,
+   "id": "261104_164253_fr",
+   "device": "6553F4",
+   "dur": 718.9,
+   "psi": [
+    32.36,
+    35.19
+   ],
+   "hz": 30,
+   "why": "distance only 30 times a second: too few for a tire shape",
+   "key": "Spare LOGS/04_11_2026_16_42_53 TC5 Endurance - with TC1 TC2.xlsx|1063456|1795612073|FR"
+  },
+  {
+   "rel": "Spare LOGS/04_11_2026_18_45_18 TC4.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-04",
+   "time": "18:45:18",
+   "label": "TC4",
+   "cond": {},
+   "kinds": [
+    "Test case"
+   ],
+   "vehicle": null,
+   "ok": true,
+   "id": "261104_184518_6553f4",
+   "device": "6553F4",
+   "dur": 402.7,
+   "psi": [
+    34.09,
+    35.16
+   ],
+   "hz": 182,
+   "turns": 47,
+   "rpm": 132.8,
+   "rpm_range": [
+    132.5,
+    133.1
+   ],
+   "depth": 10.0,
+   "depth_range": [
+    9.8,
+    10.1
+   ],
+   "free": 131.1,
+   "key": "Spare LOGS/04_11_2026_18_45_18 TC4.xlsx|4660483|1793811133|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/04_11_2026_18_59_34 TIRE SHAPE - 5KN 6KN 4KN, THAN 5KN 35 27 20 PSI.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-04",
+   "time": "18:59:34",
+   "label": "TIRE SHAPE - 5KN 6KN 4KN, THAN 5KN 35 27 20 PSI",
+   "cond": {
+    "kN": [
+     5.0,
+     6.0,
+     4.0
+    ],
+    "PSI": [
+     35.0,
+     27.0,
+     20.0
+    ]
+   },
+   "kinds": [
+    "Tire shape",
+    "Load",
+    "Pressure"
+   ],
+   "vehicle": null,
+   "ok": true,
+   "id": "261104_185934_6553f4",
+   "device": "6553F4",
+   "dur": 404.9,
+   "psi": [
+    19.6,
+    35.13
+   ],
+   "hz": 182,
+   "turns": 187,
+   "rpm": 33.1,
+   "rpm_range": [
+    33.0,
+    33.3
+   ],
+   "depth": 18.4,
+   "depth_range": [
+    15.5,
+    22.5
+   ],
+   "free": 130.5,
+   "key": "Spare LOGS/04_11_2026_18_59_34 TIRE SHAPE - 5KN 6KN 4KN, THAN 5KN 35 27 20 PSI.xlsx|2213615|1795612095|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/05_11_2026_11_14_48 OFFROAD 5KN.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-05",
+   "time": "11:14:48",
+   "label": "OFFROAD 5KN",
+   "cond": {
+    "kN": [
+     5.0
+    ]
+   },
+   "kinds": [
+    "Off-road",
+    "Load"
+   ],
+   "vehicle": null,
+   "ok": true,
+   "id": "261105_111448_6553f4",
+   "device": "6553F4",
+   "dur": 572.0,
+   "psi": [
+    19.0,
+    36.44
+   ],
+   "hz": 122,
+   "turns": 134,
+   "rpm": 132.5,
+   "rpm_range": [
+    66.6,
+    133.0
+   ],
+   "depth": 9.1,
+   "depth_range": [
+    9.0,
+    10.0
+   ],
+   "free": 130.7,
+   "key": "Spare LOGS/05_11_2026_11_14_48 OFFROAD 5KN.xlsx|2190658|1795612115|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/05_11_2026_11_45_54.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-05",
+   "time": "11:45:54",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": true,
+   "id": "261105_114554_6553f4",
+   "device": "6553F4",
+   "dur": 182.0,
+   "psi": [
+    14.91,
+    15.38
+   ],
+   "hz": 163,
+   "turns": 23,
+   "rpm": 134.6,
+   "rpm_range": [
+    134.0,
+    135.4
+   ],
+   "depth": null,
+   "depth_range": null,
+   "free": 130.1,
+   "key": "Spare LOGS/05_11_2026_11_45_54.xlsx|1891565|1793872143|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/05_11_2026_12_04_20 7KN 5KMH 15PSI.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-05",
+   "time": "12:04:20",
+   "label": "7KN 5KMH 15PSI",
+   "cond": {
+    "kN": [
+     7.0
+    ],
+    "PSI": [
+     15.0
+    ],
+    "km/h": [
+     5.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Speed"
+   ],
+   "vehicle": null,
+   "ok": false,
+   "id": "261105_120420_6553f4",
+   "device": "6553F4",
+   "dur": 144.3,
+   "psi": [
+    15.42,
+    15.56
+   ],
+   "hz": 161,
+   "turns": 2,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Spare LOGS/05_11_2026_12_04_20 7KN 5KMH 15PSI.xlsx|1478536|1793873210|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/05_11_2026_12_19_01.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-05",
+   "time": "12:19:01",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": true,
+   "id": "261105_121901_6553f4",
+   "device": "6553F4",
+   "dur": 578.5,
+   "psi": [
+    32.32,
+    35.69
+   ],
+   "hz": 162,
+   "turns": 40,
+   "rpm": 197.7,
+   "rpm_range": [
+    196.6,
+    199.9
+   ],
+   "depth": 4.8,
+   "depth_range": [
+    3.1,
+    6.9
+   ],
+   "free": 130.3,
+   "key": "Spare LOGS/05_11_2026_12_19_01.xlsx|2882583|1795612143|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/05_11_2026_16_22_31.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-05",
+   "time": "16:22:31",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261105_162231_6553f4",
+   "device": "6553F4",
+   "dur": 138.3,
+   "psi": [
+    32.99,
+    35.04
+   ],
+   "why": "no Load-Sense distance",
+   "key": "Spare LOGS/05_11_2026_16_22_31.xlsx|217994|1795612144|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/05_11_2026_16_39_08.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-05",
+   "time": "16:39:08",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261105_163908_6553f4",
+   "device": "6553F4",
+   "dur": 296.6,
+   "psi": [
+    34.68,
+    34.9
+   ],
+   "why": "no Load-Sense distance",
+   "key": "Spare LOGS/05_11_2026_16_39_08.xlsx|825530|1793889848|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/06_11_2026_11_07_04.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-06",
+   "time": "11:07:04",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261106_110704_6553f4",
+   "device": "6553F4",
+   "dur": 310.0,
+   "psi": [
+    31.43,
+    36.83
+   ],
+   "why": "no Load-Sense distance",
+   "key": "Spare LOGS/06_11_2026_11_07_04.xlsx|529505|1795612149|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/11_11_2026_14_28_04.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-11",
+   "time": "14:28:04",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261111_142804_6553f4",
+   "device": "6553F4",
+   "dur": 7.2,
+   "psi": [
+    33.0,
+    33.04
+   ],
+   "why": "no Load-Sense distance",
+   "key": "Spare LOGS/11_11_2026_14_28_04.xlsx|23633|1794400091|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/11_11_2026_14_29_05.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-11",
+   "time": "14:29:05",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261111_142905_6553f4",
+   "device": "6553F4",
+   "dur": 252.0,
+   "psi": [
+    32.84,
+    34.42
+   ],
+   "why": "no Load-Sense distance",
+   "key": "Spare LOGS/11_11_2026_14_29_05.xlsx|352569|1795612152|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/11_11_2026_14_29_05.xlsx",
+   "unit": "531138",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-11",
+   "time": "14:29:05",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261111_142905_531138",
+   "device": "531138",
+   "dur": 109.2,
+   "psi": [
+    -0.03,
+    -0.03
+   ],
+   "why": "no Load-Sense distance",
+   "key": "Spare LOGS/11_11_2026_14_29_05.xlsx|352569|1795612152|531138"
+  },
+  {
+   "rel": "Spare LOGS/11_11_2026_14_29_05.xlsx",
+   "unit": "C0F6BC",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-11",
+   "time": "14:29:05",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261111_142905_c0f6bc",
+   "device": "C0F6BC",
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "Spare LOGS/11_11_2026_14_29_05.xlsx|352569|1795612152|C0F6BC"
+  },
+  {
+   "rel": "Spare LOGS/12_11_2026_10_51_56.xlsx",
+   "unit": "6553F4",
+   "campaign": "Spare LOGS",
+   "date": "2026-11-12",
+   "time": "10:51:56",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261112_105156_6553f4",
+   "device": "6553F4",
+   "dur": 50.0,
+   "psi": [
+    32.77,
+    34.09
+   ],
+   "why": "no Load-Sense distance",
+   "key": "Spare LOGS/12_11_2026_10_51_56.xlsx|66173|1795612153|6553F4"
+  },
+  {
+   "rel": "Spare LOGS/23_11_2026_18_10_33.xlsx",
+   "unit": null,
+   "campaign": "Spare LOGS",
+   "date": "2026-11-23",
+   "time": "18:10:33",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261123_181033",
+   "why": "not read as a dashboard log (KeyError)",
+   "key": "Spare LOGS/23_11_2026_18_10_33.xlsx|3262|1795450237|None"
+  },
+  {
+   "rel": "Spare LOGS/23_11_2026_18_11_02.xlsx",
+   "unit": null,
+   "campaign": "Spare LOGS",
+   "date": "2026-11-23",
+   "time": "18:11:02",
+   "label": "",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261123_181102",
+   "why": "not read as a dashboard log (KeyError)",
+   "key": "Spare LOGS/23_11_2026_18_11_02.xlsx|3261|1795450272|None"
+  },
+  {
+   "rel": "Spare LOGS/jd_full_12_08_2026_12_56_55.csv",
+   "unit": null,
+   "campaign": "Spare LOGS",
+   "date": "2026-08-12",
+   "time": "12:56:55",
+   "label": "jd_full_12_08_2026_12_56_55",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_125655_jd_full_12_08_2026_12_56_55",
+   "device": null,
+   "dur": 0.0,
+   "why": "no Load-Sense distance",
+   "key": "Spare LOGS/jd_full_12_08_2026_12_56_55.csv|1237612|1794736780|None"
+  },
+  {
+   "rel": "Speed Test/30 KMH 35PSI/18_06_2026_15_04.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "15:04:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     35.0
+    ],
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_150400_614fb4",
+   "device": "614FB4",
+   "dur": 38.5,
+   "psi": [
+    35.12,
+    35.44
+   ],
+   "why": "only 224 distance samples",
+   "key": "Speed Test/30 KMH 35PSI/18_06_2026_15_04.xlsx|34504|1781784315|614FB4"
+  },
+  {
+   "rel": "Speed Test/30 KMH 35PSI/18_06_2026_15_05.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "15:05:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     35.0
+    ],
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_150500_614fb4",
+   "device": "614FB4",
+   "dur": 34.3,
+   "psi": [
+    35.32,
+    35.55
+   ],
+   "why": "only 188 distance samples",
+   "key": "Speed Test/30 KMH 35PSI/18_06_2026_15_05.xlsx|29505|1781784364|614FB4"
+  },
+  {
+   "rel": "Speed Test/30 KMH 35PSI/18_06_2026_15_06.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "15:06:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     35.0
+    ],
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_150600_614fb4",
+   "device": "614FB4",
+   "dur": 35.3,
+   "psi": [
+    35.33,
+    35.63
+   ],
+   "why": "only 222 distance samples",
+   "key": "Speed Test/30 KMH 35PSI/18_06_2026_15_06.xlsx|33954|1781784421|614FB4"
+  },
+  {
+   "rel": "Speed Test/30 KMH 35PSI/18_06_2026_15_07.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "15:07:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     35.0
+    ],
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_150700_614fb4",
+   "device": "614FB4",
+   "dur": 32.2,
+   "psi": [
+    35.42,
+    35.73
+   ],
+   "why": "only 216 distance samples",
+   "key": "Speed Test/30 KMH 35PSI/18_06_2026_15_07.xlsx|32981|1781784471|614FB4"
+  },
+  {
+   "rel": "Speed Test/30 KMH 45PSI/18_06_2026_14_58.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "14:58:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     45.0
+    ],
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_145800_614fb4",
+   "device": "614FB4",
+   "dur": 34.7,
+   "psi": [
+    44.79,
+    45.08
+   ],
+   "why": "only 201 distance samples",
+   "key": "Speed Test/30 KMH 45PSI/18_06_2026_14_58.xlsx|31127|1781783969|614FB4"
+  },
+  {
+   "rel": "Speed Test/30 KMH 45PSI/18_06_2026_14_59.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "14:59:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     45.0
+    ],
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_145900_614fb4",
+   "device": "614FB4",
+   "dur": 30.5,
+   "psi": [
+    44.83,
+    45.05
+   ],
+   "why": "only 195 distance samples",
+   "key": "Speed Test/30 KMH 45PSI/18_06_2026_14_59.xlsx|30363|1781784016|614FB4"
+  },
+  {
+   "rel": "Speed Test/30 KMH 45PSI/18_06_2026_15_00.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "15:00:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     45.0
+    ],
+    "km/h": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_150000_614fb4",
+   "device": "614FB4",
+   "dur": 30.8,
+   "psi": [
+    44.91,
+    45.14
+   ],
+   "why": "only 191 distance samples",
+   "key": "Speed Test/30 KMH 45PSI/18_06_2026_15_00.xlsx|30292|1781784063|614FB4"
+  },
+  {
+   "rel": "Speed Test/60 KMH 35PSI/18_06_2026_15_08.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "15:08:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     35.0
+    ],
+    "km/h": [
+     60.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_150800_614fb4",
+   "device": "614FB4",
+   "dur": 19.8,
+   "psi": [
+    35.44,
+    35.93
+   ],
+   "why": "only 135 distance samples",
+   "key": "Speed Test/60 KMH 35PSI/18_06_2026_15_08.xlsx|22580|1781784548|614FB4"
+  },
+  {
+   "rel": "Speed Test/60 KMH 35PSI/18_06_2026_15_10.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "15:10:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     35.0
+    ],
+    "km/h": [
+     60.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_151000_614fb4",
+   "device": "614FB4",
+   "dur": 21.5,
+   "psi": [
+    35.61,
+    36.09
+   ],
+   "why": "only 125 distance samples",
+   "key": "Speed Test/60 KMH 35PSI/18_06_2026_15_10.xlsx|21547|1781784669|614FB4"
+  },
+  {
+   "rel": "Speed Test/60 KMH 45PSI/18_06_2026_15_01.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "15:01:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     45.0
+    ],
+    "km/h": [
+     60.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_150100_614fb4",
+   "device": "614FB4",
+   "dur": 22.5,
+   "psi": [
+    44.85,
+    45.14
+   ],
+   "why": "only 135 distance samples",
+   "key": "Speed Test/60 KMH 45PSI/18_06_2026_15_01.xlsx|22541|1781784099|614FB4"
+  },
+  {
+   "rel": "Speed Test/60 KMH 45PSI/18_06_2026_15_02.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "15:02:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     45.0
+    ],
+    "km/h": [
+     60.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_150200_614fb4",
+   "device": "614FB4",
+   "dur": 13.2,
+   "psi": [
+    45.01,
+    45.47
+   ],
+   "why": "only 70 distance samples",
+   "key": "Speed Test/60 KMH 45PSI/18_06_2026_15_02.xlsx|14573|1781784175|614FB4"
+  },
+  {
+   "rel": "Speed Test/60 KMH 45PSI/18_06_2026_15_03.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Speed",
+   "date": "2026-06-18",
+   "time": "15:03:00",
+   "label": "",
+   "cond": {
+    "PSI": [
+     45.0
+    ],
+    "km/h": [
+     60.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Speed",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_150300_614fb4",
+   "device": "614FB4",
+   "dur": 21.7,
+   "psi": [
+    45.15,
+    45.5
+   ],
+   "why": "only 139 distance samples",
+   "key": "Speed Test/60 KMH 45PSI/18_06_2026_15_03.xlsx|23194|1781784232|614FB4"
+  },
+  {
+   "rel": "Squish Test/18_06_2026_13_33 - 27.5PSI.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Squish",
+   "date": "2026-06-18",
+   "time": "13:33:00",
+   "label": "27.5PSI",
+   "cond": {
+    "PSI": [
+     27.5
+    ]
+   },
+   "kinds": [
+    "Squish",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_133300_614fb4",
+   "device": "614FB4",
+   "dur": 42.0,
+   "psi": [
+    27.21,
+    27.37
+   ],
+   "why": "only 796 distance samples",
+   "key": "Squish Test/18_06_2026_13_33 - 27.5PSI.xlsx|92075|1781778847|614FB4"
+  },
+  {
+   "rel": "Squish Test/18_06_2026_13_35 - 30.0PSI.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Squish",
+   "date": "2026-06-18",
+   "time": "13:35:00",
+   "label": "30.0PSI",
+   "cond": {
+    "PSI": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Squish",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_133500_614fb4",
+   "device": "614FB4",
+   "dur": 41.1,
+   "psi": [
+    29.82,
+    29.98
+   ],
+   "why": "only 766 distance samples",
+   "key": "Squish Test/18_06_2026_13_35 - 30.0PSI.xlsx|89851|1781778980|614FB4"
+  },
+  {
+   "rel": "Squish Test/18_06_2026_13_37 - 35.0PSI.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Squish",
+   "date": "2026-06-18",
+   "time": "13:37:00",
+   "label": "35.0PSI",
+   "cond": {
+    "PSI": [
+     35.0
+    ]
+   },
+   "kinds": [
+    "Squish",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_133700_614fb4",
+   "device": "614FB4",
+   "dur": 39.0,
+   "psi": [
+    34.87,
+    35.0
+   ],
+   "why": "only 737 distance samples",
+   "key": "Squish Test/18_06_2026_13_37 - 35.0PSI.xlsx|86189|1781779114|614FB4"
+  },
+  {
+   "rel": "Squish Test/18_06_2026_13_39 - 40.0PSI.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Squish",
+   "date": "2026-06-18",
+   "time": "13:39:00",
+   "label": "40.0PSI",
+   "cond": {
+    "PSI": [
+     40.0
+    ]
+   },
+   "kinds": [
+    "Squish",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_133900_614fb4",
+   "device": "614FB4",
+   "dur": 36.1,
+   "psi": [
+    39.95,
+    40.09
+   ],
+   "why": "only 678 distance samples",
+   "key": "Squish Test/18_06_2026_13_39 - 40.0PSI.xlsx|80104|1781779196|614FB4"
+  },
+  {
+   "rel": "Squish Test/18_06_2026_13_40 - 44.8PSI.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Squish",
+   "date": "2026-06-18",
+   "time": "13:40:00",
+   "label": "44.8PSI",
+   "cond": {
+    "PSI": [
+     44.8
+    ]
+   },
+   "kinds": [
+    "Squish",
+    "Pressure",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_134000_614fb4",
+   "device": "614FB4",
+   "dur": 39.0,
+   "psi": [
+    44.69,
+    44.83
+   ],
+   "why": "only 733 distance samples",
+   "key": "Squish Test/18_06_2026_13_40 - 44.8PSI.xlsx|86163|1781779290|614FB4"
+  },
+  {
+   "rel": "Temp Test/18_06_2026_16_03 - HighTemp.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Temp",
+   "date": "2026-06-18",
+   "time": "16:03:00",
+   "label": "HighTemp",
+   "cond": {},
+   "kinds": [
+    "Temperature",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_160300_614fb4",
+   "device": "614FB4",
+   "dur": 49.8,
+   "psi": [
+    36.23,
+    36.36
+   ],
+   "why": "only 154 distance samples",
+   "key": "Temp Test/18_06_2026_16_03 - HighTemp.xlsx|31221|1781787844|614FB4"
+  },
+  {
+   "rel": "Temp Test/18_06_2026_16_04 - HighTemp.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Temp",
+   "date": "2026-06-18",
+   "time": "16:04:00",
+   "label": "HighTemp",
+   "cond": {},
+   "kinds": [
+    "Temperature",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_160400_614fb4",
+   "device": "614FB4",
+   "dur": 51.2,
+   "psi": [
+    36.26,
+    36.38
+   ],
+   "why": "only 220 distance samples",
+   "key": "Temp Test/18_06_2026_16_04 - HighTemp.xlsx|33372|1781787898|614FB4"
+  },
+  {
+   "rel": "Temp Test/18_06_2026_17_04 - LowTemp.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Temp",
+   "date": "2026-06-18",
+   "time": "17:04:00",
+   "label": "LowTemp",
+   "cond": {},
+   "kinds": [
+    "Temperature",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_170400_614fb4",
+   "device": "614FB4",
+   "dur": 72.0,
+   "psi": [
+    35.77,
+    35.93
+   ],
+   "why": "only 341 distance samples",
+   "key": "Temp Test/18_06_2026_17_04 - LowTemp.xlsx|48262|1781791567|614FB4"
+  },
+  {
+   "rel": "Temp Test/18_06_2026_17_06 - LowTemp.xlsx",
+   "unit": "614FB4",
+   "campaign": "18.06 Temp",
+   "date": "2026-06-18",
+   "time": "17:06:00",
+   "label": "LowTemp",
+   "cond": {},
+   "kinds": [
+    "Temperature",
+    "Car"
+   ],
+   "vehicle": "car",
+   "ok": false,
+   "id": "260618_170600_614fb4",
+   "device": "614FB4",
+   "dur": 70.9,
+   "psi": [
+    35.78,
+    35.92
+   ],
+   "why": "only 325 distance samples",
+   "key": "Temp Test/18_06_2026_17_06 - LowTemp.xlsx|46406|1781791641|614FB4"
+  },
+  {
+   "rel": "Tire shape test!_24_11_2026_11_29_36.xlsx",
+   "unit": "654B30",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-24",
+   "time": "11:29:36",
+   "label": "Tire shape test!_24_11_2026_11_29_36",
+   "cond": {},
+   "kinds": [
+    "Tire shape"
+   ],
+   "vehicle": null,
+   "ok": false,
+   "id": "261124_112936_654b30",
+   "device": "654B30",
+   "dur": 104.9,
+   "psi": [
+    90.91,
+    97.05
+   ],
+   "hz": 20,
+   "why": "distance only 20 times a second: too few for a tire shape",
+   "key": "Tire shape test!_24_11_2026_11_29_36.xlsx|142807|1795512717|654B30"
+  },
+  {
+   "rel": "tpms/20260812_125655/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "12:56:55",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_125655_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_125655/tpms_382800000E0A.csv|313|1786528615|None"
+  },
+  {
+   "rel": "tpms/20260812_125655/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "12:56:55",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_125655_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_125655/tpms_382800002603.csv|313|1786528615|None"
+  },
+  {
+   "rel": "tpms/20260812_125655/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "12:56:55",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_125655_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_125655/tpms_38280000EF22.csv|313|1786528615|None"
+  },
+  {
+   "rel": "tpms/20260812_125655/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "12:56:55",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_125655_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_125655/tpms_38B00000B613.csv|313|1786528615|None"
+  },
+  {
+   "rel": "tpms/20260812_125655/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "12:56:55",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_125655_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_125655/tpms_HUB.csv|549|1786528615|None"
+  },
+  {
+   "rel": "tpms/20260812_125721/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "12:57:21",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_125721_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_125721/tpms_382800000E0A.csv|313|1786528641|None"
+  },
+  {
+   "rel": "tpms/20260812_125721/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "12:57:21",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_125721_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_125721/tpms_382800002603.csv|313|1786528641|None"
+  },
+  {
+   "rel": "tpms/20260812_125721/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "12:57:21",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_125721_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_125721/tpms_38280000EF22.csv|313|1786528641|None"
+  },
+  {
+   "rel": "tpms/20260812_125721/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "12:57:21",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_125721_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_125721/tpms_38B00000B613.csv|313|1786528641|None"
+  },
+  {
+   "rel": "tpms/20260812_125721/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "12:57:21",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_125721_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_125721/tpms_HUB.csv|549|1786528641|None"
+  },
+  {
+   "rel": "tpms/20260812_141809/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:18:09",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_141809_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_141809/tpms_382800000E0A.csv|313|1786533489|None"
+  },
+  {
+   "rel": "tpms/20260812_141809/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:18:09",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_141809_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_141809/tpms_382800002603.csv|313|1786533489|None"
+  },
+  {
+   "rel": "tpms/20260812_141809/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:18:09",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_141809_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_141809/tpms_38280000EF22.csv|313|1786533489|None"
+  },
+  {
+   "rel": "tpms/20260812_141809/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:18:09",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_141809_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_141809/tpms_38B00000B613.csv|313|1786533489|None"
+  },
+  {
+   "rel": "tpms/20260812_141809/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:18:09",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_141809_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_141809/tpms_HUB.csv|549|1786533489|None"
+  },
+  {
+   "rel": "tpms/20260812_145113/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:51:13",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_145113_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_145113/tpms_382800000E0A.csv|313|1786535473|None"
+  },
+  {
+   "rel": "tpms/20260812_145113/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:51:13",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_145113_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_145113/tpms_382800002603.csv|313|1786535473|None"
+  },
+  {
+   "rel": "tpms/20260812_145113/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:51:13",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_145113_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_145113/tpms_38280000EF22.csv|313|1786535473|None"
+  },
+  {
+   "rel": "tpms/20260812_145113/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:51:13",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_145113_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_145113/tpms_38B00000B613.csv|313|1786535473|None"
+  },
+  {
+   "rel": "tpms/20260812_145113/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:51:14",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_145114_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_145113/tpms_HUB.csv|549|1786535474|None"
+  },
+  {
+   "rel": "tpms/20260812_145855/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:58:55",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_145855_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_145855/tpms_382800000E0A.csv|313|1786535935|None"
+  },
+  {
+   "rel": "tpms/20260812_145855/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:58:55",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_145855_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_145855/tpms_382800002603.csv|313|1786535935|None"
+  },
+  {
+   "rel": "tpms/20260812_145855/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:58:55",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_145855_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_145855/tpms_38280000EF22.csv|313|1786535935|None"
+  },
+  {
+   "rel": "tpms/20260812_145855/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:58:55",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_145855_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_145855/tpms_38B00000B613.csv|313|1786535935|None"
+  },
+  {
+   "rel": "tpms/20260812_145855/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "14:58:55",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_145855_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_145855/tpms_HUB.csv|549|1786535935|None"
+  },
+  {
+   "rel": "tpms/20260812_150631/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "15:30:17",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_153017_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_150631/tpms_382800000E0A.csv|200360|1786537817|None"
+  },
+  {
+   "rel": "tpms/20260812_150631/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "15:06:31",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_150631_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_150631/tpms_382800002603.csv|313|1786536391|None"
+  },
+  {
+   "rel": "tpms/20260812_150631/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "15:06:31",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_150631_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_150631/tpms_38280000EF22.csv|313|1786536391|None"
+  },
+  {
+   "rel": "tpms/20260812_150631/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "15:06:31",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_150631_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_150631/tpms_38B00000B613.csv|313|1786536391|None"
+  },
+  {
+   "rel": "tpms/20260812_150631/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "15:06:31",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_150631_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_150631/tpms_HUB.csv|549|1786536391|None"
+  },
+  {
+   "rel": "tpms/20260812_154843/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "16:01:01",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_160101_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_154843/tpms_382800000E0A.csv|206579|1786539661|None"
+  },
+  {
+   "rel": "tpms/20260812_154843/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "15:48:43",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_154843_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_154843/tpms_382800002603.csv|313|1786538923|None"
+  },
+  {
+   "rel": "tpms/20260812_154843/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "15:48:43",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_154843_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_154843/tpms_38280000EF22.csv|313|1786538923|None"
+  },
+  {
+   "rel": "tpms/20260812_154843/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "15:48:43",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_154843_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_154843/tpms_38B00000B613.csv|313|1786538923|None"
+  },
+  {
+   "rel": "tpms/20260812_154843/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "15:48:43",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_154843_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_154843/tpms_HUB.csv|549|1786538923|None"
+  },
+  {
+   "rel": "tpms/20260812_162050/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "16:25:17",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_162517_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_162050/tpms_382800000E0A.csv|69364|1786541117|None"
+  },
+  {
+   "rel": "tpms/20260812_162050/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "16:20:50",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_162050_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_162050/tpms_382800002603.csv|313|1786540850|None"
+  },
+  {
+   "rel": "tpms/20260812_162050/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "16:20:50",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_162050_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_162050/tpms_38280000EF22.csv|313|1786540850|None"
+  },
+  {
+   "rel": "tpms/20260812_162050/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "16:20:50",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_162050_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_162050/tpms_38B00000B613.csv|313|1786540850|None"
+  },
+  {
+   "rel": "tpms/20260812_162050/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "16:20:50",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_162050_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_162050/tpms_HUB.csv|549|1786540850|None"
+  },
+  {
+   "rel": "tpms/20260812_162635/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "16:40:59",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_164059_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_162635/tpms_382800000E0A.csv|255807|1786542059|None"
+  },
+  {
+   "rel": "tpms/20260812_162635/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "16:26:35",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_162635_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_162635/tpms_382800002603.csv|313|1786541195|None"
+  },
+  {
+   "rel": "tpms/20260812_162635/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "16:26:35",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_162635_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_162635/tpms_38280000EF22.csv|313|1786541195|None"
+  },
+  {
+   "rel": "tpms/20260812_162635/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "16:26:35",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_162635_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_162635/tpms_38B00000B613.csv|313|1786541195|None"
+  },
+  {
+   "rel": "tpms/20260812_162635/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-12",
+   "time": "16:26:35",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260812_162635_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260812_162635/tpms_HUB.csv|549|1786541195|None"
+  },
+  {
+   "rel": "tpms/20260813_104528/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-13",
+   "time": "10:45:28",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260813_104528_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260813_104528/tpms_382800000E0A.csv|313|1786607128|None"
+  },
+  {
+   "rel": "tpms/20260813_104528/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-13",
+   "time": "10:45:28",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260813_104528_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260813_104528/tpms_382800002603.csv|313|1786607128|None"
+  },
+  {
+   "rel": "tpms/20260813_104528/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-13",
+   "time": "10:45:28",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260813_104528_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260813_104528/tpms_38280000EF22.csv|313|1786607128|None"
+  },
+  {
+   "rel": "tpms/20260813_104528/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-13",
+   "time": "10:45:28",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260813_104528_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260813_104528/tpms_38B00000B613.csv|313|1786607128|None"
+  },
+  {
+   "rel": "tpms/20260813_104528/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-13",
+   "time": "10:45:28",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260813_104528_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260813_104528/tpms_HUB.csv|549|1786607128|None"
+  },
+  {
+   "rel": "tpms/20260820_172945/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "17:29:58",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_172958_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_172945/tpms_382800000E0A.csv|5380|1787236198|None"
+  },
+  {
+   "rel": "tpms/20260820_172945/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "17:29:45",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_172945_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_172945/tpms_382800002603.csv|313|1787236185|None"
+  },
+  {
+   "rel": "tpms/20260820_172945/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "17:29:45",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_172945_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_172945/tpms_38280000EF22.csv|313|1787236185|None"
+  },
+  {
+   "rel": "tpms/20260820_172945/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "17:29:58",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_172958_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_172945/tpms_38B00000B613.csv|5378|1787236198|None"
+  },
+  {
+   "rel": "tpms/20260820_172945/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "17:29:45",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_172945_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_172945/tpms_HUB.csv|549|1787236185|None"
+  },
+  {
+   "rel": "tpms/20260820_181237/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:12:37",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181237_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181237/tpms_382800000E0A.csv|313|1787238757|None"
+  },
+  {
+   "rel": "tpms/20260820_181237/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:12:37",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181237_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181237/tpms_382800002603.csv|313|1787238757|None"
+  },
+  {
+   "rel": "tpms/20260820_181237/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:12:37",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181237_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181237/tpms_38280000EF22.csv|313|1787238757|None"
+  },
+  {
+   "rel": "tpms/20260820_181237/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:12:37",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181237_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181237/tpms_38B00000B613.csv|313|1787238757|None"
+  },
+  {
+   "rel": "tpms/20260820_181237/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:12:37",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181237_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181237/tpms_HUB.csv|549|1787238757|None"
+  },
+  {
+   "rel": "tpms/20260820_181452/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:16:12",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181612_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181452/tpms_382800000E0A.csv|3322|1787238972|None"
+  },
+  {
+   "rel": "tpms/20260820_181452/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:14:52",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181452_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181452/tpms_382800002603.csv|313|1787238892|None"
+  },
+  {
+   "rel": "tpms/20260820_181452/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:14:52",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181452_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181452/tpms_38280000EF22.csv|313|1787238892|None"
+  },
+  {
+   "rel": "tpms/20260820_181452/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:16:25",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181625_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181452/tpms_38B00000B613.csv|5228|1787238985|None"
+  },
+  {
+   "rel": "tpms/20260820_181452/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:14:52",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181452_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181452/tpms_HUB.csv|549|1787238892|None"
+  },
+  {
+   "rel": "tpms/20260820_181658/tpms_382800000E0A.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:36:13",
+   "label": "tpms_382800000E0A",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_183613_tpms_382800000e0a",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181658/tpms_382800000E0A.csv|9506|1787240173|None"
+  },
+  {
+   "rel": "tpms/20260820_181658/tpms_382800002603.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:16:58",
+   "label": "tpms_382800002603",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181658_tpms_382800002603",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181658/tpms_382800002603.csv|313|1787239018|None"
+  },
+  {
+   "rel": "tpms/20260820_181658/tpms_38280000EF22.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:31:19",
+   "label": "tpms_38280000EF22",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_183119_tpms_38280000ef22",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181658/tpms_38280000EF22.csv|3327|1787239879|None"
+  },
+  {
+   "rel": "tpms/20260820_181658/tpms_38B00000B613.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:37:09",
+   "label": "tpms_38B00000B613",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_183709_tpms_38b00000b613",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181658/tpms_38B00000B613.csv|11337|1787240229|None"
+  },
+  {
+   "rel": "tpms/20260820_181658/tpms_HUB.csv",
+   "unit": null,
+   "campaign": "tpms",
+   "date": "2026-08-20",
+   "time": "18:16:58",
+   "label": "tpms_HUB",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "260820_181658_tpms_hub",
+   "why": "not read as a dashboard log (ValueError)",
+   "key": "tpms/20260820_181658/tpms_HUB.csv|549|1787239018|None"
+  },
+  {
+   "rel": "TT Scania Tests_25_11_2026_17_10_16.xlsx",
+   "unit": "FL",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-25",
+   "time": "17:10:16",
+   "label": "TT Scania Tests_25_11_2026_17_10_16",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261125_171016_fl",
+   "device": "6555E0",
+   "dur": 29.9,
+   "psi": [
+    109.1,
+    115.21
+   ],
+   "why": "no Load-Sense distance",
+   "key": "TT Scania Tests_25_11_2026_17_10_16.xlsx|66402|1795619476|FL"
+  },
+  {
+   "rel": "TT Scania Tests_25_11_2026_17_10_16.xlsx",
+   "unit": "531138",
+   "campaign": "Top of LOGS",
+   "date": "2026-11-25",
+   "time": "17:10:16",
+   "label": "TT Scania Tests_25_11_2026_17_10_16",
+   "cond": {},
+   "kinds": [],
+   "vehicle": null,
+   "ok": false,
+   "id": "261125_171016_531138",
+   "device": "531138",
+   "dur": 29.9,
+   "psi": [
+    -0.03,
+    -0.03
+   ],
+   "why": "no Load-Sense distance",
+   "key": "TT Scania Tests_25_11_2026_17_10_16.xlsx|66402|1795619476|531138"
+  },
+  {
+   "rel": "Ultrasonic 0Load Test 17.9/17_09_2026_17_05_05 - 120PSI.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "17.09 Ultrasonic 0-load",
+   "date": "2026-09-17",
+   "time": "17:05:05",
+   "label": "120PSI",
+   "cond": {
+    "PSI": [
+     120.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260917_170505_cef0a0",
+   "device": "CEF0A0",
+   "dur": 39.5,
+   "psi": [
+    119.21,
+    119.78
+   ],
+   "hz": 551,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic 0Load Test 17.9/17_09_2026_17_05_05 - 120PSI.xlsx|3969661|1789653955|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic 0Load Test 17.9/17_09_2026_17_10_39 - 110PSI.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "17.09 Ultrasonic 0-load",
+   "date": "2026-09-17",
+   "time": "17:10:39",
+   "label": "110PSI",
+   "cond": {
+    "PSI": [
+     110.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260917_171039_cef0a0",
+   "device": "CEF0A0",
+   "dur": 47.3,
+   "psi": [
+    110.73,
+    111.32
+   ],
+   "hz": 541,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic 0Load Test 17.9/17_09_2026_17_10_39 - 110PSI.xlsx|4726038|1789654298|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic 0Load Test 17.9/17_09_2026_17_13_22 - 100PSI.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "17.09 Ultrasonic 0-load",
+   "date": "2026-09-17",
+   "time": "17:13:22",
+   "label": "100PSI",
+   "cond": {
+    "PSI": [
+     100.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260917_171322_cef0a0",
+   "device": "CEF0A0",
+   "dur": 40.9,
+   "psi": [
+    100.82,
+    101.27
+   ],
+   "hz": 546,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic 0Load Test 17.9/17_09_2026_17_13_22 - 100PSI.xlsx|4106807|1789654453|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic 0Load Test 17.9/17_09_2026_17_17_30 - 80PSI.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "17.09 Ultrasonic 0-load",
+   "date": "2026-09-17",
+   "time": "17:17:30",
+   "label": "80PSI",
+   "cond": {
+    "PSI": [
+     80.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260917_171730_cef0a0",
+   "device": "CEF0A0",
+   "dur": 44.4,
+   "psi": [
+    80.49,
+    80.86
+   ],
+   "hz": 545,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic 0Load Test 17.9/17_09_2026_17_17_30 - 80PSI.xlsx|4434631|1789654706|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic 0Load Test 17.9/17_09_2026_17_22_22 - 60PSI.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "17.09 Ultrasonic 0-load",
+   "date": "2026-09-17",
+   "time": "17:22:22",
+   "label": "60PSI",
+   "cond": {
+    "PSI": [
+     60.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260917_172222_cef0a0",
+   "device": "CEF0A0",
+   "dur": 35.9,
+   "psi": [
+    60.05,
+    60.29
+   ],
+   "hz": 539,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic 0Load Test 17.9/17_09_2026_17_22_22 - 60PSI.xlsx|3587820|1789654988|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic 0Load Test 17.9/17_09_2026_17_25_51 - 30PSI.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "17.09 Ultrasonic 0-load",
+   "date": "2026-09-17",
+   "time": "17:25:51",
+   "label": "30PSI",
+   "cond": {
+    "PSI": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260917_172551_cef0a0",
+   "device": "CEF0A0",
+   "dur": 43.3,
+   "psi": [
+    29.77,
+    30.16
+   ],
+   "hz": 538,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic 0Load Test 17.9/17_09_2026_17_25_51 - 30PSI.xlsx|4315570|1789655205|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic 0Load Test 17.9/17_09_2026_17_28_49 - 0PSI.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "17.09 Ultrasonic 0-load",
+   "date": "2026-09-17",
+   "time": "17:28:49",
+   "label": "0PSI",
+   "cond": {
+    "PSI": [
+     0.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260917_172849_cef0a0",
+   "device": "CEF0A0",
+   "dur": 40.0,
+   "psi": [
+    -0.43,
+    -0.35
+   ],
+   "hz": 548,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic 0Load Test 17.9/17_09_2026_17_28_49 - 0PSI.xlsx|4044841|1789655378|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic Test 16.9/16_09_2026_16_24 - Load on Machine 0 PSI 1.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "16.09 Ultrasonic bench",
+   "date": "2026-09-16",
+   "time": "16:24:00",
+   "label": "Load on Machine 0 PSI 1",
+   "cond": {
+    "PSI": [
+     0.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260916_162400_cef0a0",
+   "device": "CEF0A0",
+   "dur": 21.2,
+   "hz": 623,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic Test 16.9/16_09_2026_16_24 - Load on Machine 0 PSI 1.xlsx|2181540|1789565109|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic Test 16.9/16_09_2026_16_25 - Load on Machine 0 PSI 2.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "16.09 Ultrasonic bench",
+   "date": "2026-09-16",
+   "time": "16:25:00",
+   "label": "Load on Machine 0 PSI 2",
+   "cond": {
+    "PSI": [
+     0.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260916_162500_cef0a0",
+   "device": "CEF0A0",
+   "dur": 27.6,
+   "hz": 626,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic Test 16.9/16_09_2026_16_25 - Load on Machine 0 PSI 2.xlsx|2816638|1789565160|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic Test 16.9/16_09_2026_16_26 - Rotation on maching.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "16.09 Ultrasonic bench",
+   "date": "2026-09-16",
+   "time": "16:26:00",
+   "label": "Rotation on maching",
+   "cond": {},
+   "kinds": [
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260916_162600_cef0a0",
+   "device": "CEF0A0",
+   "dur": 38.1,
+   "hz": 580,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic Test 16.9/16_09_2026_16_26 - Rotation on maching.xlsx|3736362|1789565220|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic Test 16.9/16_09_2026_16_28 - 6 Rounds 0 PSI 1.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "16.09 Ultrasonic bench",
+   "date": "2026-09-16",
+   "time": "16:28:00",
+   "label": "6 Rounds 0 PSI 1",
+   "cond": {
+    "PSI": [
+     0.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": true,
+   "id": "260916_162800_cef0a0",
+   "device": "CEF0A0",
+   "dur": 36.9,
+   "hz": 518,
+   "turns": 7,
+   "rpm": 9.1,
+   "rpm_range": [
+    9.1,
+    9.1
+   ],
+   "depth": 17.6,
+   "depth_range": [
+    16.5,
+    19.3
+   ],
+   "free": 107.4,
+   "key": "Ultrasonic Test 16.9/16_09_2026_16_28 - 6 Rounds 0 PSI 1.xlsx|3416930|1789565376|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic Test 16.9/16_09_2026_16_32- 6 Rounds 0 PSI 2.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "16.09 Ultrasonic bench",
+   "date": "2026-09-16",
+   "time": "16:32:00",
+   "label": "6 Rounds 0 PSI 2",
+   "cond": {
+    "PSI": [
+     0.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": true,
+   "id": "260916_163200_cef0a0",
+   "device": "CEF0A0",
+   "dur": 36.8,
+   "hz": 518,
+   "turns": 8,
+   "rpm": 10.8,
+   "rpm_range": [
+    10.8,
+    10.8
+   ],
+   "depth": 18.3,
+   "depth_range": [
+    17.3,
+    19.4
+   ],
+   "free": 107.4,
+   "key": "Ultrasonic Test 16.9/16_09_2026_16_32- 6 Rounds 0 PSI 2.xlsx|3401583|1789565578|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic Test 16.9/16_09_2026_16_44 - 6 Rounds 30 PSI 1.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "16.09 Ultrasonic bench",
+   "date": "2026-09-16",
+   "time": "16:44:00",
+   "label": "6 Rounds 30 PSI 1",
+   "cond": {
+    "PSI": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": true,
+   "id": "260916_164400_cef0a0",
+   "device": "CEF0A0",
+   "dur": 41.6,
+   "hz": 534,
+   "turns": 7,
+   "rpm": 11.0,
+   "rpm_range": [
+    11.0,
+    11.0
+   ],
+   "depth": 5.8,
+   "depth_range": [
+    3.6,
+    17.2
+   ],
+   "free": 107.8,
+   "key": "Ultrasonic Test 16.9/16_09_2026_16_44 - 6 Rounds 30 PSI 1.xlsx|3940125|1789566303|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic Test 16.9/16_09_2026_16_45 - 6 Rounds 30 PSI 2.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "16.09 Ultrasonic bench",
+   "date": "2026-09-16",
+   "time": "16:45:00",
+   "label": "6 Rounds 30 PSI 2",
+   "cond": {
+    "PSI": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260916_164500_cef0a0",
+   "device": "CEF0A0",
+   "dur": 30.9,
+   "hz": 532,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic Test 16.9/16_09_2026_16_45 - 6 Rounds 30 PSI 2.xlsx|2926475|1789566387|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic Test 16.9/16_09_2026_16_48 - Load on Machine 30 PSI 1.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "16.09 Ultrasonic bench",
+   "date": "2026-09-16",
+   "time": "16:48:00",
+   "label": "Load on Machine 30 PSI 1",
+   "cond": {
+    "PSI": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260916_164800_cef0a0",
+   "device": "CEF0A0",
+   "dur": 17.1,
+   "hz": 594,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic Test 16.9/16_09_2026_16_48 - Load on Machine 30 PSI 1.xlsx|1717013|1789566514|CEF0A0"
+  },
+  {
+   "rel": "Ultrasonic Test 16.9/16_09_2026_16_49 - Load on Machine 30 PSI 2.xlsx",
+   "unit": "CEF0A0",
+   "campaign": "16.09 Ultrasonic bench",
+   "date": "2026-09-16",
+   "time": "16:49:00",
+   "label": "Load on Machine 30 PSI 2",
+   "cond": {
+    "PSI": [
+     30.0
+    ]
+   },
+   "kinds": [
+    "Load",
+    "Pressure",
+    "Bench"
+   ],
+   "vehicle": "bench wheel machine",
+   "ok": false,
+   "id": "260916_164900_cef0a0",
+   "device": "CEF0A0",
+   "dur": 19.6,
+   "hz": 601,
+   "turns": 0,
+   "why": "the wheel did not turn under the sensor (no dips)",
+   "key": "Ultrasonic Test 16.9/16_09_2026_16_49 - Load on Machine 30 PSI 2.xlsx|1973981|1789566574|CEF0A0"
+  }
+ ]
+}

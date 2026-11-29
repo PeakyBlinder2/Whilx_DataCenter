@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en" data-theme="whilx">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logs · Whilx Data Center</title>
+<link rel="stylesheet" href="/css/wx.css">
+</head>
+<body>
+<main>
+  <div class="row"><h1 style="margin:0">Logs</h1><span class="space"></span><button class="btn primary" id="upBtn">Upload log</button></div>
+  <p class="sub" style="margin-top:6px">Every log the laptops sent, with its analysis. Click a row for its page. Click a header to sort.</p>
+  <section class="card" id="up" hidden style="margin-bottom:16px">
+    <h2>Upload a log</h2>
+    <p class="muted" style="margin-top:-6px">The log (.xlsx, .xlsm, .csv) and, when you have it, its analysis page from the log viewer (<i>name</i> view.html, next to the log). You see the analysis here before it goes up.</p>
+    <div class="row" style="align-items:flex-end">
+      <label class="f" style="flex:2;min-width:240px;margin:0"><span>Files</span><input type="file" id="upFile" multiple accept=".xlsx,.xlsm,.csv,.html,.htm"></label>
+      <label class="f" style="flex:1;min-width:160px;margin:0"><span>Name</span><input id="upName" placeholder="e.g. Dyno 60 km/h"></label>
+      <label class="f" style="flex:2;min-width:200px;margin:0"><span>Purpose</span><input id="upPurpose" placeholder="What the test was for"></label>
+      <button class="btn primary" id="upGo" disabled>Upload</button>
+    </div>
+    <input type="file" id="upPage" accept=".html,.htm" hidden>
+    <div id="upHint" style="margin-top:12px"></div>
+    <div id="upPrev" style="margin-top:12px"></div>
+    <div class="muted" id="upMsg" style="margin-top:10px"></div>
+  </section>
+  <section class="card">
+    <div class="row" style="margin-bottom:12px">
+      <input id="q" placeholder="Search name, unit, campaign, type, purpose…" style="max-width:420px">
+      <select id="camp" style="max-width:260px"><option value="">All campaigns</option></select>
+      <select id="sys" style="max-width:240px"><option value="">All systems</option></select>
+      <span class="space"></span><span class="muted" id="count"></span>
+    </div>
+    <div class="tablewrap"><table class="t">
+      <thead><tr>
+        <th data-k="id">Date</th><th data-k="name">Name</th><th data-k="type">Type</th><th data-k="campaign">Campaign</th><th>Units</th>
+        <th data-k="tire_l" class="n">Tire L</th><th data-k="dur_s" class="n">Min</th><th data-k="inf_rate" class="n">Inflate PSI/min</th>
+        <th data-k="def_rate" class="n">Deflate PSI/min</th><th data-k="heat" class="n">Heat °C/min</th><th data-k="shape_depth" class="n">Dip mm</th>
+        <th data-k="speed_gyro" class="n">Gyro km/h</th><th>Flags</th><th data-k="uploaded_cloud">Uploaded</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</main>
+<script src="/js/wx.js"></script>
+<script src="/js/upload.js"></script>
+<script>
+  let ALL = [], sortK = 'id', sortD = -1;
+  // ?since=<UTC time> (home page: logs added since your last visit): only those, newest upload first
+  let SINCE = new URLSearchParams(location.search).get('since') || '';
+  if (SINCE) sortK = 'uploaded_cloud';
+  const $ = (id) => document.getElementById(id);
+  const sysOf = (l) => (l.units || []).map(u => u.perf_system || u.system).filter(Boolean);
+
+  function draw() {
+    const q = $('q').value.trim().toLowerCase(), c = $('camp').value, s = $('sys').value;
+    let rows = ALL.filter(l => (!SINCE || String(l.uploaded_cloud || '') > SINCE) && (!c || l.campaign === c) && (!s || sysOf(l).includes(s)) &&
+      (!q || [l.name, l.title, l.type, l.campaign, l.purpose, l.important, ...(l.units || []).flatMap(u => [u.id, u.name])].join(' ').toLowerCase().includes(q)));
+    rows.sort((a, b) => { const x = a[sortK], y = b[sortK]; return (x === y ? 0 : x === null || x === undefined ? 1 : y === null || y === undefined ? -1 : x > y ? 1 : -1) * sortD; });
+    $('count').innerHTML = `${rows.length} of ${ALL.length}` + (SINCE ? ` · added since ${WX.when(SINCE)} <a href="/logs.html">show all</a>` : '');
+    $('rows').innerHTML = rows.length ? rows.map(l => `<tr class="go" onclick="location.href='/log.html?id=${encodeURIComponent(l.id)}'">
+      <td style="white-space:nowrap">${WX.esc(l.date)} ${WX.esc((l.start || '').slice(0, 5))}</td>
+      <td><b>${WX.esc(l.name || l.title)}</b>${l.purpose ? `<div class="muted">${WX.esc(l.purpose)}</div>` : ''}</td>
+      <td>${WX.esc(l.type)}</td><td class="muted">${WX.esc(l.campaign)}</td>
+      <td>${(l.units || []).map(u => `<span class="pill">${WX.esc(u.name || u.id)}</span>`).join('')}</td>
+      <td class="n">${WX.num(l.tire_l, 0)}</td><td class="n">${WX.num((l.dur_s || 0) / 60, 1)}</td>
+      <td class="n">${WX.num(l.inf_rate, 2)}</td><td class="n">${WX.num(l.def_rate, 2)}</td><td class="n">${WX.num(l.heat, 2)}</td>
+      <td class="n">${l.shape ? WX.num(l.shape_depth, 1) : ''}</td><td class="n">${WX.num(l.speed_gyro, 1)}</td>
+      <td>${(l.flags || []).map(f => `<div class="flag">${WX.esc(f)}</div>`).join('')}</td>
+      <td class="muted" style="white-space:nowrap">${WX.when(l.uploaded_cloud)}</td></tr>`).join('')
+      : '<tr><td colspan="14" class="empty">No logs match.</td></tr>';
+  }
+
+  // ---------------------------------------------------------------- upload a log (js/upload.js does the reading)
+  const U = WXUpload;
+  let pick = { log: null, page: null, rec: null, look: null };
+
+  async function picked(files) {
+    for (const f of files) {
+      if (U.LOG_RE.test(f.name)) pick.log = f;
+      else if (/\.html?$/i.test(f.name)) pick.page = f;
+    }
+    pick.rec = null; pick.look = null;
+    $('upMsg').textContent = '';
+    if (pick.page) {
+      pick.rec = U.recordOf(await pick.page.text());
+      if (pick.rec) {
+        const n = pick.rec.notes || {};
+        if (!$('upName').value) $('upName').value = n.name || '';
+        if (!$('upPurpose').value) $('upPurpose').value = n.purpose || '';
+      }
+    }
+    if (pick.log && !pick.rec) {
+      $('upPrev').innerHTML = '<div class="muted">Reading the log…</div>';
+      try {
+        pick.look = await U.quickLook(pick.log);
+        const n = pick.look.notes || {};
+        if (!$('upName').value && n.name) $('upName').value = n.name;
+        if (!$('upPurpose').value && n.purpose) $('upPurpose').value = n.purpose;
+      } catch (e) { pick.look = { units: [], notes: {}, error: e.message }; }
+    }
+    hint(); preview();
+    $('upGo').disabled = !(pick.log || pick.rec);
+  }
+
+  function hint() {
+    const h = [];
+    if (pick.log && !pick.page)
+      h.push(`<div class="card" style="padding:12px 16px;box-shadow:inset 0 0 0 1px var(--line)"><div class="row">
+        <span>The log viewer's page for this log is usually right next to it: <b>${WX.esc(U.pageNameFor(pick.log.name))}</b>. Add it for the full analysis.</span>
+        <span class="space"></span><button class="btn" id="upAddPage">Add the page</button></div></div>`);
+    if (pick.page && !pick.rec)
+      h.push(`<div class="flag">${WX.esc(pick.page.name)} is not a log viewer page (no analysis inside). It will be stored, but it can't fill the table.</div>`);
+    if (pick.log && pick.page && U.stemOf(pick.log.name) !== U.pageStem(pick.page.name))
+      h.push(`<div class="flag">The page (${WX.esc(pick.page.name)}) seems to belong to another log than ${WX.esc(pick.log.name)}. Check before uploading.</div>`);
+    if (pick.page && !pick.log)
+      h.push('<div class="muted">Only the page: the log file itself will not be on the site. Add the log too if you have it.</div>');
+    $('upHint').innerHTML = h.join('<div style="height:8px"></div>');
+    const b = document.getElementById('upAddPage');
+    if (b) b.onclick = () => $('upPage').click();
+  }
+
+  function stat(label, v) { return `<span class="pill" style="font-size:12px">${label} <b style="color:var(--text)">${v}</b></span>`; }
+
+  function preview() {
+    if (pick.rec) {
+      const r = U.rowOf(pick.rec);
+      const url = URL.createObjectURL(pick.page);
+      $('upPrev').innerHTML = `<div class="row" style="margin-bottom:10px">${[
+        stat('Units', (r.units || []).map(u => WX.esc(u.name || u.id)).join(', ') || '–'),
+        stat('Duration', WX.num(r.dur_s / 60, 1) + ' min'), stat('Inflates', r.n_inf), stat('Deflates', r.n_def),
+        r.inf_rate !== null ? stat('Inflate', WX.num(r.inf_rate, 2) + ' PSI/min') : '', r.def_rate !== null ? stat('Deflate', WX.num(r.def_rate, 2) + ' PSI/min') : '',
+        r.shape ? stat('Dip', WX.num(r.shape_depth, 1) + ' mm') : '', r.speed_gyro !== null ? stat('Gyro', WX.num(r.speed_gyro, 1) + ' km/h') : '',
+      ].join('')}</div>
+      <iframe class="view" style="height:560px" sandbox="allow-scripts" src="${url}" title="Preview of the analysis page"></iframe>`;
+    } else if (pick.look) {
+      const L = pick.look;
+      if (L.error || !L.units.length) {
+        $('upPrev').innerHTML = `<div class="flag">${L.error ? 'Could not read the log: ' + WX.esc(L.error) : 'No unit sheet with time_ms and pressure_psi in this file: it may not be a dashboard log.'}</div>`;
+        return;
+      }
+      $('upPrev').innerHTML = `<div class="card" style="padding:16px;box-shadow:inset 0 0 0 1px var(--line)">
+        <div class="row" style="margin-bottom:8px"><b>Quick look</b><span class="muted">read in your browser; the full analysis comes with the log viewer's page</span></div>
+        <table class="t" style="margin-bottom:10px"><thead><tr><th>Unit</th><th class="n">Samples</th><th class="n">Minutes</th><th class="n">PSI first → last</th><th class="n">PSI min – max</th><th class="n">Temp °C</th></tr></thead><tbody>
+        ${L.units.map(u => `<tr><td><b>${WX.esc(u.id)}</b></td><td class="n">${u.n}</td><td class="n">${WX.num(u.dur_s / 60, 1)}</td>
+          <td class="n">${WX.num(u.p.first, 1)} → ${WX.num(u.p.last, 1)}</td><td class="n">${WX.num(u.p.min, 1)} – ${WX.num(u.p.max, 1)}</td>
+          <td class="n">${u.t ? WX.num(u.t.min, 1) + ' – ' + WX.num(u.t.max, 1) : ''}</td></tr>`).join('')}</tbody></table>
+        ${U.chart(L.units)}</div>`;
+    } else $('upPrev').innerHTML = '';
+  }
+
+  function send(href, method, body, progress) {
+    return new Promise((ok, bad) => {
+      const x = new XMLHttpRequest();
+      x.open(method, href);
+      x.upload.onprogress = (e) => e.lengthComputable && progress(e.loaded);
+      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} x.status === 200 ? ok(j) : bad(new Error(j.error || x.statusText)); };
+      x.onerror = () => bad(new Error('the connection failed'));
+      x.send(body);
+    });
+  }
+
+  async function upload() {
+    let id, row;
+    if (pick.rec) { id = U.logId(pick.rec); row = U.rowOf(pick.rec); }
+    else { const r = U.rawRow(pick.log, pick.look || { units: [], notes: {} }); id = r.id; row = r.row; }
+    if ($('upName').value.trim()) row.name = $('upName').value.trim();
+    if ($('upPurpose').value.trim()) row.purpose = $('upPurpose').value.trim();
+    const parts = [];
+    if (pick.log) parts.push(['log.' + pick.log.name.split('.').pop().toLowerCase(), pick.log]);
+    if (pick.page) parts.push(['view.html', pick.page]);
+    if (pick.rec) parts.push(['record.json', new Blob([JSON.stringify(pick.rec)], { type: 'application/json' })]);
+    const total = parts.reduce((a, [, b]) => a + b.size, 0); let sent = 0;
+    $('upGo').disabled = true;
+    try {
+      const files = {};
+      for (const [name, blob] of parts) {
+        await send(`/api/upload/${id}/${name}`, 'PUT', blob, (n) => $('upMsg').textContent = `Uploading… ${Math.round((sent + n) / total * 100)} %`);
+        sent += blob.size; files[name] = blob.size;
+      }
+      const runs = pick.rec ? U.runsOf(pick.rec) : undefined;   // a page's record: its runs for the system pages
+      await send(`/api/upload/${id}`, 'POST', JSON.stringify({ row, files, runs }), () => {});
+      $('upMsg').innerHTML = `Uploaded. <a href="/log.html?id=${encodeURIComponent(id)}">Open it</a>`;
+      pick = { log: null, page: null, rec: null, look: null };
+      $('upFile').value = ''; $('upName').value = ''; $('upPurpose').value = ''; $('upHint').innerHTML = ''; $('upPrev').innerHTML = '';
+      ALL = (await WX.api('/api/logs')).logs; draw();
+    } catch (e) { $('upMsg').textContent = 'Not uploaded: ' + e.message; $('upGo').disabled = false; }
+  }
+
+  WX.start('logs').then(async () => {
+    $('upBtn').onclick = () => { $('up').hidden = !$('up').hidden; };
+    $('upFile').onchange = () => { pick = { log: null, page: null, rec: null, look: null }; picked([...$('upFile').files]); };
+    $('upPage').onchange = () => picked([...$('upPage').files]);
+    $('upGo').onclick = upload;
+    ALL = (await WX.api('/api/logs')).logs;
+    for (const c of [...new Set(ALL.map(l => l.campaign).filter(Boolean))].sort()) $('camp').insertAdjacentHTML('beforeend', `<option>${WX.esc(c)}</option>`);
+    for (const s of [...new Set(ALL.flatMap(sysOf))].sort()) $('sys').insertAdjacentHTML('beforeend', `<option>${WX.esc(s)}</option>`);
+    ['q', 'camp', 'sys'].forEach(id => $(id).addEventListener('input', draw));
+    document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; sortD = sortK === k ? -sortD : -1; sortK = k; draw(); });
+    draw();
+  });
+</script>
+</body>
+</html>

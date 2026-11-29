@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="whilx">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log · Whilx Data Center</title>
+<link rel="stylesheet" href="/css/wx.css">
+</head>
+<body>
+<main>
+  <div class="row" style="margin-bottom:6px"><a href="/logs.html">← Logs</a></div>
+  <div class="row"><h1 id="t">Log</h1><span class="space"></span><span id="acts" class="row"></span></div>
+  <p class="sub" id="s"></p>
+  <iframe class="view" id="v" title="The log's analysis page"></iframe>
+</main>
+<script src="/js/wx.js"></script>
+<script>
+  const id = new URLSearchParams(location.search).get('id') || '';
+  WX.start('logs').then(async (me) => {
+    const { row: l } = await WX.api('/api/logs/' + encodeURIComponent(id));
+    document.title = `${l.name || l.title} · Whilx Data Center`;
+    document.getElementById('t').textContent = l.name || l.title;
+    document.getElementById('s').innerHTML = [`${WX.esc(l.date)} ${WX.esc(l.start)}`, WX.esc(l.type), WX.esc(l.campaign),
+      (l.units || []).map(u => `<span class="pill">${WX.esc(u.name || u.id)}${u.perf_system ? ' · ' + WX.esc(u.perf_system) : ''}</span>`).join(''),
+      l.purpose ? WX.esc(l.purpose) : ''].filter(Boolean).join(' · ');
+    const acts = [`<a class="btn" href="/logs/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">Open page in a tab</a>`];
+    if (me.mode === 'developer' || me.grp === 'Engineering') acts.push(`<a class="btn primary" href="/logs/${encodeURIComponent(id)}/file">Download the log</a>`);
+    document.getElementById('acts').innerHTML = acts.join('');
+    if (l.files && l.files['view.html']) document.getElementById('v').src = `/logs/${encodeURIComponent(id)}/view`;
+    else document.getElementById('v').outerHTML = '<div class="card empty">This log has no analysis page yet.</div>';
+  }).catch(e => { document.getElementById('t').textContent = 'Log not found'; });
+</script>
+</body>
+</html>

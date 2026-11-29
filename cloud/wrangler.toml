@@ -1,0 +1,33 @@
+# The online Whilx Data Center: one Worker that serves the site (site/) and its API (src/index.ts).
+# Separate from the relay (../wrangler.toml), so a Data Center deploy never touches the bus view.
+#   dev:    cd Cloud && npx wrangler dev -c datacenter/wrangler.toml --local --persist-to datacenter/.wrangler
+#   deploy: cd Cloud && npx wrangler deploy -c datacenter/wrangler.toml          (Yuval's go only)
+# Setup once (Yuval's go): see datacenter/README.md. Sign-in: a name from the staff list (D1 people), no Access.
+name = "whilx-datacenter"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+
+[assets]
+directory = "site"
+binding = "ASSETS"
+not_found_handling = "404-page"
+
+# Logs, their pages and the download packages (10 GB free)
+[[r2_buckets]]
+binding = "STORE"
+bucket_name = "whilx-datacenter"
+
+# Profiles, the log index, systems, downloads
+[[d1_databases]]
+binding = "DB"
+database_name = "whilx-datacenter"
+database_id = "64b53b4d-d953-4deb-8b2d-eef2d1b52a38"   # created 2026-11-26, region EEUR
+
+[vars]
+# Store size (Yuval 26.11: "aim for up to 7GB"; R2 is free to 10 GB): developers see an alert from WARN on every
+# page; above MAX new logs and packages are refused, so nothing is ever billed.
+STORE_WARN_GB = "6"
+STORE_MAX_GB = "7"
+
+# Secrets (wrangler secret put <NAME> -c datacenter/wrangler.toml), never in git:
+#   UPLOAD_TOKEN  the laptops' token for /api/ingest and /api/downloads (tools/DataCenter/cloud_token.txt there)

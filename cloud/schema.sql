@@ -1,0 +1,87 @@
+-- The online Data Center's tables (D1). Apply: npx wrangler d1 execute whilx-datacenter -c datacenter/wrangler.toml --file datacenter/schema.sql [--local|--remote]
+-- Safe to run again: every statement is IF NOT EXISTS / OR IGNORE.
+
+-- The staff list: the sign-in drop-down (Yuval 26.11: sign in by name only, no mail, no verification).
+CREATE TABLE IF NOT EXISTS people (
+  name      TEXT PRIMARY KEY,
+  grp       TEXT NOT NULL DEFAULT 'Engineering',  -- Engineering | Business
+  developer INTEGER NOT NULL DEFAULT 0,           -- 1 = Developer mode
+  added     TEXT NOT NULL
+);
+
+-- One row a person who signed in: their look and page layouts.
+CREATE TABLE IF NOT EXISTS profiles (
+  name     TEXT PRIMARY KEY,                      -- people.name
+  skin     TEXT NOT NULL DEFAULT 'whilx',         -- whilx | dark (Aurora) | light (Daylight) | halva | halva-night
+  layout   TEXT NOT NULL DEFAULT '{}',            -- JSON: per page, window positions and sizes (P2)
+  view_as  TEXT NOT NULL DEFAULT '',              -- a developer previewing the viewer's site: 'viewer'
+  created  TEXT NOT NULL,
+  seen     TEXT NOT NULL,
+  prev_seen TEXT NOT NULL DEFAULT ''              -- the visit before this one (home page: logs added since)
+);
+-- Added 26.11 to a live table: ALTER TABLE profiles ADD COLUMN prev_seen TEXT NOT NULL DEFAULT '';  (once, already run)
+
+-- One row a log: the local Data Center's index row (data_center.row_of) + where its files sit in R2 (logs/<id>/).
+CREATE TABLE IF NOT EXISTS logs (
+  id        TEXT PRIMARY KEY,                     -- data_center.log_id: start yymmdd_HHMMSS + units
+  date      TEXT, start TEXT, title TEXT, campaign TEXT, type TEXT,
+  units     TEXT,                                 -- "654B30,6553F4"
+  systems   TEXT,                                 -- "Stellantis BD-07x2"
+  row       TEXT NOT NULL,                        -- JSON, the whole index row
+  files     TEXT NOT NULL,                        -- JSON {name: bytes}
+  uploaded  TEXT NOT NULL,
+  by        TEXT NOT NULL DEFAULT ''              -- which laptop sent it
+);
+CREATE INDEX IF NOT EXISTS logs_date ON logs(id DESC);
+
+-- One row a Whilx system: its page (customer requirements, updates, budget).
+CREATE TABLE IF NOT EXISTS systems (
+  id       TEXT PRIMARY KEY,                      -- the name in dash/perf_systems.json
+  kind     TEXT NOT NULL DEFAULT 'Private',       -- Private | Heavy
+  vehicle  TEXT NOT NULL DEFAULT '',
+  reqs     TEXT NOT NULL DEFAULT '',              -- customer requirements
+  updates  TEXT NOT NULL DEFAULT '[]',            -- JSON [{at, by, text}]
+  budget   TEXT NOT NULL DEFAULT '',
+  edited   TEXT NOT NULL DEFAULT '',
+  edited_by TEXT NOT NULL DEFAULT ''
+);
+INSERT OR IGNORE INTO systems (id, kind, vehicle) VALUES
+  ('Stellantis BD-07x2', 'Private', 'Stellantis'),
+  ('Stellantis BD-07x3', 'Private', 'Stellantis'),
+  ('Egged ARB-Singlex1', 'Heavy', 'Egged'),
+  ('Scania ARB-Singlex1', 'Heavy', 'Scania');
+
+-- One row a download package (tools/Release/make_packages.py): dashboard | full.
+CREATE TABLE IF NOT EXISTS downloads (
+  id       TEXT PRIMARY KEY,                      -- <kind>-<version>
+  kind     TEXT NOT NULL,                         -- dashboard | full
+  version  TEXT NOT NULL,                         -- tag, else the short commit
+  commit_  TEXT NOT NULL,
+  made     TEXT NOT NULL,
+  size     INTEGER NOT NULL,
+  note     TEXT NOT NULL DEFAULT ''
+);
+
+-- One row a logged inflate or deflate with its curve (29.11): a system page's "similar runs" - which runs went
+-- through a pressure range and how long that part took. From each record (cloud_push.runs_of / upload.js runsOf).
+CREATE TABLE IF NOT EXISTS runs (
+  log_id  TEXT NOT NULL,                          -- logs.id
+  unit    TEXT NOT NULL,
+  n       INTEGER NOT NULL,                       -- the run's number in its unit's log
+  system  TEXT NOT NULL DEFAULT '',               -- the unit's perf_system (dash/perf_systems.json)
+  kind    TEXT NOT NULL,                          -- inflate | deflate
+  date    TEXT, at TEXT,                          -- dd.mm.yyyy, the time of day it began
+  tire    TEXT, tire_l REAL,                      -- the log's tire (size, from the Notes) and the unit's volume [L]
+  p0 REAL, p1 REAL, temp REAL, flow REAL, rate REAL,   -- PSI start / end, unit °C, flow s, PSI/min
+  curve   TEXT NOT NULL,                          -- JSON [[PSI, s from the flow start], ...] every 0.5 PSI
+  PRIMARY KEY (log_id, unit, n)
+);
+CREATE INDEX IF NOT EXISTS runs_sys ON runs(system, kind);
+
+-- The tire shapes library and the performance maps (29.11), kept here; every dashboard pulls the new ones at its
+-- start (Whilx_Software dash/dc_pull.py). The files are in R2 under the same key.
+CREATE TABLE IF NOT EXISTS blobs (
+  key     TEXT PRIMARY KEY,                       -- shapes/<id>.json | perf/rates.json
+  updated TEXT NOT NULL,
+  size    INTEGER NOT NULL
+);

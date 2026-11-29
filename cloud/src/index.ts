@@ -1,0 +1,509 @@
+/**
+ * whilx-datacenter: the online Whilx Data Center (site in ../site, served by the ASSETS binding).
+ *
+ * Who is asking (Yuval 26.11: "sign in is just by name for now ... not actual mail, no real verifications")
+ *   A person picks their name from the staff list (D1 people) on the sign-in page; a cookie (wx_who) remembers it.
+ *   No password, no check: whoever knows the address can pick any name. Developer = people.developer; everyone
+ *   else is a Viewer of their group (Engineering | Business). Developers edit the list on the Profile page.
+ *   Laptops (the local Data Center, the release script) send Authorization: Bearer UPLOAD_TOKEN to /api/ingest and
+ *   /api/package: only they can add data.
+ *
+ * Store
+ *   R2  logs/<id>/{log.xlsx|log.xlsm|log.csv, view.html, record.json}, packages/<kind>-<version>.zip
+ *   D1  profiles, logs (the local index row), runs (every inflate / deflate with its curve), systems, downloads,
+ *       blobs (the tire shapes and performance maps the dashboards pull) (schema.sql)
+ *   R2  also shapes/<id>.json and perf/rates.json (blobs)
+ */
+
+export interface Env {
+  ASSETS: Fetcher;
+  STORE: R2Bucket;
+  DB: D1Database;
+  UPLOAD_TOKEN?: string;
+  STORE_WARN_GB?: string;
+  STORE_MAX_GB?: string;
+}
+
+// ------------------------------------------------------------------ store size (Yuval 26.11: alert, aim for up to 7 GB)
+// R2 is free up to 10 GB. Developers see a warning from STORE_WARN_GB; above STORE_MAX_GB new logs and packages are
+// refused (507), so the bill stays at 0. Size = every log file + record (logs.files) + every package (downloads.size).
+const GB = 1024 ** 3;
+async function storeBytes(env: Env): Promise<number> {
+  const a: any = await env.DB.prepare("SELECT COALESCE(SUM(j.value), 0) AS b FROM logs, json_each(logs.files) AS j").first();
+  const b: any = await env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS b FROM downloads").first();
+  const c: any = await env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS b FROM blobs").first();
+  return Number(a?.b || 0) + Number(b?.b || 0) + Number(c?.b || 0);
+}
+const limits = (env: Env) => ({ warn: Number(env.STORE_WARN_GB || 6) * GB, max: Number(env.STORE_MAX_GB || 7) * GB });
+async function roomFor(env: Env, add: number, replaces: number): Promise<Response | null> {
+  const used = await storeBytes(env), { max } = limits(env);
+  if (used - replaces + add <= max) return null;
+  return err(507, `store full: ${(used / GB).toFixed(2)} GB used, cap ${(max / GB).toFixed(1)} GB (STORE_MAX_GB). Delete old data or raise the cap.`);
+}
+
+const LOG_FILES = ["log.xlsx", "log.xlsm", "log.csv", "view.html"];
+const SKINS = ["whilx", "dark", "light", "halva", "halva-night"];
+const GROUPS = ["Engineering", "Business"];
+const KINDS = ["dashboard", "full"];
+const KEEP_PACKAGES = 3;                         // per kind; ~50 MB a pair, so pushes never fill the store
+const GITHUB_REPO = "https://github.com/PeakyBlinder2/Whilx_Software";
+const ID_RE = /^[0-9]{6}_[0-9]{6}_[a-z0-9]{1,40}$/;
+
+type Me = { name: string; developer: boolean; mode: "developer" | "viewer"; grp: string; profile: any; isNew: boolean };
+
+const json = (o: unknown, status = 200) =>
+  new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+const err = (status: number, msg: string) => json({ error: msg }, status);
+const now = () => new Date().toISOString().slice(0, 19);
+
+// ------------------------------------------------------------------ sign-in by name
+const COOKIE = "wx_who";
+const nameOf = (req: Request): string => {
+  const m = (req.headers.get("cookie") || "").match(/(?:^|;\s*)wx_who=([^;]*)/);
+  try { return m ? decodeURIComponent(m[1]).trim() : ""; } catch { return ""; }
+};
+const cookie = (v: string, maxAge: number) =>
+  `${COOKIE}=${encodeURIComponent(v)}; Path=/; Max-Age=${maxAge}; SameSite=Lax; Secure; HttpOnly`;
+
+async function who(req: Request, env: Env): Promise<Me | null> {
+  const name = nameOf(req);
+  if (!name) return null;
+  const person: any = await env.DB.prepare("SELECT * FROM people WHERE name = ?").bind(name).first();
+  if (!person) return null;                         // taken off the list: signed out
+  let profile: any = await env.DB.prepare("SELECT * FROM profiles WHERE name = ?").bind(name).first();
+  const isNew = !profile;
+  if (isNew) {
+    profile = { name, skin: "whilx", layout: "{}", view_as: "", created: now(), seen: now() };
+    await env.DB.prepare("INSERT INTO profiles (name, skin, layout, view_as, created, seen) VALUES (?,?,?,?,?,?)")
+      .bind(name, "whilx", "{}", "", profile.created, profile.seen).run();
+  }
+  const developer = !!person.developer;
+  const mode = developer && profile.view_as !== "viewer" ? "developer" : "viewer";
+  return { name, developer, mode, grp: person.grp, profile, isNew };
+}
+
+async function people(req: Request, env: Env, p: string): Promise<Response | null> {
+  if (p === "/api/people" && req.method === "GET") {           // the sign-in drop-down (names only)
+    const { results } = await env.DB.prepare("SELECT name, grp FROM people ORDER BY name").all();
+    return json({ people: results });
+  }
+  if (p === "/api/signin" && req.method === "POST") {
+    const b = (await req.json().catch(() => ({}))) as any;
+    const name = String(b.name || "").trim();
+    const person = await env.DB.prepare("SELECT name FROM people WHERE name = ?").bind(name).first();
+    if (!person) return err(404, "not on the list");
+    return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json", "set-cookie": cookie(name, 31536000) } });
+  }
+  if (p === "/api/signout" && req.method === "POST")
+    return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json", "set-cookie": cookie("", 0) } });
+  return null;
+}
+
+function tokenOk(req: Request, env: Env): boolean {
+  const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!env.UPLOAD_TOKEN || t.length !== env.UPLOAD_TOKEN.length) return false;
+  let d = 0;
+  for (let i = 0; i < t.length; i++) d |= t.charCodeAt(i) ^ env.UPLOAD_TOKEN.charCodeAt(i);
+  return d === 0;
+}
+
+// ------------------------------------------------------------------ laptops: logs and packages in
+// Files go in raw, one PUT each, streamed straight into R2: the free plan's ~10 ms CPU per request can't afford
+// decoding base64 or parsing big JSON (26.11: "Worker exceeded CPU time limit" on base64 logs). Then one small POST
+// with the index row and the file sizes writes D1.
+const INGEST_FILES = [...LOG_FILES, "record.json"];
+const typeOf = (n: string) => n.endsWith(".html") ? "text/html; charset=utf-8" : n.endsWith(".csv") ? "text/csv"
+  : n.endsWith(".json") ? "application/json" : "application/octet-stream";
+
+async function ingestFile(req: Request, env: Env, id: string, name: string): Promise<Response> {
+  if (!ID_RE.test(id) || !INGEST_FILES.includes(name)) return err(400, "bad id or file name");
+  const len = Number(req.headers.get("content-length") || "-1");
+  if (!(len >= 0) || !req.body) return err(411, "content-length needed");
+  const prev: any = await env.DB.prepare("SELECT files FROM logs WHERE id = ?").bind(id).first();
+  const old = prev ? Number(JSON.parse(prev.files)[name] || 0) : 0;
+  const full = await roomFor(env, len, old);
+  if (full) return full;
+  await env.STORE.put(`logs/${id}/${name}`, req.body, { httpMetadata: { contentType: typeOf(name) } });
+  return json({ ok: true, id, name, size: len });
+}
+
+// ------------------------------------------------------------------ runs: every inflate / deflate with its curve (29.11)
+// One row a run (cloud_push.runs_of on a laptop, runsOf in site/js/upload.js), so a system page can ask "which runs went
+// through 110 -> 100 PSI, and how long did that part take" without opening any record.
+const KINDS_RUN = ["inflate", "deflate"];
+const MAX_RUNS = 2000, MAX_CURVE = 800;
+const numOr = (v: any) => (typeof v === "number" && isFinite(v) ? v : null);
+
+async function saveRuns(env: Env, id: string, runs: any): Promise<number> {
+  if (!Array.isArray(runs)) return -1;                       // an older client: the log's runs are left as they are
+  const st: D1PreparedStatement[] = [env.DB.prepare("DELETE FROM runs WHERE log_id = ?").bind(id)];
+  const ins = env.DB.prepare(`INSERT OR REPLACE INTO runs (log_id, unit, n, system, kind, date, at, tire, tire_l, p0, p1, temp, flow, rate, curve)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  for (const r of runs.slice(0, MAX_RUNS)) {
+    const c = Array.isArray(r?.curve) ? r.curve.slice(0, MAX_CURVE).filter((x: any) => Array.isArray(x) && x.length === 2
+      && isFinite(x[0]) && isFinite(x[1])).map((x: any) => [Number(x[0]), Number(x[1])]) : [];
+    if (!KINDS_RUN.includes(r?.kind) || c.length < 2 || !Number.isInteger(r?.n)) continue;
+    st.push(ins.bind(id, String(r.unit || "").slice(0, 20), r.n, String(r.system || "").slice(0, 80), r.kind,
+      String(r.date || "").slice(0, 10), String(r.at || "").slice(0, 8), String(r.tire || "").slice(0, 60), numOr(r.tire_l),
+      numOr(r.p0), numOr(r.p1), numOr(r.temp), numOr(r.flow), numOr(r.rate), JSON.stringify(c)));
+  }
+  await env.DB.batch(st);
+  return st.length - 1;
+}
+
+// The time a one-way curve [[PSI, s], ...] was at pressure p: straight between its points; null outside it.
+function timeAt(c: number[][], p: number): number | null {
+  for (let i = 1; i < c.length; i++) {
+    const [pa, ta] = c[i - 1], [pb, tb] = c[i];
+    if ((pa <= p && p <= pb) || (pb <= p && p <= pa)) return pa === pb ? ta : ta + (tb - ta) * (p - pa) / (pb - pa);
+  }
+  return null;
+}
+
+const SLACK_PSI = 0.25;                         // a run that stopped this close to an asked level still passed it (first guess)
+const PART_MIN_PSI = 1, PART_MIN_FRAC = 0.25;   // a partial run covers at least this much of the range (first guesses)
+
+async function similarRuns(env: Env, system: string, url: URL): Promise<Response> {
+  const kind = url.searchParams.get("kind") || "";
+  const from = Number(url.searchParams.get("from")), to = Number(url.searchParams.get("to"));
+  if (!KINDS_RUN.includes(kind) || !isFinite(from) || !isFinite(to) || url.searchParams.get("from") === null || url.searchParams.get("to") === null)
+    return err(400, "kind (inflate | deflate), from and to [PSI] needed");
+  if (kind === "inflate" ? !(to > from) : !(to < from))
+    return err(400, kind === "inflate" ? "an inflate goes up: To must be above From" : "a deflate goes down: To must be below From");
+  const lo = Math.min(from, to), hi = Math.max(from, to), span = hi - lo;
+  const { results } = await env.DB.prepare(
+    `SELECT r.*, json_extract(l.row, '$.name') AS lname, json_extract(l.row, '$.title') AS ltitle, json_extract(l.row, '$.units') AS lunits
+     FROM runs r LEFT JOIN logs l ON l.id = r.log_id
+     WHERE r.system = ? AND r.kind = ? AND MIN(r.p0, r.p1) <= ? AND MAX(r.p0, r.p1) >= ? ORDER BY r.log_id DESC, r.unit, r.n LIMIT 1500`)
+    .bind(system, kind, hi, lo).all();
+  const full: any[] = [], partial: any[] = [];
+  for (const r of results as any[]) {
+    const c: number[][] = JSON.parse(r.curve);
+    const ps = c.map((x) => x[0]), cmin = Math.min(...ps), cmax = Math.max(...ps);
+    const isFull = cmin <= lo + SLACK_PSI && cmax >= hi - SLACK_PSI;
+    const a = Math.max(lo, cmin), b = Math.min(hi, cmax);     // the part of the range this run covers
+    if (!isFull && b - a < Math.max(PART_MIN_PSI, PART_MIN_FRAC * span)) continue;
+    const [pf, pt] = kind === "inflate" ? [a, b] : [b, a];
+    const tf = timeAt(c, pf), tt = timeAt(c, pt);
+    if (tf === null || tt === null || tt <= tf) continue;
+    let unitName = r.unit;
+    try { const u = (JSON.parse(r.lunits || "[]") as any[]).find((x) => x.id === r.unit); if (u?.name) unitName = u.name; } catch { /* the id */ }
+    const row = { log_id: r.log_id, log: r.lname || r.ltitle || r.log_id, unit: r.unit, unit_name: unitName, n: r.n,
+      date: r.date, at: r.at, tire: r.tire, tire_l: r.tire_l, p0: r.p0, p1: r.p1, temp: r.temp, flow: r.flow, rate: r.rate,
+      from: Math.round(pf * 100) / 100, to: Math.round(pt * 100) / 100, secs: Math.round((tt - tf) * 10) / 10,
+      psi_min: Math.round(Math.abs(pt - pf) / (tt - tf) * 60 * 100) / 100 };
+    (isFull ? full : partial).push(row);
+  }
+  partial.sort((x, y) => Math.abs(y.to - y.from) - Math.abs(x.to - x.from));
+  const secs = full.map((x) => x.secs).sort((x, y) => x - y);
+  const median = secs.length ? (secs.length % 2 ? secs[(secs.length - 1) / 2] : (secs[secs.length / 2 - 1] + secs[secs.length / 2]) / 2) : null;
+  return json({ system, kind, from, to, slack_psi: SLACK_PSI, partial_min: { psi: PART_MIN_PSI, frac: PART_MIN_FRAC },
+    full, partial: partial.slice(0, 200),
+    summary: { runs: full.length, logs: new Set(full.map((x) => x.log_id)).size, median_s: median,
+      min_s: secs.length ? secs[0] : null, max_s: secs.length ? secs[secs.length - 1] : null } });
+}
+
+// ------------------------------------------------------------------ blobs: tire shapes and performance maps (29.11)
+// The laptop Data Center sends them (cloud_push.push_blobs); every dashboard pulls the new ones at its start
+// (Whilx_Software dash/dc_pull.py: GET /api/pull, then GET /api/blob/<key>).
+const BLOB_RE = /^(shapes\/[A-Za-z0-9_-]{1,80}\.json|perf\/rates\.json)$/;
+
+async function putBlob(req: Request, env: Env, key: string): Promise<Response> {
+  if (!BLOB_RE.test(key)) return err(400, "bad key");
+  if (req.method === "DELETE") {
+    await env.STORE.delete(key);
+    await env.DB.prepare("DELETE FROM blobs WHERE key = ?").bind(key).run();
+    return json({ ok: true, key });
+  }
+  const len = Number(req.headers.get("content-length") || "-1");
+  if (!(len > 0) || !req.body) return err(411, "content-length needed");
+  if (len > 20 * 1024 * 1024) return err(413, "larger than 20 MB");
+  const prev: any = await env.DB.prepare("SELECT size FROM blobs WHERE key = ?").bind(key).first();
+  const full = await roomFor(env, len, Number(prev?.size || 0));
+  if (full) return full;
+  await env.STORE.put(key, req.body, { httpMetadata: { contentType: "application/json" } });
+  await env.DB.prepare("INSERT OR REPLACE INTO blobs (key, updated, size) VALUES (?,?,?)").bind(key, now(), len).run();
+  return json({ ok: true, key, size: len });
+}
+
+async function pull(env: Env, p: string): Promise<Response | null> {
+  if (p === "/api/pull") {
+    const { results } = await env.DB.prepare("SELECT key, updated, size FROM blobs ORDER BY key").all();
+    return json({ blobs: results, at: now() });
+  }
+  const m = p.match(/^\/api\/blob\/(.+)$/);
+  if (m && BLOB_RE.test(m[1])) {
+    const o = await env.STORE.get(m[1]);
+    if (!o) return err(404, "no such file");
+    return new Response(o.body, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  }
+  return null;
+}
+
+async function ingest(req: Request, env: Env): Promise<Response> {
+  const b = (await req.json()) as { id: string; row: any; files: Record<string, number>; runs?: any[]; by?: string };
+  if (!b || !ID_RE.test(b.id || "") || !b.row || !b.files) return err(400, "id, row and files needed");
+  const sizes: Record<string, number> = {};
+  for (const [n, v] of Object.entries(b.files)) if (INGEST_FILES.includes(n)) sizes[n] = Number(v) || 0;
+  const prev: any = await env.DB.prepare("SELECT files FROM logs WHERE id = ?").bind(b.id).first();
+  const files = { ...(prev ? JSON.parse(prev.files) : {}), ...sizes };
+  const r = b.row;
+  const units = (r.units || []).map((u: any) => u.id).join(",");
+  const systems = [...new Set((r.units || []).map((u: any) => u.perf_system || u.system).filter(Boolean))].join(",");
+  await env.DB.prepare(
+    `INSERT INTO logs (id, date, start, title, campaign, type, units, systems, row, files, uploaded, by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+     ON CONFLICT(id) DO UPDATE SET date=excluded.date, start=excluded.start, title=excluded.title, campaign=excluded.campaign,
+       type=excluded.type, units=excluded.units, systems=excluded.systems, row=excluded.row, files=excluded.files,
+       uploaded=excluded.uploaded, by=excluded.by`)
+    .bind(b.id, r.date || "", r.start || "", r.title || "", r.campaign || "", r.type || "", units, systems,
+      JSON.stringify(r), JSON.stringify(files), now(), String(b.by || "").slice(0, 60)).run();
+  const runs = await saveRuns(env, b.id, b.runs);
+  return json({ ok: true, id: b.id, files, runs });
+}
+
+async function putPackage(req: Request, env: Env, url: URL): Promise<Response> {
+  const kind = url.searchParams.get("kind") || "";
+  const version = (url.searchParams.get("version") || "").replace(/[^A-Za-z0-9._-]/g, "").slice(0, 40);
+  const commit = (url.searchParams.get("commit") || "").replace(/[^0-9a-f]/g, "").slice(0, 40);
+  if (!KINDS.includes(kind) || !version || !commit) return err(400, "kind, version and commit needed");
+  const len = Number(req.headers.get("content-length") || "-1");
+  if (!(len >= 0) || !req.body) return err(411, "content-length needed");
+  const id = `${kind}-${version}`;
+  const prev: any = await env.DB.prepare("SELECT size FROM downloads WHERE id = ?").bind(id).first();
+  const full = await roomFor(env, len, Number(prev?.size || 0));
+  if (full) return full;
+  await env.STORE.put(`packages/${id}.zip`, req.body, { httpMetadata: { contentType: "application/zip" } });   // streamed
+  await env.DB.prepare("INSERT OR REPLACE INTO downloads (id, kind, version, commit_, made, size, note) VALUES (?,?,?,?,?,?,?)")
+    .bind(id, kind, version, commit, now(), len, (url.searchParams.get("note") || "").slice(0, 200)).run();
+  // Every push to main makes a pair (.github/workflows/datacenter-packages.yml): keep the latest KEEP of each kind
+  const { results: old } = await env.DB.prepare("SELECT id FROM downloads WHERE kind = ? ORDER BY made DESC LIMIT -1 OFFSET ?")
+    .bind(kind, KEEP_PACKAGES).all();
+  for (const o of old as any[]) {
+    await env.STORE.delete(`packages/${o.id}.zip`);
+    await env.DB.prepare("DELETE FROM downloads WHERE id = ?").bind(o.id).run();
+  }
+  return json({ ok: true, id, size: len, removed: (old as any[]).map((o) => o.id) });
+}
+
+// ------------------------------------------------------------------ people: the site's API
+const rowOf = (x: any) => ({ ...JSON.parse(x.row), files: JSON.parse(x.files), uploaded_cloud: x.uploaded });
+
+async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> {
+  const p = url.pathname;
+  const dev = me.mode === "developer";
+
+  if (p === "/api/me" && req.method === "GET") {
+    const { skin, layout, view_as } = me.profile;
+    const store = dev ? { bytes: await storeBytes(env), ...limits(env) } : null;   // the size alert, developers only
+    // Visits (home page: "logs added since your last visit"): a page opened 30 min or more after the last one starts a
+    // new visit, and the one before becomes prev_seen. Times are UTC, as logs.uploaded.
+    const t = now(), seen = me.profile.seen || t;
+    let prev = me.profile.prev_seen || me.profile.created || t;
+    if (Date.parse(t + "Z") - Date.parse(seen + "Z") >= 30 * 60_000) prev = seen;
+    await env.DB.prepare("UPDATE profiles SET seen=?, prev_seen=? WHERE name=?").bind(t, prev, me.name).run();
+    const since: any = await env.DB.prepare("SELECT COUNT(*) AS n FROM logs WHERE uploaded > ?").bind(prev).first();
+    const mine: any = await env.DB.prepare("SELECT id, row, uploaded FROM logs WHERE by = ? ORDER BY uploaded DESC LIMIT 1").bind(me.name).first();
+    const my_last = mine ? { id: mine.id, name: (JSON.parse(mine.row).name || JSON.parse(mine.row).title || mine.id), uploaded: mine.uploaded } : null;
+    return json({ name: me.name, grp: me.grp, skin, layout: JSON.parse(layout || "{}"), view_as, mode: me.mode, developer: me.developer,
+      isNew: me.isNew, skins: SKINS, groups: GROUPS, store, visit: { prev, new_logs: Number(since?.n || 0) }, my_last });
+  }
+  if (p === "/api/me" && req.method === "PUT") {
+    const b = (await req.json()) as any;
+    const f = me.profile;
+    const skin = SKINS.includes(b.skin) ? b.skin : f.skin;
+    const view_as = me.developer && (b.view_as === "viewer" || b.view_as === "") ? b.view_as : f.view_as;
+    const layout = b.layout && typeof b.layout === "object" ? JSON.stringify(b.layout).slice(0, 50_000) : f.layout;
+    await env.DB.prepare("UPDATE profiles SET skin=?, view_as=?, layout=?, seen=? WHERE name=?")
+      .bind(skin, view_as, layout, now(), me.name).run();
+    return json({ ok: true });
+  }
+
+  // Logs uploaded on the site by whoever is signed in (Yuval 26.11: users upload too, with the log viewer's page when
+  // they have it). The page works out id and row (site/js/upload.js: the same id and row as a laptop would send, from
+  // the page's record; or a quick look from the log alone). Files go in raw, one PUT each, then one POST with the row.
+  let um = p.match(/^\/api\/upload\/([^/]+)\/([^/]+)$/);
+  if (um && req.method === "PUT") {
+    const [, id, name] = um;
+    if (!ID_RE.test(id) || !INGEST_FILES.includes(name)) return err(400, "bad id or file name");
+    const len = Number(req.headers.get("content-length") || "-1");
+    if (!(len > 0) || !req.body) return err(411, "content-length needed");
+    if (len > 90 * 1024 * 1024) return err(413, "larger than 90 MB");
+    const prev: any = await env.DB.prepare("SELECT files FROM logs WHERE id = ?").bind(id).first();
+    const full = await roomFor(env, len, prev ? Number(JSON.parse(prev.files)[name] || 0) : 0);
+    if (full) return full;
+    await env.STORE.put(`logs/${id}/${name}`, req.body, { httpMetadata: { contentType: typeOf(name) } });
+    return json({ ok: true, id, name, size: len });
+  }
+  um = p.match(/^\/api\/upload\/([^/]+)$/);
+  if (um && req.method === "POST") {
+    const id = um[1];
+    if (!ID_RE.test(id)) return err(400, "bad id");
+    const text = await req.text();
+    if (text.length > 600_000) return err(413, "row too large");
+    const b = JSON.parse(text) as { row: any; files: Record<string, number>; runs?: any[] };
+    if (!b || !b.row || !b.files) return err(400, "row and files needed");
+    const sizes: Record<string, number> = {};
+    for (const n of Object.keys(b.files)) {                       // sizes as R2 holds them (they count toward the cap)
+      if (!INGEST_FILES.includes(n)) continue;
+      const h = await env.STORE.head(`logs/${id}/${n}`);
+      if (h) sizes[n] = h.size;
+    }
+    if (!Object.keys(sizes).length) return err(400, "upload the files first");
+    const prev: any = await env.DB.prepare("SELECT files FROM logs WHERE id = ?").bind(id).first();
+    const files = { ...(prev ? JSON.parse(prev.files) : {}), ...sizes };
+    const r = { ...b.row, id, uploaded: now() };
+    const units = (r.units || []).map((u: any) => String(u.id)).join(",");
+    const systems = [...new Set((r.units || []).map((u: any) => u.perf_system || u.system).filter(Boolean))].join(",");
+    await env.DB.prepare(
+      `INSERT INTO logs (id, date, start, title, campaign, type, units, systems, row, files, uploaded, by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(id) DO UPDATE SET date=excluded.date, start=excluded.start, title=excluded.title, campaign=excluded.campaign,
+         type=excluded.type, units=excluded.units, systems=excluded.systems, row=excluded.row, files=excluded.files,
+         uploaded=excluded.uploaded, by=excluded.by`)
+      .bind(id, String(r.date || ""), String(r.start || ""), String(r.title || ""), String(r.campaign || ""), String(r.type || ""),
+        units, systems, JSON.stringify(r), JSON.stringify(files), now(), me.name).run();
+    const runs = await saveRuns(env, id, b.runs);
+    return json({ ok: true, id, files, runs });
+  }
+
+  // The staff list (developers): name, group, developer or not
+  if (p === "/api/people/all" && req.method === "GET") {
+    if (!me.developer) return err(403, "developers only");
+    const { results } = await env.DB.prepare("SELECT name, grp, developer FROM people ORDER BY name").all();
+    return json({ people: results });
+  }
+  if (p === "/api/people" && req.method === "PUT") {
+    if (!me.developer) return err(403, "developers only");
+    const b = (await req.json()) as any;
+    const name = String(b.name || "").trim().slice(0, 60);
+    if (!name) return err(400, "a name is needed");
+    await env.DB.prepare(`INSERT INTO people (name, grp, developer, added) VALUES (?,?,?,?)
+      ON CONFLICT(name) DO UPDATE SET grp=excluded.grp, developer=excluded.developer`)
+      .bind(name, GROUPS.includes(b.grp) ? b.grp : "Engineering", b.developer ? 1 : 0, now()).run();
+    return json({ ok: true });
+  }
+  const pm = p.match(/^\/api\/people\/(.+)$/);
+  if (pm && req.method === "DELETE") {
+    if (!me.developer) return err(403, "developers only");
+    const name = decodeURIComponent(pm[1]);
+    if (name === me.name) return err(400, "you can't remove yourself");
+    await env.DB.prepare("DELETE FROM people WHERE name = ?").bind(name).run();
+    return json({ ok: true });
+  }
+
+  if (p === "/api/logs") {
+    const { results } = await env.DB.prepare("SELECT row, files, uploaded FROM logs ORDER BY id DESC LIMIT 2000").all();
+    return json({ logs: results.map(rowOf) });
+  }
+  let m = p.match(/^\/api\/logs\/([^/]+)$/);
+  if (m) {
+    const x: any = await env.DB.prepare("SELECT row, files, uploaded FROM logs WHERE id = ?").bind(m[1]).first();
+    if (!x) return err(404, "no such log");
+    const rec = await env.STORE.get(`logs/${m[1]}/record.json`);
+    return json({ row: rowOf(x), record: rec ? await rec.json() : null });
+  }
+
+  if (p === "/api/systems" && req.method === "GET") {
+    const { results } = await env.DB.prepare("SELECT * FROM systems ORDER BY kind, id").all();
+    const { results: counts } = await env.DB.prepare("SELECT systems FROM logs WHERE systems != ''").all();
+    const n: Record<string, number> = {};
+    for (const c of counts as any[]) for (const s of String(c.systems).split(",")) n[s] = (n[s] || 0) + 1;
+    return json({ systems: results.map((s: any) => ({ ...s, updates: JSON.parse(s.updates), logs: n[s.id] || 0 })) });
+  }
+  m = p.match(/^\/api\/systems\/(.+)\/runs$/);
+  if (m && req.method === "GET") return similarRuns(env, decodeURIComponent(m[1]), url);
+  m = p.match(/^\/api\/systems\/(.+)$/);
+  if (m) {
+    const id = decodeURIComponent(m[1]);
+    const s: any = await env.DB.prepare("SELECT * FROM systems WHERE id = ?").bind(id).first();
+    if (req.method === "PUT") {
+      if (!dev) return err(403, "developers only");
+      const b = (await req.json()) as any;
+      const cur = s || { kind: "Private", vehicle: "", reqs: "", updates: "[]", budget: "" };
+      const ups = JSON.parse(cur.updates || "[]");
+      if (typeof b.update === "string" && b.update.trim())
+        ups.unshift({ at: now(), by: me.name, text: b.update.trim().slice(0, 4000) });
+      await env.DB.prepare(
+        `INSERT INTO systems (id, kind, vehicle, reqs, updates, budget, edited, edited_by) VALUES (?,?,?,?,?,?,?,?)
+         ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, vehicle=excluded.vehicle, reqs=excluded.reqs, updates=excluded.updates,
+           budget=excluded.budget, edited=excluded.edited, edited_by=excluded.edited_by`)
+        .bind(id.slice(0, 80), ["Private", "Heavy"].includes(b.kind) ? b.kind : cur.kind,
+          typeof b.vehicle === "string" ? b.vehicle.slice(0, 60) : cur.vehicle,
+          typeof b.reqs === "string" ? b.reqs.slice(0, 20000) : cur.reqs, JSON.stringify(ups.slice(0, 200)),
+          typeof b.budget === "string" ? b.budget.slice(0, 20000) : cur.budget, now(), me.name).run();
+      return json({ ok: true });
+    }
+    if (!s) return err(404, "no such system");
+    const { results } = await env.DB.prepare("SELECT row, files, uploaded FROM logs WHERE (',' || systems || ',') LIKE ? ORDER BY id DESC")
+      .bind(`%,${id},%`).all();
+    return json({ system: { ...s, updates: JSON.parse(s.updates) }, logs: results.map(rowOf) });
+  }
+
+  const pulled = req.method === "GET" ? await pull(env, p) : null;   // the shapes and maps, for a signed-in person too
+  if (pulled) return pulled;
+
+  if (p === "/api/downloads") {
+    const { results } = await env.DB.prepare("SELECT * FROM downloads ORDER BY made DESC").all();
+    const mayFull = dev || me.grp === "Engineering";
+    return json({ downloads: results.filter((d: any) => d.kind === "dashboard" || mayFull), mayFull, repo: GITHUB_REPO });
+  }
+  return err(404, "no such API");
+}
+
+async function file(env: Env, key: string, name: string, inline: boolean): Promise<Response> {
+  const o = await env.STORE.get(key);
+  if (!o) return new Response("Not found", { status: 404 });
+  const h = new Headers();
+  o.writeHttpMetadata(h);
+  h.set("cache-control", "private, max-age=300");
+  if (!inline) h.set("content-disposition", `attachment; filename="${name.replace(/"/g, "")}"`);
+  return new Response(o.body, { headers: h });
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const url = new URL(req.url);
+    const p = url.pathname;
+    try {
+      if (p === "/api/ingest" && req.method === "POST") return tokenOk(req, env) ? ingest(req, env) : err(401, "bad token");
+      const fm = p.match(/^\/api\/ingest\/([^/]+)\/([^/]+)$/);
+      if (fm && req.method === "PUT") return tokenOk(req, env) ? ingestFile(req, env, fm[1], fm[2]) : err(401, "bad token");
+      if (p === "/api/package" && req.method === "PUT") return tokenOk(req, env) ? putPackage(req, env, url) : err(401, "bad token");
+      const bm = p.match(/^\/api\/blob\/(.+)$/);
+      if (bm && (req.method === "PUT" || req.method === "DELETE")) return tokenOk(req, env) ? putBlob(req, env, bm[1]) : err(401, "bad token");
+      if ((p === "/api/pull" || bm) && req.method === "GET" && tokenOk(req, env)) {   // a laptop: its token is enough
+        const r = await pull(env, p);
+        if (r) return r;
+      }
+
+      const isDyn = p.startsWith("/api/") || p.startsWith("/logs/") || p.startsWith("/dl/");
+      if (!isDyn) return env.ASSETS.fetch(req);
+      const open = await people(req, env, p);          // the sign-in list, sign in, sign out: no sign-in needed
+      if (open) return open;
+      const me = await who(req, env);
+      if (!me) return err(401, "pick your name to sign in");
+
+      if (p.startsWith("/api/")) return await api(req, env, url, me);
+
+      let m = p.match(/^\/logs\/([^/]+)\/view$/);
+      if (m && ID_RE.test(m[1])) return file(env, `logs/${m[1]}/view.html`, "view.html", true);
+      m = p.match(/^\/logs\/([^/]+)\/file$/);
+      if (m && ID_RE.test(m[1])) {
+        const x: any = await env.DB.prepare("SELECT row, files FROM logs WHERE id = ?").bind(m[1]).first();
+        if (!x) return new Response("Not found", { status: 404 });
+        const name = Object.keys(JSON.parse(x.files)).find((n) => n.startsWith("log.")) || "log.xlsx";
+        const title = JSON.parse(x.row).file || `${m[1]}${name.slice(3)}`;
+        return file(env, `logs/${m[1]}/${name}`, title, false);
+      }
+      m = p.match(/^\/dl\/([a-z]+-[A-Za-z0-9._-]+)$/);
+      if (m) {
+        const d: any = await env.DB.prepare("SELECT * FROM downloads WHERE id = ?").bind(m[1]).first();
+        if (!d) return new Response("Not found", { status: 404 });
+        if (d.kind === "full" && me.mode !== "developer" && me.grp !== "Engineering") return new Response("Not for this group", { status: 403 });
+        return file(env, `packages/${d.id}.zip`, `Whilx_${d.kind === "full" ? "Full" : "Dashboard"}_${d.version}.zip`, false);
+      }
+      return new Response("Not found", { status: 404 });
+    } catch (e: any) {
+      return err(500, String(e?.message || e));
+    }
+  },
+};
