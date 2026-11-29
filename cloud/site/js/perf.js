@@ -2,8 +2,8 @@
 
    Ask a deflate or an inflate between two pressures; every logged run of the system that went through them comes
    back with the time that part took in that very run (read off the run's own pressure curve, GET
-   /api/systems/<id>/runs). The answer leads: the median time, then each run with its own time, a bar against the
-   slowest. Runs that cover only part of the range fold below. A run's log specs (name, purpose, tire size) can be
+   /api/systems/<id>/runs). The answer leads: the median time; then a table, one run a row and one detail a column
+   (its time in bold with a bar against the slowest). Runs that cover only part of the range get their own table below. A run's log specs (name, purpose, tire size) can be
    edited from its row (PUT /api/logs/<id>/specs).
 
      WXPerf.mount(el, {me, system})          a system page: that system
@@ -27,29 +27,30 @@
 .wxp-big { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .wxp-big small { font-size: 17px; font-weight: 700; letter-spacing: 0; color: var(--muted); margin-left: 3px; }
 .wxp-head .muted { font-size: 13px; }
-.wxp-runs { display: flex; flex-direction: column; gap: 6px; }
-.wxp-run { display: grid; grid-template-columns: 7.2em 1fr auto; gap: 4px 16px; align-items: center; padding: 11px 14px;
-  border-radius: 14px; background: var(--fill); cursor: pointer; transition: background-color 160ms var(--wxp-ease); }
-.wxp-run:hover { background: var(--hover); }
-.wxp-t { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wxp-t small { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
-.wxp-bar { height: 4px; border-radius: 4px; background: var(--fill-2); margin-top: 6px; overflow: hidden; }
+.wxp-sec { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 8px; }
+.wxp-sec:first-child { margin-top: 0; }
+.wxp-sec h3 { margin: 0; font-size: 14px; letter-spacing: -0.01em; }
+.wxp-sec span { font-size: 12px; color: var(--muted); }
+.wxp-wrap { overflow-x: auto; border-radius: 14px; background: var(--fill); }
+table.wxp-t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.wxp-t th { text-align: left; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em;
+  padding: 10px 12px; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
+.wxp-t td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+.wxp-t tr:last-child td { border-bottom: 0; }
+.wxp-t tbody tr { cursor: pointer; transition: background-color 160ms var(--wxp-ease); }
+.wxp-t tbody tr:hover td { background: var(--hover); }
+.wxp-t .n { text-align: right; }
+.wxp-t td.log { white-space: normal; min-width: 12em; max-width: 22em; font-weight: 600; }
+.wxp-time { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.wxp-time small { font-size: 11px; font-weight: 700; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
+.wxp-bar { width: 5.5em; height: 4px; border-radius: 4px; background: var(--fill-2); margin-top: 5px; overflow: hidden; }
 .wxp-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent-lo), var(--accent-hi)); }
-.wxp-what { min-width: 0; }
-.wxp-what b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wxp-what div { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wxp-side { text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wxp-side b { color: var(--text); font-size: 13px; }
-.wxp-edit { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 4px 6px; margin-left: 6px;
+.wxp-sub { display: block; font-size: 11px; color: var(--muted); }
+.wxp-edit { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 4px 7px;
   border-radius: 8px; transition: transform 120ms var(--wxp-ease), background-color 120ms var(--wxp-ease); }
 .wxp-edit:hover { background: var(--fill-2); color: var(--text); }
 .wxp-edit:active { transform: scale(0.94); }
-.wxp-part { margin-top: 18px; }
-.wxp-part summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--muted); list-style: none; padding: 6px 0; }
-.wxp-part summary::-webkit-details-marker { display: none; }
-.wxp-part summary::before { content: "›"; display: inline-block; margin-right: 8px; transition: transform 160ms var(--wxp-ease); }
-.wxp-part[open] summary::before { transform: rotate(90deg); }
-.wxp-part .wxp-run { background: transparent; border: 1px dashed var(--line-2); }
+.wxp-part .wxp-wrap { background: transparent; border: 1px dashed var(--line-2); }
 .wxp-note { font-size: 12px; color: var(--text-3); margin: 14px 0 0; max-width: 80ch; }
 .wxp-empty { padding: 18px 0 4px; color: var(--muted); }
 dialog.wxp-dlg { border: 0; padding: 22px 24px; border-radius: 20px; width: min(440px, calc(100vw - 32px)); color: var(--text);
@@ -61,10 +62,7 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
 .wxp-dlg p { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
 .wxp-dlg label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 12px; }
 .wxp-dlg .row { justify-content: flex-end; gap: 8px; margin-top: 6px; }
-@media (max-width: 640px) {
-  .wxp-run { grid-template-columns: 1fr auto; } .wxp-what { grid-column: 1 / -1; order: 3; }
-  .wxp-big { font-size: 36px; }
-}
+@media (max-width: 640px) { .wxp-big { font-size: 36px; } }
 @media (prefers-reduced-motion: reduce) { .wxp-out, dialog.wxp-dlg[open] { animation: none; } }
 :root { --wxp-ease: cubic-bezier(0.23, 1, 0.32, 1); }`;
   let styled = false;
@@ -109,16 +107,28 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
     el.querySelector('form').onsubmit = (e) => { e.preventDefault(); find(); };
     if (systems) q('sys').onchange = () => q('from').value !== '' && q('to').value !== '' && find();
 
-    function row(r, a, b, top, part) {
-      const w = top ? Math.max(4, Math.round(r.secs / top * 100)) : 0;
-      const read = !part && (Math.abs(r.from - a) > 0.01 || Math.abs(r.to - b) > 0.01);
-      const tire = [r.tire, r.tire_l ? `${Math.round(r.tire_l)} L` : ''].filter(Boolean).join(' · ');
-      return `<div class="wxp-run" data-log="${E(r.log_id)}" title="Open the log">
-        <div><div class="wxp-t">${time(r.secs)}</div>${part ? '' : `<div class="wxp-bar"><i style="width:${w}%"></i></div>`}</div>
-        <div class="wxp-what"><b>${E(r.log)}</b>
-          <div>${E(r.date)} ${E((r.at || '').slice(0, 5))} · ${E(r.unit_name || r.unit)}${tire ? ' · ' + E(tire) : ''}${r.temp != null ? ` · ${WX.num(r.temp, 0)} °C` : ''}</div>
-          <div>Performed ${psi(r.p0)} → ${psi(r.p1)} PSI in ${plain(r.flow)}${part || read ? ` · this part ${psi(r.from)} → ${psi(r.to)}` : ''}</div></div>
-        <div class="wxp-side"><b>${WX.num(r.psi_min, 1)}</b> PSI/min${canEdit ? `<button class="wxp-edit" type="button" data-edit="${E(r.log_id)}" title="Edit the log's name, purpose and tire" aria-label="Edit log specs">✎</button>` : ''}</div></div>`;
+    // One run a row, one detail a column: its time (bold, a bar against the slowest), when, which log, unit, tire,
+    // the unit's temperature, what it really performed and in how long, the part it was read on, its rate.
+    function table(rows, a, b, part) {
+      const top = part ? 0 : Math.max(0, ...rows.map(x => x.secs));
+      const read = (r) => part || Math.abs(r.from - a) > 0.01 || Math.abs(r.to - b) > 0.01;
+      const anyRead = rows.some(read);
+      return `<div class="wxp-wrap"><table class="wxp-t"><thead><tr>
+          <th>${part ? 'Time for its part' : `Time ${psi(a)} → ${psi(b)}`}</th>${anyRead ? '<th>Part read</th>' : ''}
+          <th>Date</th><th>Start</th><th>Log</th><th>Unit</th><th>Tire</th><th class="n">Volume</th><th class="n">Unit °C</th>
+          <th>Performed</th><th class="n">Run time</th><th class="n">PSI/min</th>${canEdit ? '<th></th>' : ''}</tr></thead><tbody>
+        ${rows.map(r => `<tr data-log="${E(r.log_id)}" title="Open the log">
+          <td><span class="wxp-time">${time(r.secs)}</span>${top ? `<div class="wxp-bar"><i style="width:${Math.max(4, Math.round(r.secs / top * 100))}%"></i></div>` : ''}</td>
+          ${anyRead ? `<td>${read(r) ? `${psi(r.from)} → ${psi(r.to)}` : ''}</td>` : ''}
+          <td>${E(r.date)}</td><td>${E((r.at || '').slice(0, 5))}</td>
+          <td class="log">${E(r.log)}</td>
+          <td>${E(r.unit_name || r.unit)}${r.unit_name && r.unit_name !== r.unit ? `<span class="wxp-sub">${E(r.unit)}</span>` : ''}</td>
+          <td>${E(r.tire || '')}</td><td class="n">${r.tire_l ? `${Math.round(r.tire_l)} L` : ''}</td>
+          <td class="n">${WX.num(r.temp, 1)}</td>
+          <td>${psi(r.p0)} → ${psi(r.p1)} PSI</td><td class="n">${plain(r.flow)}</td>
+          <td class="n"><b>${WX.num(r.psi_min, 1)}</b></td>
+          ${canEdit ? `<td class="n"><button class="wxp-edit" type="button" data-edit="${E(r.log_id)}" title="Edit the log's name, purpose and tire" aria-label="Edit log specs">✎</button></td>` : ''}
+        </tr>`).join('')}</tbody></table></div>`;
     }
 
     async function find() {
@@ -133,18 +143,18 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
     }
 
     function draw() {
-      const r = last, s = r.summary, top = Math.max(0, ...r.full.map(x => x.secs));
+      const r = last, s = r.summary;
       let h = s.runs
         ? `<div class="wxp-head"><span class="wxp-big">${time(s.median_s)}</span>
              <span class="muted">${s.runs > 1 ? 'median' : 'took'} for ${psi(r.from)} → ${psi(r.to)} PSI · ${plural(s.runs, 'run')} in ${plural(s.logs, 'log')}${s.runs > 1 ? ` · fastest ${plain(s.min_s)}, slowest ${plain(s.max_s)}` : ''}</span></div>
-           <div class="wxp-runs">${r.full.map(x => row(x, r.from, r.to, top, false)).join('')}</div>`
+           <div class="wxp-sec"><h3>Went all the way</h3><span>${plural(s.runs, 'run')}</span></div>${table(r.full, r.from, r.to, false)}`
         : `<div class="wxp-empty">No logged ${r.kind} of ${E(r.system)} went all the way from ${psi(r.from)} to ${psi(r.to)} PSI.</div>`;
       if (r.partial.length)
-        h += `<details class="wxp-part"${s.runs ? '' : ' open'}><summary>Covers part of it · ${plural(r.partial.length, 'run')}</summary>
-          <div class="wxp-runs">${r.partial.map(x => row(x, r.from, r.to, 0, true)).join('')}</div></details>`;
+        h += `<div class="wxp-part"><div class="wxp-sec"><h3>Covers part of it</h3><span>${plural(r.partial.length, 'run')} · the time is for the part each one covers</span></div>
+          ${table(r.partial, r.from, r.to, true)}</div>`;
       h += `<p class="wxp-note">Read off each run's own pressure curve. A run counts as going all the way when it stopped within ${r.slack_psi} PSI of a level; a partial run covers at least ${r.partial_min.psi} PSI or ${Math.round(r.partial_min.frac * 100)} % of the range (first guesses). Only units whose system is set are here.</p>`;
       out.innerHTML = `<div class="wxp-out">${h}</div>`;
-      out.querySelectorAll('.wxp-run').forEach(d => d.onclick = (e) => {
+      out.querySelectorAll('tr[data-log]').forEach(d => d.onclick = (e) => {
         const ed = e.target.closest('[data-edit]');
         if (ed) { e.stopPropagation(); edit(ed.dataset.edit); return; }
         location.href = '/log.html?id=' + encodeURIComponent(d.dataset.log);
