@@ -11,6 +11,9 @@
      WXPerf.editLog(me, id, onSaved, focus)  the log specs sheet alone (the Logs table's ✎; focus 'campaign')
      WXPerf.campField(el, current, names)    a campaign picker: an existing one, or "New campaign…" for a new name;
                                              .value() is the one picked ('' = unchanged)
+     WXPerf.tireField(el, {tire, tire_l}, tires)  a tire picker: the tires listed so far (size · L, GET /api/tires), or
+                                             "New tire…" (size + L); .value() -> {tire, tire_l, isNew, changed} or null
+     WXPerf.tires()                          the list, [{size, tire_l, logs}]
    A missing tire size or volume shows in red; anyone signed in fills it in (Yuval 29.11). Anyone moves a log to
    another campaign, or a new one (GET /api/campaigns: every campaign a log is in).
 */
@@ -76,6 +79,14 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
   cursor: pointer; padding: 6px 8px; border-radius: 8px; }
 .wxp-camp .wxp-back:hover { background: var(--fill-2); color: var(--text); }
 .wxp-camp input { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); }
+.wxp-tire { display: grid; grid-template-columns: 1fr 6.5em auto; gap: 6px; align-items: center; }
+.wxp-tire select { grid-column: 1 / -1; }
+.wxp-tire [hidden] { display: none; }
+.wxp-tire input { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); }
+.wxp-tire.wxp-tmiss select { box-shadow: inset 0 0 0 1.5px #d13b52; color: #d13b52; font-weight: 700; }
+.wxp-tire .wxp-back { font: inherit; font-size: 12px; font-weight: 700; border: 0; background: transparent; color: var(--muted);
+  cursor: pointer; padding: 6px 8px; border-radius: 8px; }
+.wxp-tire .wxp-back:hover { background: var(--fill-2); color: var(--text); }
 @media (max-width: 640px) { .wxp-big { font-size: 36px; } }
 @media (prefers-reduced-motion: reduce) { .wxp-out, dialog.wxp-dlg[open] { animation: none; } }
 :root { --wxp-ease: cubic-bezier(0.23, 1, 0.32, 1); }`;
@@ -177,10 +188,10 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
     }
 
     async function edit(id, focus) {         // the log's specs: name, purpose, tire, system, campaign (PUT /api/logs/<id>/specs)
-      let row, sys, camps;
+      let row, sys, camps, tl;
       try {
-        [row, sys, camps] = await Promise.all([WX.api('/api/logs/' + encodeURIComponent(id)).then(j => j.row),
-          systems || WX.api('/api/systems').then(j => j.systems), campaignNames()]);
+        [row, sys, camps, tl] = await Promise.all([WX.api('/api/logs/' + encodeURIComponent(id)).then(j => j.row),
+          systems || WX.api('/api/systems').then(j => j.systems), campaignNames(), tireNames()]);
       } catch (x) { WX.toast(x.message || x); return; }
       const U = row.units || [], vol = row.tire_l || (U.find(u => u.tire_l) || {}).tire_l || '';
       const cur = (U.find(u => u.perf_system) || {}).perf_system || '';
@@ -190,15 +201,14 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
         <label>Name<input data-f="name" maxlength="120" value="${E(row.name || '')}" placeholder="${E(row.title || '')}"></label>
         <label>Campaign<span data-k="camp"></span></label>
         <label>Purpose<textarea data-f="purpose" rows="3" maxlength="2000">${E(row.purpose || '')}</textarea></label>
-        <div style="display:grid;grid-template-columns:1fr 8em;gap:10px">
-          <label>Tire size<input data-f="tire" maxlength="60" value="${E(row.tire || '')}" placeholder="e.g. 295/80 R22.5" required></label>
-          <label>Volume, L<input data-f="tire_l" type="number" min="1" max="2000" step="0.5" inputmode="decimal" value="${E(vol)}" required></label></div>
+        <label>Tire${U.length > 1 ? ' (every unit of the log)' : ''}<span data-k="tire"></span></label>
         <label>System${U.length > 1 ? ' (every unit of the log)' : ''}<select data-f="perf_system"><option value="">${cur ? '' : 'Not set'}</option>
           ${sys.map(s => `<option value="${E(s.id)}"${s.id === cur ? ' selected' : ''}>${E(s.id)}</option>`).join('')}</select></label>
         <div class="wxp-miss" data-k="err" style="font-size:12px;min-height:1em"></div>
         <div class="row"><button class="btn" value="cancel" type="button" data-k="cancel">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`;
       document.body.appendChild(d);
       const camp = campField(d.querySelector('[data-k="camp"]'), row.campaign || '', camps);
+      const tire = tireField(d.querySelector('[data-k="tire"]'), { tire: row.tire || '', tire_l: vol || null }, tl);
       d.addEventListener('close', () => d.remove());
       d.querySelector('[data-k="cancel"]').onclick = () => d.close();
       d.querySelector('form').onsubmit = async (e) => {    // the tire size and volume are asked for (the browser checks them)
@@ -206,6 +216,12 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
         const body = {};
         d.querySelectorAll('[data-f]').forEach(i => body[i.dataset.f] = i.value.trim());
         if (camp.value()) body.campaign = camp.value();            // only a move: the campaign it is in stays as it was
+        const tv = tire.value(), errEl = d.querySelector('[data-k="err"]');
+        if (!tv) { errEl.textContent = 'Pick the tire (its size and volume), or add a new one.'; return; }
+        try {
+          if (tv.isNew) await WX.api('/api/tires', { method: 'POST', body: JSON.stringify({ size: tv.tire, tire_l: tv.tire_l }) });
+        } catch (x) { errEl.textContent = 'The new tire was not added: ' + (x.message || x); return; }
+        if (tv.changed) { body.tire = tv.tire; body.tire_l = tv.tire_l; }
         try {
           await WX.api('/api/logs/' + encodeURIComponent(id) + '/specs', { method: 'PUT', body: JSON.stringify(body) });
           d.close();
@@ -215,7 +231,8 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
         } catch (x) { d.querySelector('[data-k="err"]').textContent = 'Not saved: ' + (x.message || x); }
       };
       d.showModal();
-      (focus === 'campaign' ? d.querySelector('[data-k="camp"] select') : d.querySelector('[data-f="name"]')).focus();
+      (focus === 'campaign' ? d.querySelector('[data-k="camp"] select') : focus === 'tire' ? d.querySelector('[data-k="tire"] select')
+        : d.querySelector('[data-f="name"]')).focus();
     }
 
     if (opt.editOnly) { edit(opt.editOnly, opt.focus); return; }
@@ -255,5 +272,48 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
       },
     };
   }
-  window.WXPerf = { mount, editLog, campField, campaignNames };
+  // ---- tires: the tires listed so far, a size and its volume (GET /api/tires); "New tire…" adds one
+  const NEWT = '__new_tire__', tkey = (s) => String(s || '').replace(/\s+/g, '').toUpperCase();
+  async function tireNames() {
+    try { return (await WX.api('/api/tires')).tires || []; } catch (x) { return []; }
+  }
+  function tireField(el, cur, tires) {
+    cur = cur || {};
+    el.classList.add('wxp-tire');
+    el.innerHTML = `<select aria-label="Tire: size and volume"></select>
+      <input maxlength="60" placeholder="Size, e.g. 315/80 R22.5" aria-label="New tire's size" hidden>
+      <input type="number" min="1" max="2000" step="0.5" inputmode="decimal" placeholder="Litres" aria-label="New tire's volume in litres" hidden>
+      <button type="button" class="wxp-back" hidden>List</button>`;
+    const [s, sz, L, b] = [el.querySelector('select'), ...el.querySelectorAll('input'), el.querySelector('button')];
+    const list = tires.map(t => ({ size: t.size, tire_l: t.tire_l }));
+    if (cur.tire && !list.some(t => tkey(t.size) === tkey(cur.tire))) list.push({ size: cur.tire, tire_l: cur.tire_l });
+    list.sort((a, c) => a.size.localeCompare(c.size));
+    const miss = !cur.tire || !cur.tire_l;
+    s.innerHTML = (cur.tire ? '' : `<option value="">${cur.tire_l ? `Size missing · ${+cur.tire_l} L` : 'Missing: pick the tire'}</option>`)
+      + list.map(t => `<option value="${E(t.size)}"${tkey(t.size) === tkey(cur.tire) ? ' selected' : ''}>${E(t.size)}${t.tire_l ? ` · ${+t.tire_l} L` : ''}</option>`).join('')
+      + `<option value="${NEWT}">New tire…</option>`;
+    el.classList.toggle('wxp-tmiss', miss);
+    const typing = (on) => { s.hidden = on; sz.hidden = L.hidden = b.hidden = !on;
+      if (on) { sz.value = ''; L.value = ''; sz.focus(); } else { s.value = cur.tire ? (list.find(t => tkey(t.size) === tkey(cur.tire)) || {}).size : ''; s.focus(); } };
+    s.onchange = () => { if (s.value === NEWT) typing(true); else el.classList.toggle('wxp-tmiss', !s.value); };
+    b.onclick = () => typing(false);
+    [sz, L].forEach(i => i.onkeydown = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); typing(false); } });
+    return {
+      value() {
+        let t;
+        if (!sz.hidden) {
+          const size = sz.value.replace(/\s+/g, ' ').trim().slice(0, 60), v = Number(L.value);
+          if (!size || !(v >= 1 && v <= 2000)) return null;
+          t = { tire: size, tire_l: Math.round(v * 10) / 10, isNew: true };
+        } else {
+          const o = list.find(x => x.size === s.value);
+          if (!o || !o.tire_l) return null;
+          t = { tire: o.size, tire_l: +o.tire_l, isNew: false };
+        }
+        t.changed = tkey(t.tire) !== tkey(cur.tire) || t.tire_l !== +cur.tire_l;
+        return t;
+      },
+    };
+  }
+  window.WXPerf = { mount, editLog, campField, campaignNames, tireField, tires: tireNames };
 })();

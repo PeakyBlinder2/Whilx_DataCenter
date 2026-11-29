@@ -254,7 +254,9 @@ SHAPES_SHEET = "Shapes"                # the tire shapes the user marked on the 
 SPEEDS_SHEET = "Speeds"                # the speeds set in the experiment and the IMU's calibration (save_shapes)
 NON_UNIT_SHEETS = (NOTES_SHEET, SHAPES_SHEET, SPEEDS_SHEET)
 NOTES_FIELDS = (("Name", "name"), ("Type", "type"), ("Tire size", "tire"), ("Purpose", "purpose"),
-                ("Important", "important"), ("Campaign", "campaign"), ("Campaign set (UTC)", "campaign_at"))
+                ("Important", "important"), ("Campaign", "campaign"), ("Campaign set (UTC)", "campaign_at"),
+                ("Tire set (UTC)", "tire_at"))
+# Tire set: when the tire was picked (the pop-up, the log viewer: tires.py); the online Data Center keeps the newer
 # Campaign: the one the log was assigned to (the pop-up, the log viewer: campaigns.py), blank = its folder's
 TEST_TYPES = ("Performance", "Tire shape (Load-Sense)", "Other")   # the pop-up's "what kind of test was this?"
 MARKS_HDR = ("Time (m:ss from log start)", "Mark")
@@ -1900,6 +1902,12 @@ def main():
         set_unit_names(log, {k: (v.get("name") if isinstance(v, dict) else v) for k, v in given.items()}, only_new=True)
         set_unit_tires(log, {k: {x: v.get(x) for x in ("tire_l", "perf_system") if v.get(x)}
                              for k, v in given.items() if isinstance(v, dict)}, only_new=True)
+        sizes = [v.get("tire") for v in given.values() if isinstance(v, dict) and v.get("tire")]
+        if sizes and log.suffix.lower() in (".xlsx", ".xlsm"):   # the units' tire size, when the log has none yet
+            notes = read_log_notes(log) or {key: "" for _, key in NOTES_FIELDS}
+            if not notes.get("tire"):
+                notes["tire"] = str(sizes[0])[:60]
+                write_log_notes(log, notes)
     if a.tires:                  # {id: {tire_l, perf_system}}: set as given (the Data Center)
         set_unit_tires(log, json.loads(Path(a.tires).read_text(encoding="utf-8")))
     if a.shapes:
@@ -1914,6 +1922,11 @@ def main():
         data["campaigns"] = cp.known([rec["conditions"].get("campaign"), rec["conditions"].get("folder_campaign")])
     except Exception:  # noqa: BLE001
         data["campaigns"] = [c for c in [rec["conditions"].get("campaign")] if c]
+    try:                                      # the tire picker's list (tires.py; a served page asks for the newest)
+        import tires
+        data["tires"] = tires.known()
+    except Exception:  # noqa: BLE001
+        data["tires"] = []
     out = Path(a.out) if a.out else log.with_name(f"{log.stem} view.html")
     out.write_text(page(data), encoding="utf-8")
     console(data)
@@ -1981,6 +1994,7 @@ header.hero{text-align:center;padding:clamp(48px,9vw,104px) 0 clamp(28px,5vw,52p
   background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);
   background-position:calc(100% - 11px) 55%,calc(100% - 6px) 55%;background-size:5px 5px;background-repeat:no-repeat}
 .camp-pill select:disabled{cursor:default;background-image:none;padding-right:8px}
+.camp-pill.miss{border-color:#d13b52}.camp-pill.miss select{color:#d13b52}
 .camp-new{display:inline-flex;align-items:center;gap:8px}
 .camp-new input{font:inherit;font-size:.95rem;color:var(--ink);border:1px solid var(--accent);border-radius:999px;padding:6px 14px;width:16em;max-width:60vw;outline:none}
 .camp-st{flex-basis:100%;margin:0;font-size:.8rem;color:var(--ink2);min-height:1.2em}
@@ -2162,6 +2176,8 @@ footer{margin:clamp(60px,9vw,100px) 0 0;padding:22px 0 calc(28px + env(safe-area
   <div class="camp" id="camp">
     <label class="camp-pill" id="campPill"><span class="camp-k">Campaign</span><select id="campSel" aria-label="The log's campaign"></select></label>
     <span class="camp-new" id="campNew" hidden><input id="campIn" maxlength="80" placeholder="New campaign's name" aria-label="New campaign's name"><button type="button" class="btn" id="campAdd">Add</button><button type="button" class="link" id="campNo">Cancel</button></span>
+    <label class="camp-pill" id="tirePill"><span class="camp-k">Tire</span><select id="tireSel" aria-label="The log's tire: size and volume"></select></label>
+    <span class="camp-new" id="tireNew" hidden><input id="tireSzIn" maxlength="60" placeholder="Size, e.g. 315/80 R22.5" aria-label="New tire's size"><input id="tireLIn" type="number" min="1" max="2000" step="0.5" inputmode="decimal" placeholder="L" aria-label="New tire's volume in litres" style="width:5.5em"><button type="button" class="btn" id="tireAdd">Add</button><button type="button" class="link" id="tireNo">Cancel</button></span>
     <p class="camp-st" id="campSt" role="status" aria-live="polite"></p>
   </div>
 </header>
@@ -2785,6 +2801,66 @@ $('campAdd').onclick = () => { const v = $('campIn').value; campNewOpen(false); 
 $('campNo').onclick = () => campNewOpen(false);
 $('campIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('campAdd').click(); } else if(e.key === 'Escape') campNewOpen(false); };
 campDraw(); campLoad();
+
+// ---- the tire (tires.py): a size and its volume from the list, or a new one. Saved the campaign's way: into the log
+// (POST /api/log_tire, every unit's volume) or on the online Data Center (PUT /api/logs/<id>/specs).
+const NEWT = '__new_tire__', tKey = s => String(s || '').replace(/\s+/g, '').toUpperCase();
+let tireNow = {size:(D.log_notes && D.log_notes.tire) || '', L:(D.units.find(u => u.tire_l) || {}).tire_l || null};
+let tireList = (D.tires || []).slice();
+const tireTxt = t => `${t.size}${t.tire_l || t.L ? ` · ${+(t.tire_l || t.L)} L` : ''}`;
+function tireDraw(){
+  const list = tireList.slice();
+  if(tireNow.size && !list.some(t => tKey(t.size) === tKey(tireNow.size))) list.push({size:tireNow.size, tire_l:tireNow.L});
+  list.sort((a, b) => a.size.localeCompare(b.size));
+  const miss = !tireNow.size || !tireNow.L;
+  $('tireSel').innerHTML = (tireNow.size ? '' : `<option value="">${tireNow.L ? `Size missing · ${+tireNow.L} L` : 'Missing'}</option>`)
+    + list.map(t => `<option value="${esc(t.size)}"${tKey(t.size) === tKey(tireNow.size) ? ' selected' : ''}>${esc(tireTxt(t))}</option>`).join('')
+    + (SERVED ? `<option value="${NEWT}">New tire…</option>` : '');
+  $('tireSel').disabled = !SERVED;
+  $('tirePill').classList.toggle('miss', miss);
+  $('tirePill').title = SERVED ? '' : 'Open this page from the dashboard, TOOLS or the Data Center to change its tire';
+}
+async function tireLoad(){
+  if(!SERVED) return;
+  try {
+    const r = await fetch('/api/tires', {cache:'no-store'});
+    if(!r.ok) return;
+    tireList = ((await r.json()).tires || []).map(t => ({size:t.size, tire_l:t.tire_l}));
+    tireDraw();
+  } catch(e){ /* the list the page was made with */ }
+}
+async function tireSave(size, L, isNew){
+  size = String(size || '').replace(/\s+/g, ' ').trim().slice(0, 60); L = Number(L);
+  if(!size || !(L >= 1 && L <= 2000)){ campSay('A tire needs its size and its volume (1 to 2000 L).'); tireDraw(); return; }
+  if(tKey(size) === tKey(tireNow.size) && L === +tireNow.L){ tireDraw(); return; }
+  campSay('Saving the tire…'); $('tireSel').disabled = true;
+  try {
+    let r;
+    if(CLOUD_ID){
+      if(isNew){ r = await fetch('/api/tires', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({size, tire_l:L})});
+                 if(!r.ok && r.status !== 409) throw new Error((await r.json().catch(() => ({}))).error || `refused (${r.status})`); }
+      r = await fetch(`/api/logs/${encodeURIComponent(CLOUD_ID)}/specs`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tire:size, tire_l:L})});
+    } else r = await fetch('/api/log_tire', {method:'POST', headers:{'Content-Type':'application/json'},
+                 body:JSON.stringify({rel:COND.rel || D.file, tire:size, tire_l:L, units:D.units.map(u => u.id), new:!!isNew})});
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || j.ok === false) throw new Error(j.error || `refused (${r.status})`);
+    tireNow = {size, L};
+    if(!tireList.some(t => tKey(t.size) === tKey(size))) tireList.push({size, tire_l:L});
+    D.units.forEach(u => { u.tire_l = L; });
+    campSay(CLOUD_ID ? `Tire set: ${size} · ${L} L.` : `Tire set: ${size} · ${L} L, saved in the log, on its way to the Data Center.`);
+  } catch(e){ campSay(`Tire not set: ${e.message || e}`); }
+  tireDraw();
+}
+function tireNewOpen(on){
+  $('tireNew').hidden = !on; $('tirePill').hidden = on;
+  if(on){ $('tireSzIn').value = ''; $('tireLIn').value = ''; $('tireSzIn').focus(); } else tireDraw();
+}
+$('tireSel').onchange = () => { const v = $('tireSel').value; if(v === NEWT) return tireNewOpen(true);
+  const t = tireList.find(x => x.size === v); if(t) tireSave(t.size, t.tire_l, false); };
+$('tireAdd').onclick = () => { const s = $('tireSzIn').value, L = $('tireLIn').value; tireNewOpen(false); tireSave(s, L, true); };
+$('tireNo').onclick = () => tireNewOpen(false);
+[$('tireSzIn'), $('tireLIn')].forEach(i => i.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('tireAdd').click(); } else if(e.key === 'Escape') tireNewOpen(false); });
+tireDraw(); tireLoad();
 $('mkSave').onclick = () => saveAll();
 $('spSave').onclick = () => saveAll();
 function saveState(t){ $('mkStatus').textContent = t; $('spStatus').textContent = t; }

@@ -10,6 +10,11 @@
   .pen { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px 6px; margin-left: 4px; border-radius: 7px; }
   .pen:hover { background: var(--fill-2); color: var(--text); } .pen:active { transform: scale(0.94); }
   .cmp { display: inline-flex; align-items: center; white-space: nowrap; }
+  details.tires > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; }
+  details.tires > summary::-webkit-details-marker { display: none; }
+  details.tires > summary::after { content: '⌄'; margin-left: auto; color: var(--muted); transition: transform 160ms ease; }
+  details.tires[open] > summary::after { transform: rotate(180deg); }
+  .tires td .btn { padding: 4px 10px; font-size: 12px; }
   .cmp .pen { opacity: 0; transition: opacity 120ms ease; } tr:hover .cmp .pen, .cmp .pen:focus-visible { opacity: 1; }
   @media (hover: none) { .cmp .pen { opacity: 1; } }
 </style>
@@ -25,8 +30,7 @@
       <label class="f" style="flex:2;min-width:240px;margin:0"><span>Files</span><input type="file" id="upFile" multiple accept=".xlsx,.xlsm,.csv,.html,.htm"></label>
       <label class="f" style="flex:1;min-width:160px;margin:0"><span>Name</span><input id="upName" placeholder="e.g. Dyno 60 km/h"></label>
       <label class="f" style="flex:2;min-width:200px;margin:0"><span>Purpose</span><input id="upPurpose" placeholder="What the test was for"></label>
-      <label class="f" style="flex:1;min-width:150px;margin:0"><span>Tire size *</span><input id="upTire" placeholder="e.g. 295/80 R22.5"></label>
-      <label class="f" style="flex:0 0 7em;margin:0"><span>Volume, L *</span><input id="upVol" type="number" min="1" max="2000" step="0.5" inputmode="decimal"></label>
+      <label class="f" style="flex:1.4;min-width:220px;margin:0"><span>Tire *</span><div id="upTire"></div></label>
       <label class="f" style="flex:1;min-width:170px;margin:0"><span>System</span><select id="upSys"><option value="">As in the log</option></select></label>
       <label class="f" style="flex:1;min-width:190px;margin:0"><span>Campaign</span><div id="upCamp"></div></label>
       <button class="btn primary" id="upGo" disabled>Upload</button>
@@ -36,6 +40,18 @@
     <div id="upPrev" style="margin-top:12px"></div>
     <div class="muted" id="upMsg" style="margin-top:10px"></div>
   </section>
+  <details class="card tires" id="tiresCard" style="margin-bottom:16px">
+    <summary><h2 style="display:inline;margin:0">Tires</h2> <span class="muted" id="tiresCount"></span></summary>
+    <p class="muted" style="margin:10px 0 12px">The tires listed so far, each with its volume: every tire picker (here, the dashboard, the log viewer) offers these.
+      <span id="tiresWho"></span></p>
+    <div class="tablewrap"><table class="t"><thead><tr><th>Size</th><th class="n">Volume</th><th class="n">Logs</th><th>Added</th><th></th></tr></thead>
+      <tbody id="tiresRows"></tbody></table></div>
+    <div class="row" style="margin-top:12px;align-items:flex-end">
+      <label class="f" style="flex:1;min-width:200px;margin:0"><span>New tire's size</span><input id="tNewSize" maxlength="60" placeholder="e.g. 315/80 R22.5"></label>
+      <label class="f" style="flex:0 0 8em;margin:0"><span>Volume, L</span><input id="tNewL" type="number" min="1" max="2000" step="0.5" inputmode="decimal"></label>
+      <button class="btn" id="tAdd">Add tire</button><span class="muted" id="tMsg"></span>
+    </div>
+  </details>
   <section class="card" style="margin-bottom:16px"><h2>Performance · how long did it take?</h2>
     <div id="perf"></div>
   </section>
@@ -79,7 +95,7 @@
       <td><b>${WX.esc(l.name || l.title)}</b>${l.purpose ? `<div class="muted">${WX.esc(l.purpose)}</div>` : ''}</td>
       <td>${WX.esc(l.type)}</td><td class="muted"><span class="cmp">${WX.esc(l.campaign) || '<i>None</i>'}<button class="pen" type="button" data-edit="${WX.esc(l.id)}" data-focus="campaign" title="Move this log to another campaign, or a new one" aria-label="Move to another campaign">✎</button></span></td>
       <td>${(l.units || []).map(u => `<span class="pill">${WX.esc(u.name || u.id)}</span>`).join('')}</td>
-      <td style="white-space:nowrap" ${!l.tire || !l.tire_l ? 'class="tmiss"' : ''}>${l.tire ? WX.esc(l.tire) : '<span class="miss">size missing</span>'}<br>${l.tire_l ? `${WX.num(l.tire_l, 0)} L` : '<span class="miss">volume missing</span>'}<button class="pen" type="button" data-edit="${WX.esc(l.id)}" title="Edit the log's name, purpose, tire and system" aria-label="Edit log specs">✎</button></td>
+      <td style="white-space:nowrap" ${!l.tire || !l.tire_l ? 'class="tmiss"' : ''}>${l.tire ? WX.esc(l.tire) : '<span class="miss">size missing</span>'}<br>${l.tire_l ? `${WX.num(l.tire_l, 0)} L` : '<span class="miss">volume missing</span>'}<button class="pen" type="button" data-edit="${WX.esc(l.id)}" data-focus="tire" title="Pick the log's tire, or edit its other specs" aria-label="Edit the log's tire">✎</button></td>
       <td class="n">${WX.num((l.dur_s || 0) / 60, 1)}</td>
       <td class="n">${WX.num(l.inf_rate, 2)}</td><td class="n">${WX.num(l.def_rate, 2)}</td><td class="n">${WX.num(l.heat, 2)}</td>
       <td class="n">${l.shape ? WX.num(l.shape_depth, 1) : ''}</td><td class="n">${WX.num(l.speed_gyro, 1)}</td>
@@ -183,8 +199,9 @@
     else { const r = U.rawRow(pick.log, pick.look || { units: [], notes: {} }); id = r.id; row = r.row; }
     if ($('upName').value.trim()) row.name = $('upName').value.trim();
     if ($('upPurpose').value.trim()) row.purpose = $('upPurpose').value.trim();
-    const tireIn = $('upTire').value.trim() || row.tire || '', volIn = $('upVol').value || row.tire_l || '';
-    if (!tireIn || !volIn) { $('upMsg').innerHTML = '<span class="miss">Type the tire size and its volume first.</span>'; return; }
+    const tv = upTire && upTire.value();
+    if (!tv) { $('upMsg').innerHTML = '<span class="miss">Pick the tire (its size and volume), or add a new one, first.</span>'; return; }
+    const tireIn = tv.tire, volIn = tv.tire_l;
     const parts = [];
     if (pick.log) parts.push(['log.' + pick.log.name.split('.').pop().toLowerCase(), pick.log]);
     if (pick.page) parts.push(['view.html', pick.page]);
@@ -197,6 +214,7 @@
         await send(`/api/upload/${id}/${name}`, 'PUT', blob, (n) => $('upMsg').textContent = `Uploading… ${Math.round((sent + n) / total * 100)} %`);
         sent += blob.size; files[name] = blob.size;
       }
+      if (tv.isNew) await WX.api('/api/tires', { method: 'POST', body: JSON.stringify({ size: tv.tire, tire_l: tv.tire_l }) });
       const runs = pick.rec ? U.runsOf(pick.rec) : undefined;   // a page's record: its runs for the system pages
       await send(`/api/upload/${id}`, 'POST', JSON.stringify({ row, files, runs }), () => {});
       const spec = { tire: tireIn, tire_l: volIn, perf_system: $('upSys').value };
@@ -205,8 +223,60 @@
       $('upMsg').innerHTML = `Uploaded. <a href="/log.html?id=${encodeURIComponent(id)}">Open it</a>`;
       pick = { log: null, page: null, rec: null, look: null };
       $('upFile').value = ''; $('upName').value = ''; $('upPurpose').value = ''; $('upHint').innerHTML = ''; $('upPrev').innerHTML = '';
+      loadTires();
       await reload();
     } catch (e) { $('upMsg').textContent = 'Not uploaded: ' + e.message; $('upGo').disabled = false; }
+  }
+
+  // ---------------------------------------------------------------- tires: the list (developers rename and merge)
+  let upTire = null, TIRES = [], ME = {};
+  async function loadTires() {
+    TIRES = await WXPerf.tires();
+    $('tiresCount').textContent = `${TIRES.length} listed`;
+    const dev = ME.mode === 'developer';
+    $('tiresWho').textContent = dev ? 'Rename a tire, change its volume, or merge a duplicate into another: every log with it follows.'
+      : 'Anyone adds a tire; developers rename, change or merge them.';
+    $('tiresRows').innerHTML = TIRES.length ? TIRES.map((t, i) => `<tr><td><b>${WX.esc(t.size)}</b></td>
+      <td class="n">${WX.num(t.tire_l, 1)} L</td><td class="n">${t.logs || 0}</td>
+      <td class="muted">${t.by ? WX.esc(t.by) + (t.at ? ' · ' + WX.when(t.at) : '') : 'from the logs'}</td>
+      <td style="white-space:nowrap;text-align:right">${dev ? `<button class="btn" data-tedit="${i}">Edit</button> <button class="btn" data-tmerge="${i}"${TIRES.length < 2 ? ' disabled' : ''}>Merge into…</button>` : ''}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="empty">No tire listed yet.</td></tr>';
+    upTire = WXPerf.tireField($('upTire'), {}, TIRES);
+  }
+  function tireDialog(t, merge) {                         // developers: rename / volume, or merge into another
+    const d = document.createElement('dialog');
+    d.className = 'wxp-dlg';
+    d.innerHTML = `<form><h3>${merge ? 'Merge' : 'Edit'} ${WX.esc(t.size)}</h3>
+      <p>${merge ? `Its ${t.logs || 0} log(s) take the tire you pick; ${WX.esc(t.size)} leaves the list (a laptop sending it again reads as the new one).`
+                 : `Its ${t.logs || 0} log(s) follow the new size and volume.`}</p>
+      ${merge ? `<label>Into<select data-k="into">${TIRES.filter(o => o.size !== t.size).map(o => `<option value="${WX.esc(o.size)}">${WX.esc(o.size)} · ${+o.tire_l} L</option>`).join('')}</select></label>`
+              : `<label>Size<input data-k="size" maxlength="60" value="${WX.esc(t.size)}" required></label>
+                 <label>Volume, L<input data-k="L" type="number" min="1" max="2000" step="0.5" inputmode="decimal" value="${+t.tire_l}" required></label>`}
+      <div class="wxp-miss" data-k="err" style="font-size:12px;min-height:1em"></div>
+      <div class="row"><button class="btn" type="button" data-k="no">Cancel</button><button class="btn primary" type="submit">${merge ? 'Merge' : 'Save'}</button></div></form>`;
+    document.body.appendChild(d);
+    const k = (n) => d.querySelector(`[data-k="${n}"]`);
+    d.addEventListener('close', () => d.remove());
+    k('no').onclick = () => d.close();
+    d.querySelector('form').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const r = merge ? await WX.api('/api/tires/merge', { method: 'POST', body: JSON.stringify({ from: t.size, into: k('into').value }) })
+          : await WX.api('/api/tires/edit', { method: 'POST', body: JSON.stringify({ size: t.size, new_size: k('size').value, tire_l: k('L').value }) });
+        d.close();
+        WX.toast(`${merge ? 'Merged' : 'Saved'} · ${r.logs} log(s) now on ${r.size}`);
+        await loadTires(); await reload();
+      } catch (x) { k('err').textContent = (merge ? 'Not merged: ' : 'Not saved: ') + (x.message || x); }
+    };
+    d.showModal();
+  }
+  async function addTire() {
+    try {
+      const r = await WX.api('/api/tires', { method: 'POST', body: JSON.stringify({ size: $('tNewSize').value, tire_l: $('tNewL').value }) });
+      $('tMsg').textContent = r.added ? `${r.size} · ${r.tire_l} L added.` : `${r.size} is already listed.`;
+      $('tNewSize').value = ''; $('tNewL').value = '';
+      await loadTires();
+    } catch (x) { $('tMsg').innerHTML = `<span class="miss">${WX.esc(x.message || x)}</span>`; }
   }
 
   // ---------------------------------------------------------------- campaigns: the filter, the upload's picker
@@ -222,6 +292,13 @@
   async function reload() { ALL = (await WX.api('/api/logs')).logs; fillCamps(); draw(); }
 
   WX.start('logs').then(async (me) => {
+    ME = me;
+    loadTires();
+    $('tAdd').onclick = addTire;
+    $('tiresRows').onclick = (e) => {
+      const b = e.target.closest('[data-tedit],[data-tmerge]');
+      if (b) tireDialog(TIRES[+(b.dataset.tedit ?? b.dataset.tmerge)], b.dataset.tmerge !== undefined);
+    };
     WX.api('/api/systems').then(({ systems }) => {
       WXPerf.mount($('perf'), { me, systems });
       for (const s of systems) $('upSys').insertAdjacentHTML('beforeend', `<option>${WX.esc(s.id)}</option>`);

@@ -243,23 +243,27 @@ async function pull(env: Env, p: string): Promise<Response | null> {
 // ------------------------------------------------------------------ a log's specs edited on the site (29.11)
 // Name, purpose, tire size, tire volume [L], system, campaign: anyone signed in. log_edits keeps them, so a laptop
 // sending the log again never undoes them: every ingest lays them over the incoming row (the volume and system on
-// every unit of the log) and over its runs. The campaign is the one exception: a laptop moves a log too (the
-// dashboard's pop-up, the log viewer: the row's campaign_at), and the newer of the two assignments stands.
+// every unit of the log) and over its runs. The campaign and the tire are the exceptions: a laptop sets them too (the
+// dashboard's pop-up, the log viewer: the row's campaign_at / tire_at), and the newer of the two stands.
 const SPECS: Record<string, number> = { name: 120, purpose: 2000, tire: 60 };
 const CAMPAIGN_MAX = 80;                        // campaigns.py MAX
 type Edit = { name: string | null; purpose: string | null; tire: string | null; tire_l: number | null; perf_system: string | null;
-  campaign: string | null; campaign_at: string | null };
-const EDIT_COLS = "name, purpose, tire, tire_l, perf_system, campaign, campaign_at";
+  campaign: string | null; campaign_at: string | null; tire_at: string | null };
+const EDIT_COLS = "name, purpose, tire, tire_l, perf_system, campaign, campaign_at, tire_at";
 const campaignWins = (row: any, e: Edit) => e.campaign != null && (e.campaign_at || "") >= (row.campaign_at || "");
+const tireWins = (row: any, e: Edit) => (e.tire != null || e.tire_l != null) && (e.tire_at || "") >= (row.tire_at || "");
 
 function lay(row: any, e: Edit): any {
   const out = { ...row };
-  for (const k of Object.keys(SPECS)) if ((e as any)[k] != null) out[k] = (e as any)[k];
+  const tw = tireWins(row, e);
+  for (const k of Object.keys(SPECS)) if ((e as any)[k] != null && (k !== "tire" || tw)) out[k] = (e as any)[k];
   if (campaignWins(row, e)) { out.campaign = e.campaign; out.campaign_at = e.campaign_at; }
-  if (e.tire_l != null || e.perf_system != null) {
-    out.units = (out.units || []).map((u: any) => ({ ...u, ...(e.tire_l != null ? { tire_l: e.tire_l } : {}),
+  if (tw && e.tire_at) out.tire_at = e.tire_at;
+  const L = tw ? e.tire_l : null;
+  if (L != null || e.perf_system != null) {
+    out.units = (out.units || []).map((u: any) => ({ ...u, ...(L != null ? { tire_l: L } : {}),
       ...(e.perf_system != null ? { perf_system: e.perf_system } : {}) }));
-    if (e.tire_l != null) out.tire_l = e.tire_l;
+    if (L != null) out.tire_l = L;
   }
   return out;
 }
@@ -269,10 +273,15 @@ const fixRuns = (env: Env, id: string, e: Edit) => env.DB.prepare(
   .bind(e.tire, e.tire_l, e.perf_system, id);
 
 async function withEdits(env: Env, id: string, row: any): Promise<{ row: any; edit: Edit | null }> {
+  row = await tireNow(env, row);                             // a merged tire size reads as the one it became
   const e: any = await env.DB.prepare(`SELECT ${EDIT_COLS} FROM log_edits WHERE id = ?`).bind(id).first();
   if (e && e.campaign != null && !campaignWins(row, e)) {    // the laptop moved it since: its campaign stands
     await env.DB.prepare("UPDATE log_edits SET campaign = NULL, campaign_at = NULL WHERE id = ?").bind(id).run();
     e.campaign = e.campaign_at = null;
+  }
+  if (e && (e.tire != null || e.tire_l != null) && !tireWins(row, e)) {   // the laptop set its tire since: it stands
+    await env.DB.prepare("UPDATE log_edits SET tire = NULL, tire_l = NULL, tire_at = NULL WHERE id = ?").bind(id).run();
+    e.tire = e.tire_l = e.tire_at = null;
   }
   return e ? { row: lay(row, e), edit: e } : { row, edit: null };
 }
@@ -281,7 +290,7 @@ async function editSpecs(req: Request, env: Env, id: string, me: Me): Promise<Re
   const x: any = await env.DB.prepare("SELECT row FROM logs WHERE id = ?").bind(id).first();
   if (!x) return err(404, "no such log");
   const b = (await req.json().catch(() => ({}))) as any;
-  const v: Edit = { name: null, purpose: null, tire: null, tire_l: null, perf_system: null, campaign: null, campaign_at: null };
+  const v: Edit = { name: null, purpose: null, tire: null, tire_l: null, perf_system: null, campaign: null, campaign_at: null, tire_at: null };
   for (const [k, n] of Object.entries(SPECS)) (v as any)[k] = typeof b[k] === "string" ? b[k].trim().slice(0, n) : null;
   if (typeof b.campaign === "string" && b.campaign.trim()) {        // an existing campaign or a new name
     v.campaign = b.campaign.replace(/\s+/g, " ").trim().slice(0, CAMPAIGN_MAX).trim();
@@ -298,21 +307,133 @@ async function editSpecs(req: Request, env: Env, id: string, me: Me): Promise<Re
     v.perf_system = b.perf_system;
   }
   if (Object.values(v).every((s) => s === null)) return err(400, "nothing to change");
+  if (v.tire) v.tire = (await mergedMap(env))[tkey(v.tire)] || cleanSize(v.tire);
+  if (v.tire != null || v.tire_l != null) v.tire_at = now();
   const prev: any = await env.DB.prepare(`SELECT ${EDIT_COLS} FROM log_edits WHERE id = ?`).bind(id).first();
   for (const k of Object.keys(v)) if ((v as any)[k] === null && prev) (v as any)[k] = prev[k];
   const old = JSON.parse(x.row);
   if (v.campaign != null && v.campaign_at === prev?.campaign_at && !campaignWins(old, v)) { v.campaign = v.campaign_at = null; }
+  if ((v.tire != null || v.tire_l != null) && v.tire_at === prev?.tire_at && !tireWins(old, v)) { v.tire = v.tire_l = v.tire_at = null; }
   const row = lay(old, v);
   await env.DB.batch([
-    env.DB.prepare(`INSERT INTO log_edits (id, ${EDIT_COLS}, by, at) VALUES (?,?,?,?,?,?,?,?,?,?)
+    env.DB.prepare(`INSERT INTO log_edits (id, ${EDIT_COLS}, by, at) VALUES (?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(id) DO UPDATE SET name=excluded.name, purpose=excluded.purpose, tire=excluded.tire, tire_l=excluded.tire_l,
-        perf_system=excluded.perf_system, campaign=excluded.campaign, campaign_at=excluded.campaign_at, by=excluded.by, at=excluded.at`)
-      .bind(id, v.name, v.purpose, v.tire, v.tire_l, v.perf_system, v.campaign, v.campaign_at, me.name, now()),
+        perf_system=excluded.perf_system, campaign=excluded.campaign, campaign_at=excluded.campaign_at, tire_at=excluded.tire_at,
+        by=excluded.by, at=excluded.at`)
+      .bind(id, v.name, v.purpose, v.tire, v.tire_l, v.perf_system, v.campaign, v.campaign_at, v.tire_at, me.name, now()),
     env.DB.prepare("UPDATE logs SET row = ?, systems = ?, campaign = ? WHERE id = ?").bind(JSON.stringify(row), systemsOf(row), row.campaign || "", id),
     fixRuns(env, id, v),
   ]);
   return json({ ok: true, id, name: row.name, purpose: row.purpose, tire: row.tire, tire_l: row.tire_l, perf_system: v.perf_system,
     campaign: row.campaign });
+}
+
+// ------------------------------------------------------------------ tires (29.11)
+// The tires listed so far: a size and its volume [L]. The list is the tires table and every size a log carries (its
+// most common volume), less the sizes merged into others. Anyone adds a tire (a laptop with its token: tires.py's
+// waiting ones); developers rename one, change its volume or merge it into another, and every log with it follows.
+// A size is matched without case and spaces (tkey, tires.py norm).
+const TIRE_MAX = 60;
+const tkey = (s: any) => String(s || "").replace(/\s+/g, "").toUpperCase();
+const cleanSize = (s: any) => String(s || "").replace(/\s+/g, " ").trim().slice(0, TIRE_MAX).trim();
+const litres = (v: any) => { const L = Number(v); return v !== null && v !== "" && L >= 1 && L <= 2000 ? Math.round(L * 10) / 10 : null; };
+
+async function mergedMap(env: Env): Promise<Record<string, string>> {    // tkey(old size) -> the size it became
+  const { results } = await env.DB.prepare("SELECT src_key, dst FROM tire_merged").all();
+  return Object.fromEntries((results as any[]).map((m) => [m.src_key, m.dst]));
+}
+
+async function tireNow(env: Env, row: any): Promise<any> {
+  if (!row || !row.tire) return row;
+  const into = (await mergedMap(env))[tkey(row.tire)];
+  return into ? { ...row, tire: into } : row;
+}
+
+async function tireList(env: Env): Promise<{ tires: any[]; merged: Record<string, string> }> {
+  const { results: listed } = await env.DB.prepare("SELECT key, size, tire_l, by, at FROM tires").all();
+  const { results: onLogs } = await env.DB.prepare(
+    "SELECT json_extract(row, '$.tire') AS size, json_extract(row, '$.tire_l') AS L FROM logs WHERE COALESCE(json_extract(row, '$.tire'), '') != ''").all();
+  const { results: m } = await env.DB.prepare("SELECT src, src_key, dst FROM tire_merged").all();
+  const mk = Object.fromEntries((m as any[]).map((x) => [x.src_key, x.dst]));
+  const by: Record<string, any> = {};
+  for (const t of listed as any[]) by[t.key] = { size: t.size, tire_l: t.tire_l, logs: 0, by: t.by, at: t.at, vols: {} };
+  for (const l of onLogs as any[]) {
+    const size = mk[tkey(l.size)] || cleanSize(l.size), k = tkey(size);
+    const t = by[k] || (by[k] = { size, tire_l: null, logs: 0, by: "", at: "", vols: {} });
+    t.logs++;
+    const L = litres(l.L);
+    if (L != null) t.vols[L] = (t.vols[L] || 0) + 1;
+  }
+  const tires = Object.values(by).map((t: any) => {
+    const mode = Object.entries(t.vols).sort((a: any, b: any) => b[1] - a[1])[0];
+    return { size: t.size, tire_l: t.tire_l ?? (mode ? Number(mode[0]) : null), logs: t.logs, by: t.by, at: t.at };
+  }).filter((t) => t.tire_l != null).sort((a, b) => a.size.localeCompare(b.size));
+  return { tires, merged: Object.fromEntries((m as any[]).map((x) => [x.src, x.dst])) };
+}
+
+async function addTire(req: Request, env: Env, by: string): Promise<Response> {
+  const b = (await req.json().catch(() => ({}))) as any;
+  let size = cleanSize(b.size);
+  const L = litres(b.tire_l);
+  if (!size) return err(400, "a tire needs its size");
+  if (L == null) return err(400, "the tire volume is in litres, 1 to 2000");
+  size = (await mergedMap(env))[tkey(size)] || size;
+  const have = (await tireList(env)).tires.find((t) => tkey(t.size) === tkey(size));
+  if (have && Math.abs(have.tire_l - L) > 0.05) return err(409, `${have.size} is already listed at ${have.tire_l} L`);
+  if (have) return json({ ok: true, size: have.size, tire_l: have.tire_l, added: false });
+  await env.DB.prepare("INSERT OR IGNORE INTO tires (key, size, tire_l, by, at) VALUES (?,?,?,?,?)").bind(tkey(size), size, L, by, now()).run();
+  return json({ ok: true, size, tire_l: L, added: true });
+}
+
+// Every log whose tire is `from` gets `to` (size and volume) as a site edit, now: rows, runs and log_edits together.
+async function moveLogsTire(env: Env, from: string, to: string, L: number, me: Me): Promise<number> {
+  const { results } = await env.DB.prepare(
+    "SELECT id, row FROM logs WHERE UPPER(REPLACE(COALESCE(json_extract(row, '$.tire'), ''), ' ', '')) = ?").bind(tkey(from)).all();
+  const at = now(), st: D1PreparedStatement[] = [];
+  for (const x of results as any[]) {
+    const e: Edit = { name: null, purpose: null, tire: to, tire_l: L, perf_system: null, campaign: null, campaign_at: null, tire_at: at };
+    const row = lay(JSON.parse(x.row), e);
+    st.push(env.DB.prepare(`INSERT INTO log_edits (id, tire, tire_l, tire_at, by, at) VALUES (?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET tire=excluded.tire, tire_l=excluded.tire_l, tire_at=excluded.tire_at, by=excluded.by, at=excluded.at`)
+      .bind(x.id, to, L, at, me.name, at));
+    st.push(env.DB.prepare("UPDATE logs SET row = ? WHERE id = ?").bind(JSON.stringify(row), x.id));
+    st.push(fixRuns(env, x.id, e));
+  }
+  for (let i = 0; i < st.length; i += 90) await env.DB.batch(st.slice(i, i + 90));
+  return (results as any[]).length;
+}
+
+// Developers: {size, new_size?, tire_l?} renames a tire or changes its volume; {from, into} merges one into another.
+async function editTire(req: Request, env: Env, me: Me, merge: boolean): Promise<Response> {
+  if (me.mode !== "developer") return err(403, "only developers change the tire list");
+  const b = (await req.json().catch(() => ({}))) as any;
+  const { tires } = await tireList(env);
+  const find = (s: any) => tires.find((t) => tkey(t.size) === tkey(s));
+  const old = find(merge ? b.from : b.size);
+  if (!old) return err(404, "no such tire in the list");
+  let to: string, L: number | null;
+  if (merge) {
+    const into = find(b.into);
+    if (!into || tkey(into.size) === tkey(old.size)) return err(400, "merge it into another tire of the list");
+    to = into.size; L = into.tire_l;
+  } else {
+    to = cleanSize(b.new_size || old.size); L = b.tire_l === undefined || b.tire_l === "" ? old.tire_l : litres(b.tire_l);
+    if (!to) return err(400, "a tire needs its size");
+    if (L == null) return err(400, "the tire volume is in litres, 1 to 2000");
+    const clash = find(to);
+    if (clash && tkey(clash.size) !== tkey(old.size)) return err(409, `${clash.size} is already in the list: merge into it instead`);
+  }
+  const st = [env.DB.prepare("DELETE FROM tires WHERE key = ?").bind(tkey(old.size)),
+    env.DB.prepare("INSERT OR REPLACE INTO tires (key, size, tire_l, by, at) VALUES (?,?,?,?,?)").bind(tkey(to), to, L, me.name, now())];
+  if (merge || tkey(to) !== tkey(old.size)) {               // the old size reads as the new one, also on a laptop's re-send
+    st.push(env.DB.prepare("UPDATE tire_merged SET dst = ? WHERE dst = ?").bind(to, old.size));
+    st.push(env.DB.prepare("INSERT OR REPLACE INTO tire_merged (src_key, src, dst, by, at) VALUES (?,?,?,?,?)")
+      .bind(tkey(old.size), old.size, to, me.name, now()));
+    st.push(env.DB.prepare("DELETE FROM tire_merged WHERE src_key = ?").bind(tkey(to)));
+  }
+  await env.DB.batch(st);
+  const logs = await moveLogsTire(env, old.size, to, L as number, me);
+  return json({ ok: true, from: old.size, size: to, tire_l: L, logs });
 }
 
 // ------------------------------------------------------------------ campaigns (29.11)
@@ -491,6 +612,10 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
   }
 
   if (p === "/api/campaigns" && req.method === "GET") return campaigns(env, url);
+  if (p === "/api/tires" && req.method === "GET") return json(await tireList(env));
+  if (p === "/api/tires" && req.method === "POST") return addTire(req, env, me.name);
+  if (p === "/api/tires/edit" && req.method === "POST") return editTire(req, env, me, false);
+  if (p === "/api/tires/merge" && req.method === "POST") return editTire(req, env, me, true);
   if (p === "/api/logs") {
     const { results } = await env.DB.prepare(`SELECT ${LOG_COLS} ORDER BY l.id DESC LIMIT 2000`).all();
     return json({ logs: results.map(rowOf) });
@@ -571,10 +696,12 @@ export default {
       const fm = p.match(/^\/api\/ingest\/([^/]+)\/([^/]+)$/);
       if (fm && req.method === "PUT") return tokenOk(req, env) ? ingestFile(req, env, fm[1], fm[2]) : err(401, "bad token");
       if (p === "/api/package" && req.method === "PUT") return tokenOk(req, env) ? putPackage(req, env, url) : err(401, "bad token");
+      if (p === "/api/tires" && req.method === "POST" && tokenOk(req, env)) return addTire(req, env, "laptop");   // tires.py's waiting ones
       const bm = p.match(/^\/api\/blob\/(.+)$/);
       if (bm && (req.method === "PUT" || req.method === "DELETE")) return tokenOk(req, env) ? putBlob(req, env, bm[1]) : err(401, "bad token");
       if (req.method === "GET" && tokenOk(req, env)) {      // a laptop Data Center: the logs it should analyze, and their files
         if (p === "/api/campaigns") return campaigns(env, url);   // the laptops' campaign pickers (dc_pull)
+        if (p === "/api/tires") return json(await tireList(env));  // the laptops' tire pickers (dc_pull)
         if (p === "/api/catchup") {
           const { results } = await env.DB.prepare(
             "SELECT id, files, row FROM logs WHERE COALESCE(json_extract(row, '$.rec_v'), 0) < 2 ORDER BY id DESC LIMIT 200").all();

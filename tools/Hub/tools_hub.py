@@ -875,6 +875,9 @@ def serve(port=PORT, open_browser=True):
                 return self._send(page())
             if u.path == "/api/hello":
                 return self._json(dict(app=APP))
+            if u.path == "/api/tires":                # a log's analysis page (/view): its tire picker
+                import log_review
+                return self._json(log_review.tires())
             if u.path == "/api/campaigns":            # a log's analysis page (/view): its campaign picker
                 import log_review
                 return self._json(log_review.campaigns((q.get("rel") or [""])[0]))
@@ -927,6 +930,16 @@ def serve(port=PORT, open_browser=True):
                     import log_review                  # dash/ is on the path through log_viewer
                     r = log_review.save_shapes(log_review.safe_log(body.get("rel") or ""), body)
                     print(f"{time.strftime('%H:%M:%S')}  shapes and speeds saved: {body.get('rel')}  ({'ok' if r['ok'] else r['error']})")
+                    return self._json(r, 200 if r["ok"] else 400)
+                if path == "/api/log_tire":       # a log's analysis page (/view): its tire
+                    import log_review
+                    r = log_review.save_tire(log_review.safe_log(body.get("rel") or ""), body.get("tire") or "",
+                                             body.get("tire_l"), body.get("units") or None, bool(body.get("new")))
+                    print(f"{time.strftime('%H:%M:%S')}  tire: {body.get('rel')} -> {body.get('tire')} {body.get('tire_l')} L  ({'ok' if r['ok'] else r['error']})")
+                    return self._json(r, 200 if r["ok"] else 400)
+                if path == "/api/tires":
+                    import log_review
+                    r = log_review.add_tire(body.get("size") or "", body.get("tire_l"))
                     return self._json(r, 200 if r["ok"] else 400)
                 if path == "/api/log_campaign":   # a log's analysis page (/view): moved to another campaign
                     import log_review

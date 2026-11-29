@@ -93,7 +93,7 @@ def row_of(rec, lid):
     return dict(
         id=lid, date=rec.get("date"), start=rec.get("start"), file=rec.get("file"), title=rec.get("title"),
         type=notes.get("type") or "", name=notes.get("name") or "", purpose=notes.get("purpose") or "",
-        important=notes.get("important") or "", tire=notes.get("tire") or "",
+        important=notes.get("important") or "", tire=notes.get("tire") or "", tire_at=notes.get("tire_at") or None,
         campaign=cond.get("campaign") or "", campaign_at=cond.get("campaign_at"), rel=cond.get("rel") or rec.get("file"),
         units=[dict(id=u["id"], name=given_name(u["id"], u.get("name")), system=u.get("system"), tire_l=u.get("tire_l"),
                     perf_system=u.get("perf_system")) for u in U],
@@ -322,19 +322,14 @@ def _catch_up_loop():
             cloud_catch_up()
         except Exception as e:  # noqa: BLE001  (no network: next round)
             print(f"online Data Center catch-up: {e}", flush=True)
-        try:                                      # the site's campaigns and moved logs, for this laptop's pickers
-            pull_campaigns()
+        try:                                      # the site's campaigns and tires, for this laptop's pickers
+            import dc_pull                        # (dash/: its new tires go up first)
+            url, token = cloud_push.settings()
+            dc_pull.pull_campaigns(url, token)
+            dc_pull.pull_tires(url, token)
         except Exception as e:  # noqa: BLE001
-            print(f"online Data Center campaigns: {e}", flush=True)
+            print(f"online Data Center campaigns and tires: {e}", flush=True)
         time.sleep(CATCH_UP_S)
-
-
-def pull_campaigns():
-    """The online Data Center's campaigns into dash/dc_cache/campaigns.json (campaigns.merge). -> logs moved."""
-    import campaigns as cp
-    url, token = cloud_push.settings()
-    j = json.loads(cloud_push.get(f"{url}/api/campaigns", token))
-    return cp.merge(j.get("assigned") or {}, [c.get("name") for c in j.get("campaigns") or []])
 
 
 def refresh_all():
@@ -806,6 +801,9 @@ def serve(port=PORT, open_browser=True):
                     return self._json(load_index())
                 if u.path == "/api/scan":
                     return self._json(_scan)
+                if u.path == "/api/tires":                # a stored analysis page's tire picker
+                    import log_review
+                    return self._json(log_review.tires())
                 if u.path == "/api/campaigns":            # a stored analysis page's campaign picker
                     import log_review
                     return self._json(log_review.campaigns((parse_qs(u.query).get("rel") or [""])[0]))
@@ -859,6 +857,17 @@ def serve(port=PORT, open_browser=True):
                     except ValueError:
                         return self._json(dict(ok=False, error="that log is not in LOGS on this computer: save it from the dashboard or TOOLS"), 404)
                     return self._json(log_review.save_shapes(log, body))
+                if u.path == "/api/log_tire":           # a stored analysis page's tire picker (as the campaign's)
+                    import log_review
+                    try:
+                        log = log_review.safe_log(body.get("rel") or "")
+                    except ValueError:
+                        return self._json(dict(ok=False, error="that log is not in LOGS on this computer: set it on the online Data Center"), 404)
+                    return self._json(log_review.save_tire(log, body.get("tire") or "", body.get("tire_l"),
+                                                           body.get("units") or None, bool(body.get("new"))))
+                if u.path == "/api/tires":
+                    import log_review
+                    return self._json(log_review.add_tire(body.get("size") or "", body.get("tire_l")))
                 if u.path == "/api/log_campaign":
                     # a stored analysis page's campaign picker: the log in LOGS here, moved the dashboard's way
                     import log_review

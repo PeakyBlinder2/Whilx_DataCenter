@@ -26,12 +26,14 @@
     document.title = `${l.name || l.title} · Whilx Data Center`;
     document.getElementById('t').textContent = l.name || l.title;
     const camp = `<span style="white-space:nowrap">${WX.esc(l.campaign) || 'No campaign'}<button class="pen" type="button" id="campEd" title="Move this log to another campaign, or a new one" aria-label="Move to another campaign">✎</button></span>`;
-    document.getElementById('s').innerHTML = [`${WX.esc(l.date)} ${WX.esc(l.start)}`, WX.esc(l.type), camp,
+    const tire = `<span style="white-space:nowrap${!l.tire || !l.tire_l ? ';color:#d13b52;font-weight:700' : ''}">${l.tire ? WX.esc(l.tire) : 'Tire missing'}${l.tire_l ? ` · ${WX.num(l.tire_l, 0)} L` : ''}<button class="pen" type="button" id="tireEd" title="Pick the log's tire" aria-label="Pick the log's tire">✎</button></span>`;
+    document.getElementById('s').innerHTML = [`${WX.esc(l.date)} ${WX.esc(l.start)}`, WX.esc(l.type), camp, tire,
       (l.units || []).map(u => `<span class="pill">${WX.esc(u.name || u.id)}${u.perf_system ? ' · ' + WX.esc(u.perf_system) : ''}</span>`).join(''),
       l.purpose ? WX.esc(l.purpose) : ''].filter(Boolean).join(' · ') +
       `<div class="muted" style="font-size:12px;margin-top:6px">Uploaded ${WX.when(l.uploaded_cloud)}${l.uploaded_by ? ' by ' + WX.esc(l.uploaded_by) : ''}` +
       `${l.edited_by ? ` · specs edited ${WX.when(l.edited_at)} by ${WX.esc(l.edited_by)}` : ''}</div>`;
     document.getElementById('campEd').onclick = () => WXPerf.editLog(me, id, show, 'campaign');
+    document.getElementById('tireEd').onclick = () => WXPerf.editLog(me, id, show, 'tire');
     return l;
     };
     const l = await show();

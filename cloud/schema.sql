@@ -96,7 +96,20 @@ CREATE TABLE IF NOT EXISTS log_edits (
   name    TEXT, purpose TEXT, tire TEXT,          -- NULL: not edited (the log's own value stands)
   by      TEXT NOT NULL, at TEXT NOT NULL,
   tire_l  REAL, perf_system TEXT,                 -- the tire volume [L] and the system, on every unit of the log
-  campaign TEXT, campaign_at TEXT                 -- moved to a campaign (UTC); a laptop's newer move replaces it
+  campaign TEXT, campaign_at TEXT,                -- moved to a campaign (UTC); a laptop's newer move replaces it
+  tire_at TEXT                                    -- when the tire was set (UTC); a laptop's newer one replaces it
 );
 -- Added 29.11 to a live table (once): ALTER TABLE log_edits ADD COLUMN campaign TEXT; ALTER TABLE log_edits ADD COLUMN campaign_at TEXT;
+-- Added 29.11 (once): ALTER TABLE log_edits ADD COLUMN tire_at TEXT;   (when the tire was set: the newer of site / laptop stands)
+
+-- The tires listed so far (29.11): a size and its volume; with every size a log carries, the list (GET /api/tires).
+CREATE TABLE IF NOT EXISTS tires (
+  key     TEXT PRIMARY KEY,                       -- the size without case and spaces (tires.py norm)
+  size    TEXT NOT NULL, tire_l REAL NOT NULL,    -- as shown; litres
+  by      TEXT, at TEXT
+);
+-- A size renamed or merged into another: a log carrying the old one reads as the new one.
+CREATE TABLE IF NOT EXISTS tire_merged (
+  src_key TEXT PRIMARY KEY, src TEXT NOT NULL, dst TEXT NOT NULL, by TEXT, at TEXT
+);
 -- Added 29.11 to a live table (once, already run): ALTER TABLE log_edits ADD COLUMN tire_l REAL; ALTER TABLE log_edits ADD COLUMN perf_system TEXT;

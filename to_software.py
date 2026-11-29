@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import whilx_paths  # noqa: E402
 
-FILES = ("log_viewer.py", "tire_shape.py", "tire_profiles.py", "tire_predict.py", "whilx_paths.py", "campaigns.py")
+FILES = ("log_viewer.py", "tire_shape.py", "tire_profiles.py", "tire_predict.py", "whilx_paths.py", "campaigns.py", "tires.py")
 
 
 def differ():
