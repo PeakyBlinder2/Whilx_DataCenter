@@ -241,15 +241,21 @@ async function pull(env: Env, p: string): Promise<Response | null> {
 }
 
 // ------------------------------------------------------------------ a log's specs edited on the site (29.11)
-// Name, purpose, tire size, tire volume [L], system: anyone signed in. log_edits keeps them, so a laptop sending the
-// log again never undoes them: every ingest lays them over the incoming row (the volume and system on every unit of
-// the log) and over its runs.
+// Name, purpose, tire size, tire volume [L], system, campaign: anyone signed in. log_edits keeps them, so a laptop
+// sending the log again never undoes them: every ingest lays them over the incoming row (the volume and system on
+// every unit of the log) and over its runs. The campaign is the one exception: a laptop moves a log too (the
+// dashboard's pop-up, the log viewer: the row's campaign_at), and the newer of the two assignments stands.
 const SPECS: Record<string, number> = { name: 120, purpose: 2000, tire: 60 };
-type Edit = { name: string | null; purpose: string | null; tire: string | null; tire_l: number | null; perf_system: string | null };
+const CAMPAIGN_MAX = 80;                        // campaigns.py MAX
+type Edit = { name: string | null; purpose: string | null; tire: string | null; tire_l: number | null; perf_system: string | null;
+  campaign: string | null; campaign_at: string | null };
+const EDIT_COLS = "name, purpose, tire, tire_l, perf_system, campaign, campaign_at";
+const campaignWins = (row: any, e: Edit) => e.campaign != null && (e.campaign_at || "") >= (row.campaign_at || "");
 
 function lay(row: any, e: Edit): any {
   const out = { ...row };
   for (const k of Object.keys(SPECS)) if ((e as any)[k] != null) out[k] = (e as any)[k];
+  if (campaignWins(row, e)) { out.campaign = e.campaign; out.campaign_at = e.campaign_at; }
   if (e.tire_l != null || e.perf_system != null) {
     out.units = (out.units || []).map((u: any) => ({ ...u, ...(e.tire_l != null ? { tire_l: e.tire_l } : {}),
       ...(e.perf_system != null ? { perf_system: e.perf_system } : {}) }));
@@ -263,7 +269,11 @@ const fixRuns = (env: Env, id: string, e: Edit) => env.DB.prepare(
   .bind(e.tire, e.tire_l, e.perf_system, id);
 
 async function withEdits(env: Env, id: string, row: any): Promise<{ row: any; edit: Edit | null }> {
-  const e: any = await env.DB.prepare("SELECT name, purpose, tire, tire_l, perf_system FROM log_edits WHERE id = ?").bind(id).first();
+  const e: any = await env.DB.prepare(`SELECT ${EDIT_COLS} FROM log_edits WHERE id = ?`).bind(id).first();
+  if (e && e.campaign != null && !campaignWins(row, e)) {    // the laptop moved it since: its campaign stands
+    await env.DB.prepare("UPDATE log_edits SET campaign = NULL, campaign_at = NULL WHERE id = ?").bind(id).run();
+    e.campaign = e.campaign_at = null;
+  }
   return e ? { row: lay(row, e), edit: e } : { row, edit: null };
 }
 
@@ -271,8 +281,12 @@ async function editSpecs(req: Request, env: Env, id: string, me: Me): Promise<Re
   const x: any = await env.DB.prepare("SELECT row FROM logs WHERE id = ?").bind(id).first();
   if (!x) return err(404, "no such log");
   const b = (await req.json().catch(() => ({}))) as any;
-  const v: Edit = { name: null, purpose: null, tire: null, tire_l: null, perf_system: null };
+  const v: Edit = { name: null, purpose: null, tire: null, tire_l: null, perf_system: null, campaign: null, campaign_at: null };
   for (const [k, n] of Object.entries(SPECS)) (v as any)[k] = typeof b[k] === "string" ? b[k].trim().slice(0, n) : null;
+  if (typeof b.campaign === "string" && b.campaign.trim()) {        // an existing campaign or a new name
+    v.campaign = b.campaign.replace(/\s+/g, " ").trim().slice(0, CAMPAIGN_MAX).trim();
+    v.campaign_at = now();
+  }
   if (b.tire_l !== undefined && b.tire_l !== null && b.tire_l !== "") {
     const L = Number(b.tire_l);
     if (!(L >= 1 && L <= 2000)) return err(400, "the tire volume is in litres, 1 to 2000");
@@ -284,18 +298,40 @@ async function editSpecs(req: Request, env: Env, id: string, me: Me): Promise<Re
     v.perf_system = b.perf_system;
   }
   if (Object.values(v).every((s) => s === null)) return err(400, "nothing to change");
-  const prev: any = await env.DB.prepare("SELECT name, purpose, tire, tire_l, perf_system FROM log_edits WHERE id = ?").bind(id).first();
+  const prev: any = await env.DB.prepare(`SELECT ${EDIT_COLS} FROM log_edits WHERE id = ?`).bind(id).first();
   for (const k of Object.keys(v)) if ((v as any)[k] === null && prev) (v as any)[k] = prev[k];
-  const row = lay(JSON.parse(x.row), v);
+  const old = JSON.parse(x.row);
+  if (v.campaign != null && v.campaign_at === prev?.campaign_at && !campaignWins(old, v)) { v.campaign = v.campaign_at = null; }
+  const row = lay(old, v);
   await env.DB.batch([
-    env.DB.prepare(`INSERT INTO log_edits (id, name, purpose, tire, tire_l, perf_system, by, at) VALUES (?,?,?,?,?,?,?,?)
+    env.DB.prepare(`INSERT INTO log_edits (id, ${EDIT_COLS}, by, at) VALUES (?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(id) DO UPDATE SET name=excluded.name, purpose=excluded.purpose, tire=excluded.tire, tire_l=excluded.tire_l,
-        perf_system=excluded.perf_system, by=excluded.by, at=excluded.at`)
-      .bind(id, v.name, v.purpose, v.tire, v.tire_l, v.perf_system, me.name, now()),
-    env.DB.prepare("UPDATE logs SET row = ?, systems = ? WHERE id = ?").bind(JSON.stringify(row), systemsOf(row), id),
+        perf_system=excluded.perf_system, campaign=excluded.campaign, campaign_at=excluded.campaign_at, by=excluded.by, at=excluded.at`)
+      .bind(id, v.name, v.purpose, v.tire, v.tire_l, v.perf_system, v.campaign, v.campaign_at, me.name, now()),
+    env.DB.prepare("UPDATE logs SET row = ?, systems = ?, campaign = ? WHERE id = ?").bind(JSON.stringify(row), systemsOf(row), row.campaign || "", id),
     fixRuns(env, id, v),
   ]);
-  return json({ ok: true, id, name: row.name, purpose: row.purpose, tire: row.tire, tire_l: row.tire_l, perf_system: v.perf_system });
+  return json({ ok: true, id, name: row.name, purpose: row.purpose, tire: row.tire, tire_l: row.tire_l, perf_system: v.perf_system,
+    campaign: row.campaign });
+}
+
+// ------------------------------------------------------------------ campaigns (29.11)
+// Every campaign a log is in (a new one is just a new name on a log), and the logs moved to one, by their path in
+// LOGS, for the laptops' pickers (dash/dc_pull.py, campaigns.merge). ?log=<id>: that log's campaign now.
+async function campaigns(env: Env, url: URL): Promise<Response> {
+  const { results: cs } = await env.DB.prepare(
+    "SELECT campaign AS name, COUNT(*) AS logs, MAX(id) AS last FROM logs WHERE campaign != '' GROUP BY campaign ORDER BY name COLLATE NOCASE").all();
+  const { results: moved } = await env.DB.prepare(
+    "SELECT json_extract(row, '$.rel') AS rel, campaign, json_extract(row, '$.campaign_at') AS at FROM logs WHERE json_extract(row, '$.campaign_at') IS NOT NULL").all();
+  const assigned: Record<string, [string, string]> = {};
+  for (const m of moved as any[]) if (m.rel && m.campaign) assigned[m.rel] = [m.campaign, m.at];
+  let current = null;
+  const id = url.searchParams.get("log");
+  if (id && ID_RE.test(id)) {
+    const x: any = await env.DB.prepare("SELECT campaign, json_extract(row, '$.campaign_at') AS at FROM logs WHERE id = ?").bind(id).first();
+    if (x) current = { campaign: x.campaign, at: x.at };
+  }
+  return json({ campaigns: cs, assigned, current });
 }
 
 async function ingest(req: Request, env: Env): Promise<Response> {
@@ -454,6 +490,7 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
     return json({ ok: true });
   }
 
+  if (p === "/api/campaigns" && req.method === "GET") return campaigns(env, url);
   if (p === "/api/logs") {
     const { results } = await env.DB.prepare(`SELECT ${LOG_COLS} ORDER BY l.id DESC LIMIT 2000`).all();
     return json({ logs: results.map(rowOf) });
@@ -537,6 +574,7 @@ export default {
       const bm = p.match(/^\/api\/blob\/(.+)$/);
       if (bm && (req.method === "PUT" || req.method === "DELETE")) return tokenOk(req, env) ? putBlob(req, env, bm[1]) : err(401, "bad token");
       if (req.method === "GET" && tokenOk(req, env)) {      // a laptop Data Center: the logs it should analyze, and their files
+        if (p === "/api/campaigns") return campaigns(env, url);   // the laptops' campaign pickers (dc_pull)
         if (p === "/api/catchup") {
           const { results } = await env.DB.prepare(
             "SELECT id, files, row FROM logs WHERE COALESCE(json_extract(row, '$.rec_v'), 0) < 2 ORDER BY id DESC LIMIT 200").all();

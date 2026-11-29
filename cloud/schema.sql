@@ -95,6 +95,8 @@ CREATE TABLE IF NOT EXISTS log_edits (
   id      TEXT PRIMARY KEY,                       -- logs.id
   name    TEXT, purpose TEXT, tire TEXT,          -- NULL: not edited (the log's own value stands)
   by      TEXT NOT NULL, at TEXT NOT NULL,
-  tire_l  REAL, perf_system TEXT                  -- the tire volume [L] and the system, on every unit of the log
+  tire_l  REAL, perf_system TEXT,                 -- the tire volume [L] and the system, on every unit of the log
+  campaign TEXT, campaign_at TEXT                 -- moved to a campaign (UTC); a laptop's newer move replaces it
 );
+-- Added 29.11 to a live table (once): ALTER TABLE log_edits ADD COLUMN campaign TEXT; ALTER TABLE log_edits ADD COLUMN campaign_at TEXT;
 -- Added 29.11 to a live table (once, already run): ALTER TABLE log_edits ADD COLUMN tire_l REAL; ALTER TABLE log_edits ADD COLUMN perf_system TEXT;

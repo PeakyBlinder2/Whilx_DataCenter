@@ -8,8 +8,11 @@
 
      WXPerf.mount(el, {me, system})          a system page: that system
      WXPerf.mount(el, {me, systems: [...]})  the Logs tab: a system picker first
-     WXPerf.editLog(me, id, onSaved)         the log specs sheet alone (the Logs table's ✎)
-   A missing tire size or volume shows in red; anyone signed in fills it in (Yuval 29.11).
+     WXPerf.editLog(me, id, onSaved, focus)  the log specs sheet alone (the Logs table's ✎; focus 'campaign')
+     WXPerf.campField(el, current, names)    a campaign picker: an existing one, or "New campaign…" for a new name;
+                                             .value() is the one picked ('' = unchanged)
+   A missing tire size or volume shows in red; anyone signed in fills it in (Yuval 29.11). Anyone moves a log to
+   another campaign, or a new one (GET /api/campaigns: every campaign a log is in).
 */
 (function () {
   const css = `
@@ -66,6 +69,13 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
 .wxp-dlg p { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
 .wxp-dlg label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 12px; }
 .wxp-dlg .row { justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.wxp-camp { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.wxp-camp select { grid-column: 1 / -1; }
+.wxp-camp [hidden] { display: none; }
+.wxp-camp .wxp-back { font: inherit; font-size: 12px; font-weight: 700; border: 0; background: transparent; color: var(--muted);
+  cursor: pointer; padding: 6px 8px; border-radius: 8px; }
+.wxp-camp .wxp-back:hover { background: var(--fill-2); color: var(--text); }
+.wxp-camp input { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); }
 @media (max-width: 640px) { .wxp-big { font-size: 36px; } }
 @media (prefers-reduced-motion: reduce) { .wxp-out, dialog.wxp-dlg[open] { animation: none; } }
 :root { --wxp-ease: cubic-bezier(0.23, 1, 0.32, 1); }`;
@@ -166,11 +176,11 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
       });
     }
 
-    async function edit(id) {                // the log's specs: name, purpose, tire size (PUT /api/logs/<id>/specs)
-      let row, sys;
+    async function edit(id, focus) {         // the log's specs: name, purpose, tire, system, campaign (PUT /api/logs/<id>/specs)
+      let row, sys, camps;
       try {
-        row = (await WX.api('/api/logs/' + encodeURIComponent(id))).row;
-        sys = systems || (await WX.api('/api/systems')).systems;
+        [row, sys, camps] = await Promise.all([WX.api('/api/logs/' + encodeURIComponent(id)).then(j => j.row),
+          systems || WX.api('/api/systems').then(j => j.systems), campaignNames()]);
       } catch (x) { WX.toast(x.message || x); return; }
       const U = row.units || [], vol = row.tire_l || (U.find(u => u.tire_l) || {}).tire_l || '';
       const cur = (U.find(u => u.perf_system) || {}).perf_system || '';
@@ -178,6 +188,7 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
       d.className = 'wxp-dlg';
       d.innerHTML = `<form method="dialog"><h3>Log specs</h3><p>${E(row.date)} ${E((row.start || '').slice(0, 5))} · ${E(row.title || row.file || id)}</p>
         <label>Name<input data-f="name" maxlength="120" value="${E(row.name || '')}" placeholder="${E(row.title || '')}"></label>
+        <label>Campaign<span data-k="camp"></span></label>
         <label>Purpose<textarea data-f="purpose" rows="3" maxlength="2000">${E(row.purpose || '')}</textarea></label>
         <div style="display:grid;grid-template-columns:1fr 8em;gap:10px">
           <label>Tire size<input data-f="tire" maxlength="60" value="${E(row.tire || '')}" placeholder="e.g. 295/80 R22.5" required></label>
@@ -187,33 +198,62 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
         <div class="wxp-miss" data-k="err" style="font-size:12px;min-height:1em"></div>
         <div class="row"><button class="btn" value="cancel" type="button" data-k="cancel">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`;
       document.body.appendChild(d);
+      const camp = campField(d.querySelector('[data-k="camp"]'), row.campaign || '', camps);
       d.addEventListener('close', () => d.remove());
       d.querySelector('[data-k="cancel"]').onclick = () => d.close();
       d.querySelector('form').onsubmit = async (e) => {    // the tire size and volume are asked for (the browser checks them)
         e.preventDefault();
         const body = {};
         d.querySelectorAll('[data-f]').forEach(i => body[i.dataset.f] = i.value.trim());
+        if (camp.value()) body.campaign = camp.value();            // only a move: the campaign it is in stays as it was
         try {
           await WX.api('/api/logs/' + encodeURIComponent(id) + '/specs', { method: 'PUT', body: JSON.stringify(body) });
           d.close();
-          WX.toast('Saved');
+          WX.toast(body.campaign ? `Saved · moved to ${body.campaign}` : 'Saved');
           if (opt.onSaved) opt.onSaved(id);
           if (last) find();
         } catch (x) { d.querySelector('[data-k="err"]').textContent = 'Not saved: ' + (x.message || x); }
       };
       d.showModal();
-      d.querySelector('[data-f="name"]').focus();
+      (focus === 'campaign' ? d.querySelector('[data-k="camp"] select') : d.querySelector('[data-f="name"]')).focus();
     }
 
-    if (opt.editOnly) { edit(opt.editOnly); return; }
+    if (opt.editOnly) { edit(opt.editOnly, opt.focus); return; }
     if (q('from').value !== '' && q('to').value !== '') find();
   }
-  // the sheet alone, for the Logs table: WXPerf.editLog(me, id, onSaved)
-  function editLog(me, id, onSaved) {
+  // the sheet alone, for the Logs table: WXPerf.editLog(me, id, onSaved, focus)
+  function editLog(me, id, onSaved, focus) {
     const host = document.createElement('div');
     host.hidden = true;
     document.body.appendChild(host);
-    mount(host, { me, system: '', onSaved, editOnly: id });
+    mount(host, { me, system: '', onSaved, editOnly: id, focus });
   }
-  window.WXPerf = { mount, editLog };
+
+  // ---- campaigns: every campaign a log is in; a new one is a new name (it exists once a log is in it)
+  const NEWC = '__new_campaign__';
+  async function campaignNames() {
+    try { return ((await WX.api('/api/campaigns')).campaigns || []).map(c => c.name); } catch (x) { return []; }
+  }
+  function campField(el, current, names, opts) {
+    const o = opts || {}, blank = o.blank || '';               // blank: a first option meaning "unchanged" (the upload's "As in the log")
+    el.classList.add('wxp-camp');
+    el.innerHTML = `<select aria-label="Campaign"></select><input maxlength="80" placeholder="Name of the new campaign" aria-label="Name of the new campaign" hidden>
+      <button type="button" class="wxp-back" hidden>Back to the list</button>`;
+    const [s, i, b] = [el.querySelector('select'), el.querySelector('input'), el.querySelector('button')];
+    const list = [...new Set([...names, current].filter(Boolean))].sort((a, c) => a.localeCompare(c));
+    s.innerHTML = (blank ? `<option value="">${E(blank)}</option>` : current ? '' : '<option value="">None</option>')
+      + list.map(c => `<option${c === current && !blank ? ' selected' : ''}>${E(c)}</option>`).join('')
+      + `<option value="${NEWC}">New campaign…</option>`;
+    const typing = (on) => { s.hidden = on; i.hidden = b.hidden = !on; if (on) { i.value = ''; i.focus(); } else { s.value = blank ? '' : current; s.focus(); } };
+    s.onchange = () => { if (s.value === NEWC) typing(true); };
+    b.onclick = () => typing(false);
+    i.onkeydown = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); typing(false); } };
+    return {
+      value() {
+        const v = (i.hidden ? s.value : i.value).replace(/\s+/g, ' ').trim().slice(0, 80);
+        return v && v !== NEWC && v !== current ? v : '';
+      },
+    };
+  }
+  window.WXPerf = { mount, editLog, campField, campaignNames };
 })();

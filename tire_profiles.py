@@ -78,6 +78,18 @@ def _sources():
 
 
 def campaign_of(rel):
+    """(campaign, its base conditions): the one the log was assigned to (campaigns.py), else its folder's."""
+    title, base = folder_campaign(rel)
+    try:
+        import campaigns
+        a = campaigns.assigned(rel)
+    except Exception:  # noqa: BLE001  (no cache: the folder's)
+        a = None
+    return (a[0], base) if a else (title, base)
+
+
+def folder_campaign(rel):
+    """The campaign the log's folder says (and the vehicle and conditions it brings)."""
     for srcs, title, base in _sources():
         for src in srcs:
             if any(c in src for c in "*?["):

@@ -13,17 +13,28 @@
   <iframe class="view" id="v" title="The log's analysis page"></iframe>
 </main>
 <script src="/js/wx.js"></script>
+<script src="/js/perf.js"></script>
+<style>
+  .pen { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px 6px; margin-left: 2px; border-radius: 7px; }
+  .pen:hover { background: var(--fill-2); color: var(--text); } .pen:active { transform: scale(0.94); }
+</style>
 <script>
   const id = new URLSearchParams(location.search).get('id') || '';
   WX.start('logs').then(async (me) => {
+    const show = async () => {
     const { row: l } = await WX.api('/api/logs/' + encodeURIComponent(id));
     document.title = `${l.name || l.title} · Whilx Data Center`;
     document.getElementById('t').textContent = l.name || l.title;
-    document.getElementById('s').innerHTML = [`${WX.esc(l.date)} ${WX.esc(l.start)}`, WX.esc(l.type), WX.esc(l.campaign),
+    const camp = `<span style="white-space:nowrap">${WX.esc(l.campaign) || 'No campaign'}<button class="pen" type="button" id="campEd" title="Move this log to another campaign, or a new one" aria-label="Move to another campaign">✎</button></span>`;
+    document.getElementById('s').innerHTML = [`${WX.esc(l.date)} ${WX.esc(l.start)}`, WX.esc(l.type), camp,
       (l.units || []).map(u => `<span class="pill">${WX.esc(u.name || u.id)}${u.perf_system ? ' · ' + WX.esc(u.perf_system) : ''}</span>`).join(''),
       l.purpose ? WX.esc(l.purpose) : ''].filter(Boolean).join(' · ') +
       `<div class="muted" style="font-size:12px;margin-top:6px">Uploaded ${WX.when(l.uploaded_cloud)}${l.uploaded_by ? ' by ' + WX.esc(l.uploaded_by) : ''}` +
       `${l.edited_by ? ` · specs edited ${WX.when(l.edited_at)} by ${WX.esc(l.edited_by)}` : ''}</div>`;
+    document.getElementById('campEd').onclick = () => WXPerf.editLog(me, id, show, 'campaign');
+    return l;
+    };
+    const l = await show();
     const acts = [`<a class="btn" href="/logs/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">Open page in a tab</a>`];
     if (me.mode === 'developer' || me.grp === 'Engineering') acts.push(`<a class="btn primary" href="/logs/${encodeURIComponent(id)}/file">Download the log</a>`);
     document.getElementById('acts').innerHTML = acts.join('');

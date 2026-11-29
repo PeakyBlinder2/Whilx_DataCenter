@@ -9,6 +9,9 @@
   td.tmiss { background: color-mix(in srgb, #d13b52 9%, transparent); }
   .pen { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px 6px; margin-left: 4px; border-radius: 7px; }
   .pen:hover { background: var(--fill-2); color: var(--text); } .pen:active { transform: scale(0.94); }
+  .cmp { display: inline-flex; align-items: center; white-space: nowrap; }
+  .cmp .pen { opacity: 0; transition: opacity 120ms ease; } tr:hover .cmp .pen, .cmp .pen:focus-visible { opacity: 1; }
+  @media (hover: none) { .cmp .pen { opacity: 1; } }
 </style>
 </head>
 <body>
@@ -25,6 +28,7 @@
       <label class="f" style="flex:1;min-width:150px;margin:0"><span>Tire size *</span><input id="upTire" placeholder="e.g. 295/80 R22.5"></label>
       <label class="f" style="flex:0 0 7em;margin:0"><span>Volume, L *</span><input id="upVol" type="number" min="1" max="2000" step="0.5" inputmode="decimal"></label>
       <label class="f" style="flex:1;min-width:170px;margin:0"><span>System</span><select id="upSys"><option value="">As in the log</option></select></label>
+      <label class="f" style="flex:1;min-width:190px;margin:0"><span>Campaign</span><div id="upCamp"></div></label>
       <button class="btn primary" id="upGo" disabled>Upload</button>
     </div>
     <input type="file" id="upPage" accept=".html,.htm" hidden>
@@ -73,7 +77,7 @@
     $('rows').innerHTML = rows.length ? rows.map(l => `<tr class="go" onclick="location.href='/log.html?id=${encodeURIComponent(l.id)}'">
       <td style="white-space:nowrap">${WX.esc(l.date)} ${WX.esc((l.start || '').slice(0, 5))}</td>
       <td><b>${WX.esc(l.name || l.title)}</b>${l.purpose ? `<div class="muted">${WX.esc(l.purpose)}</div>` : ''}</td>
-      <td>${WX.esc(l.type)}</td><td class="muted">${WX.esc(l.campaign)}</td>
+      <td>${WX.esc(l.type)}</td><td class="muted"><span class="cmp">${WX.esc(l.campaign) || '<i>None</i>'}<button class="pen" type="button" data-edit="${WX.esc(l.id)}" data-focus="campaign" title="Move this log to another campaign, or a new one" aria-label="Move to another campaign">✎</button></span></td>
       <td>${(l.units || []).map(u => `<span class="pill">${WX.esc(u.name || u.id)}</span>`).join('')}</td>
       <td style="white-space:nowrap" ${!l.tire || !l.tire_l ? 'class="tmiss"' : ''}>${l.tire ? WX.esc(l.tire) : '<span class="miss">size missing</span>'}<br>${l.tire_l ? `${WX.num(l.tire_l, 0)} L` : '<span class="miss">volume missing</span>'}<button class="pen" type="button" data-edit="${WX.esc(l.id)}" title="Edit the log's name, purpose, tire and system" aria-label="Edit log specs">✎</button></td>
       <td class="n">${WX.num((l.dur_s || 0) / 60, 1)}</td>
@@ -195,13 +199,27 @@
       }
       const runs = pick.rec ? U.runsOf(pick.rec) : undefined;   // a page's record: its runs for the system pages
       await send(`/api/upload/${id}`, 'POST', JSON.stringify({ row, files, runs }), () => {});
-      await WX.api(`/api/logs/${id}/specs`, { method: 'PUT', body: JSON.stringify({ tire: tireIn, tire_l: volIn, perf_system: $('upSys').value }) });
+      const spec = { tire: tireIn, tire_l: volIn, perf_system: $('upSys').value };
+      if (upCamp && upCamp.value()) spec.campaign = upCamp.value();
+      await WX.api(`/api/logs/${id}/specs`, { method: 'PUT', body: JSON.stringify(spec) });
       $('upMsg').innerHTML = `Uploaded. <a href="/log.html?id=${encodeURIComponent(id)}">Open it</a>`;
       pick = { log: null, page: null, rec: null, look: null };
       $('upFile').value = ''; $('upName').value = ''; $('upPurpose').value = ''; $('upHint').innerHTML = ''; $('upPrev').innerHTML = '';
-      ALL = (await WX.api('/api/logs')).logs; draw();
+      await reload();
     } catch (e) { $('upMsg').textContent = 'Not uploaded: ' + e.message; $('upGo').disabled = false; }
   }
+
+  // ---------------------------------------------------------------- campaigns: the filter, the upload's picker
+  let upCamp = null;
+  function fillCamps() {
+    const n = {};
+    for (const l of ALL) if (l.campaign) n[l.campaign] = (n[l.campaign] || 0) + 1;
+    const cur = $('camp').value;
+    $('camp').innerHTML = '<option value="">All campaigns</option>' + Object.keys(n).sort((a, b) => a.localeCompare(b))
+      .map(c => `<option value="${WX.esc(c)}"${c === cur ? ' selected' : ''}>${WX.esc(c)} · ${n[c]}</option>`).join('');
+    upCamp = WXPerf.campField($('upCamp'), '', Object.keys(n), { blank: 'As in the log' });
+  }
+  async function reload() { ALL = (await WX.api('/api/logs')).logs; fillCamps(); draw(); }
 
   WX.start('logs').then(async (me) => {
     WX.api('/api/systems').then(({ systems }) => {
@@ -212,14 +230,14 @@
       const b = e.target.closest('[data-edit]');
       if (!b) return;
       e.stopPropagation();
-      WXPerf.editLog(me, b.dataset.edit, async () => { ALL = (await WX.api('/api/logs')).logs; draw(); });
+      WXPerf.editLog(me, b.dataset.edit, reload, b.dataset.focus);
     }, true);
     $('upBtn').onclick = () => { $('up').hidden = !$('up').hidden; };
     $('upFile').onchange = () => { pick = { log: null, page: null, rec: null, look: null }; picked([...$('upFile').files]); };
     $('upPage').onchange = () => picked([...$('upPage').files]);
     $('upGo').onclick = upload;
     ALL = (await WX.api('/api/logs')).logs;
-    for (const c of [...new Set(ALL.map(l => l.campaign).filter(Boolean))].sort()) $('camp').insertAdjacentHTML('beforeend', `<option>${WX.esc(c)}</option>`);
+    fillCamps();
     for (const s of [...new Set(ALL.flatMap(sysOf))].sort()) $('sys').insertAdjacentHTML('beforeend', `<option>${WX.esc(s)}</option>`);
     ['q', 'camp', 'sys'].forEach(id => $(id).addEventListener('input', draw));
     document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; sortD = sortK === k ? -sortD : -1; sortK = k; draw(); });

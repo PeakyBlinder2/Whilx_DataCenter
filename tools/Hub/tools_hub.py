@@ -875,6 +875,9 @@ def serve(port=PORT, open_browser=True):
                 return self._send(page())
             if u.path == "/api/hello":
                 return self._json(dict(app=APP))
+            if u.path == "/api/campaigns":            # a log's analysis page (/view): its campaign picker
+                import log_review
+                return self._json(log_review.campaigns((q.get("rel") or [""])[0]))
             if u.path == "/api/library":
                 if lib is None:
                     return self._json(dict(data=None, state=dict(busy=False), error=lib_error))
@@ -924,6 +927,11 @@ def serve(port=PORT, open_browser=True):
                     import log_review                  # dash/ is on the path through log_viewer
                     r = log_review.save_shapes(log_review.safe_log(body.get("rel") or ""), body)
                     print(f"{time.strftime('%H:%M:%S')}  shapes and speeds saved: {body.get('rel')}  ({'ok' if r['ok'] else r['error']})")
+                    return self._json(r, 200 if r["ok"] else 400)
+                if path == "/api/log_campaign":   # a log's analysis page (/view): moved to another campaign
+                    import log_review
+                    r = log_review.save_campaign(log_review.safe_log(body.get("rel") or ""), body.get("campaign") or "")
+                    print(f"{time.strftime('%H:%M:%S')}  campaign: {body.get('rel')} -> {body.get('campaign')}  ({'ok' if r['ok'] else r['error']})")
                     return self._json(r, 200 if r["ok"] else 400)
                 if lib is None and path in ("/api/read", "/api/add"):
                     return self._json(dict(ok=False, error=f"the log library did not open ({lib_error})"), 503)

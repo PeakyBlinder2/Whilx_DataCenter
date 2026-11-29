@@ -254,7 +254,8 @@ SHAPES_SHEET = "Shapes"                # the tire shapes the user marked on the 
 SPEEDS_SHEET = "Speeds"                # the speeds set in the experiment and the IMU's calibration (save_shapes)
 NON_UNIT_SHEETS = (NOTES_SHEET, SHAPES_SHEET, SPEEDS_SHEET)
 NOTES_FIELDS = (("Name", "name"), ("Type", "type"), ("Tire size", "tire"), ("Purpose", "purpose"),
-                ("Important", "important"))
+                ("Important", "important"), ("Campaign", "campaign"), ("Campaign set (UTC)", "campaign_at"))
+# Campaign: the one the log was assigned to (the pop-up, the log viewer: campaigns.py), blank = its folder's
 TEST_TYPES = ("Performance", "Tire shape (Load-Sense)", "Other")   # the pop-up's "what kind of test was this?"
 MARKS_HDR = ("Time (m:ss from log start)", "Mark")
 UNITS_HDR = ("System ID", "Given name")   # Notes block: a row a unit, its id | the name people gave it (free text)
@@ -1635,8 +1636,8 @@ def save_shapes(path, shapes, speeds=None, unit_names=None):
                                 if u["speeds"]["steps"] or u["speeds"]["r_m"]})
     try:
         import tire_profiles as tp
-        cond = _conditions(path)
         notes = data.get("log_notes") or {}
+        cond = _conditions(path, notes)
         first = dt.datetime.strptime(f"{data['date']} {data['start']}", "%d.%m.%Y %H:%M:%S")
         for u in data["units"]:
             T = u["tire"].get("T")
@@ -1680,18 +1681,28 @@ def _unit_names():
     return out
 
 
-def _conditions(path):
-    """The campaign and the conditions the folder and file names give (tire_profiles.describe)."""
+def _conditions(path, notes=None):
+    """The campaign and the conditions the folder and file names give (tire_profiles.describe). The campaign: the
+    newest assignment (the log's Notes sheet, this laptop's campaigns.json), else the folder's; campaign_at = when
+    it was assigned (None: the folder's)."""
     p = Path(path).resolve()
     try:
         rel = p.relative_to(LOGS.resolve()).as_posix()
     except ValueError:
         rel = p.name
+    if notes is None:
+        try:
+            notes = read_log_notes(path) or {}
+        except Exception:  # noqa: BLE001
+            notes = {}
     try:
+        import campaigns as cp
         import tire_profiles as tp
-        campaign, base = tp.campaign_of(rel)
+        folder, base = tp.folder_campaign(rel)
+        a = cp.newer((cp.clean(notes.get("campaign")), notes.get("campaign_at") or None), cp.assigned(rel))
         label, cond, kinds = tp.describe(rel, base)
-        return dict(rel=rel, campaign=campaign, label=label, cond=cond, kinds=kinds)
+        return dict(rel=rel, campaign=a[0] if a else folder, campaign_at=a[1] if a else None, folder_campaign=folder,
+                    label=label, cond=cond, kinds=kinds)
     except Exception as e:  # noqa: BLE001  (the record goes on without the names' conditions)
         return dict(rel=rel, campaign=None, label=p.stem, cond={}, kinds=[], error=str(e))
 
@@ -1700,7 +1711,7 @@ def summary(data, path):
     """One JSON record of the log: system, environment, performance, heat rate, noise, IMU and speed, tire shapes.
     The pop-up's sentence, the page and the Data Center all read it."""
     notes = data.get("log_notes") or {}
-    cond = _conditions(path)
+    cond = _conditions(path, notes)
     r_m, tire, r_src = _radius(notes, path)
     said = {"name": [float(x) for x in cond["cond"].get("km/h", [])],
             "notes": [float(m.group(1)) for k in ("purpose", "important", "name")
@@ -1898,6 +1909,11 @@ def main():
         data = build(log)
     rec = summary(data, log)
     data["record"] = rec                      # the page carries its record (the Data Center reads it from there too)
+    try:                                      # the campaign picker's names (a served page asks for the newest)
+        import campaigns as cp
+        data["campaigns"] = cp.known([rec["conditions"].get("campaign"), rec["conditions"].get("folder_campaign")])
+    except Exception:  # noqa: BLE001
+        data["campaigns"] = [c for c in [rec["conditions"].get("campaign")] if c]
     out = Path(a.out) if a.out else log.with_name(f"{log.stem} view.html")
     out.write_text(page(data), encoding="utf-8")
     console(data)
@@ -1955,6 +1971,19 @@ header.hero{text-align:center;padding:clamp(48px,9vw,104px) 0 clamp(28px,5vw,52p
 .eyebrow .uren{font-size:.8rem;font-weight:500;margin-left:8px;color:var(--ink2)}
 .eyebrow .uren:hover{color:var(--accent)}
 .eyebrow .uin{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:1px 6px;width:16em;max-width:60vw}
+.camp{margin:22px auto 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px}
+.camp-pill{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;
+  padding:4px 6px 4px 14px;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .15s ease}
+.camp-pill:focus-within{border-color:var(--accent)}
+.camp-k{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.camp-pill select{font:inherit;font-size:.95rem;font-weight:600;color:var(--ink);border:0;background:transparent;padding:4px 22px 4px 2px;
+  max-width:min(26ch,60vw);cursor:pointer;appearance:none;-webkit-appearance:none;outline:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);
+  background-position:calc(100% - 11px) 55%,calc(100% - 6px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.camp-pill select:disabled{cursor:default;background-image:none;padding-right:8px}
+.camp-new{display:inline-flex;align-items:center;gap:8px}
+.camp-new input{font:inherit;font-size:.95rem;color:var(--ink);border:1px solid var(--accent);border-radius:999px;padding:6px 14px;width:16em;max-width:60vw;outline:none}
+.camp-st{flex-basis:100%;margin:0;font-size:.8rem;color:var(--ink2);min-height:1.2em}
 h1{font-size:clamp(2.5rem,7vw,4.6rem);line-height:1.04;letter-spacing:-.03em;font-weight:700;margin:.2em auto .3em;max-width:14em}
 .lead{font-size:clamp(1.15rem,2.4vw,1.5rem);line-height:1.4;color:var(--ink2);max-width:34em;margin:0 auto;letter-spacing:-.01em}
 
@@ -2130,6 +2159,11 @@ footer{margin:clamp(60px,9vw,100px) 0 0;padding:22px 0 calc(28px + env(safe-area
   <p class="eyebrow"><span id="eyebrow"></span> · unit <span id="uName"></span><button type="button" class="link uren" id="uRen" aria-label="Rename this unit (its ID stays)">Rename</button><input id="uIn" class="uin" maxlength="60" aria-label="The unit's given name (its ID stays)" hidden></p>
   <h1 id="headline"></h1>
   <p class="lead" id="lead"></p>
+  <div class="camp" id="camp">
+    <label class="camp-pill" id="campPill"><span class="camp-k">Campaign</span><select id="campSel" aria-label="The log's campaign"></select></label>
+    <span class="camp-new" id="campNew" hidden><input id="campIn" maxlength="80" placeholder="New campaign's name" aria-label="New campaign's name"><button type="button" class="btn" id="campAdd">Add</button><button type="button" class="link" id="campNo">Cancel</button></span>
+    <p class="camp-st" id="campSt" role="status" aria-live="polite"></p>
+  </div>
 </header>
 <div class="stats" id="stats"></div>
 <div class="card ln-card" id="lnCard" hidden>
@@ -2702,6 +2736,55 @@ function doneRen(save){
 $('uRen').onclick = () => { const i = $('uIn'); i.value = unitName(U); $('uName').hidden = $('uRen').hidden = true; i.hidden = false; i.focus(); i.select(); };
 $('uIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); doneRen(true); } else if(e.key === 'Escape') doneRen(false); };
 $('uIn').onblur = () => doneRen(true);
+// ---- the campaign (campaigns.py): its folder's, or the one it was assigned to. Served by the dashboard, TOOLS or a
+// laptop Data Center: saved into the log (POST /api/log_campaign); on the online Data Center: PUT /api/logs/<id>/specs.
+const CLOUD_ID = (location.pathname.match(/^\/logs\/([^/]+)\/view$/) || [])[1];
+const COND = (D.record && D.record.conditions) || {}, NEWC = '__new_campaign__';
+let campNow = COND.campaign || '', campList = (D.campaigns || []).slice();
+function campDraw(){
+  const names = [...new Set([...campList, campNow].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  $('campSel').innerHTML = (campNow ? '' : '<option value="">None</option>')
+    + names.map(c => `<option${c === campNow ? ' selected' : ''}>${esc(c)}</option>`).join('')
+    + (SERVED ? `<option value="${NEWC}">New campaign…</option>` : '');
+  $('campSel').disabled = !SERVED;
+  $('campPill').title = SERVED ? '' : 'Open this page from the dashboard, TOOLS or the Data Center to move it to another campaign';
+}
+function campSay(t){ $('campSt').textContent = t; }
+async function campLoad(){
+  if(!SERVED) return;
+  try {
+    const r = await fetch(CLOUD_ID ? `/api/campaigns?log=${encodeURIComponent(CLOUD_ID)}` : `/api/campaigns?rel=${encodeURIComponent(COND.rel || D.file)}`, {cache:'no-store'});
+    if(!r.ok) return;
+    const j = await r.json();
+    campList = (j.campaigns || []).map(c => typeof c === 'string' ? c : c.name).filter(Boolean);
+    if(j.current && j.current.campaign) campNow = j.current.campaign;
+    campDraw();
+  } catch(e){ /* the names the page was made with */ }
+}
+async function campSave(name){
+  name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if(!name || name === campNow){ campDraw(); return; }
+  campSay('Saving…'); $('campSel').disabled = true;
+  try {
+    const r = CLOUD_ID
+      ? await fetch(`/api/logs/${encodeURIComponent(CLOUD_ID)}/specs`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({campaign:name})})
+      : await fetch('/api/log_campaign', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({rel:COND.rel || D.file, campaign:name})});
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok || j.ok === false) throw new Error(j.error || `refused (${r.status})`);
+    campNow = name; if(!campList.includes(name)) campList.push(name);
+    campSay(CLOUD_ID ? `Moved to ${name}.` : `Moved to ${name}: saved in the log, on its way to the Data Center.`);
+  } catch(e){ campSay(`Not moved: ${e.message || e}`); }
+  campDraw();
+}
+function campNewOpen(on){
+  $('campNew').hidden = !on; $('campPill').hidden = on;
+  if(on){ $('campIn').value = ''; $('campIn').focus(); } else campDraw();
+}
+$('campSel').onchange = () => { const v = $('campSel').value; if(v === NEWC) campNewOpen(true); else campSave(v); };
+$('campAdd').onclick = () => { const v = $('campIn').value; campNewOpen(false); campSave(v); };
+$('campNo').onclick = () => campNewOpen(false);
+$('campIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('campAdd').click(); } else if(e.key === 'Escape') campNewOpen(false); };
+campDraw(); campLoad();
 $('mkSave').onclick = () => saveAll();
 $('spSave').onclick = () => saveAll();
 function saveState(t){ $('mkStatus').textContent = t; $('spStatus').textContent = t; }
