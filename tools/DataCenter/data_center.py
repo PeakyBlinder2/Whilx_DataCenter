@@ -281,6 +281,8 @@ def cloud_catch_up(url=None, token=None):
         try:
             mine = record(lid)
             if mine and (mine.get("version") or 0) >= 2:
+                if (load_index()["logs"].get(lid) or {}).get("rec_v") is None:
+                    ingest(mine, {}, push=False)            # its row made again, with rec_v (rows from before it)
                 ok = cloud_push.push(lid, url, token, record_only=True)
             else:
                 name = next((n for n in it.get("files") or {} if n.startswith("log.")), None)
