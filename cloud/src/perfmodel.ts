@@ -73,7 +73,8 @@ function grid(points: any[]): Record<string, any[]> {
 async function ratePoints(env: Env, systems: string[]): Promise<{ points: any[]; skipped: number; tires: any[] }> {
   if (!systems.length) return { points: [], skipped: 0, tires: [] };
   const { results } = await env.DB.prepare(
-    `SELECT log_id, unit, n, system, kind, date, tire, tire_l, temp, temp1, curve FROM runs WHERE system IN (${systems.map(() => "?").join(",")})`)
+    `SELECT r.log_id, r.unit, r.n, r.system, r.kind, r.date, r.tire, r.tire_l, r.temp, r.temp1, r.curve, l.campaign, l.title
+       FROM runs r LEFT JOIN logs l ON l.id = r.log_id WHERE r.system IN (${systems.map(() => "?").join(",")})`)
     .bind(...systems).all();
   const points: any[] = [], tires: Record<string, any> = {};
   let skipped = 0;
@@ -85,7 +86,8 @@ async function ratePoints(env: Env, systems: string[]): Promise<{ points: any[];
     try { c = JSON.parse(r.curve); } catch { continue; }
     for (const q of runPoints(c, r.temp, r.temp1))
       points.push({ kind: r.kind, psi: q.psi, temp: q.temp, pslm: r2(q.psi_min * r.tire_l, 1), tire_l: r.tire_l, psi_min: q.psi_min,
-        system: r.system, log_id: r.log_id, unit: r.unit, n: r.n, date: r.date, tire: r.tire || "" });
+        system: r.system, log_id: r.log_id, unit: r.unit, n: r.n, date: r.date, tire: r.tire || "",
+        campaign: r.campaign || "", title: r.title || "" });
   }
   return { points, skipped, tires: Object.values(tires).sort((a: any, b: any) => b.runs - a.runs) };
 }

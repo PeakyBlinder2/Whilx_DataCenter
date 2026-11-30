@@ -7,7 +7,9 @@
 
    Rates are kept in PSI*L/min, one point per whole PSI a logged run passed, at the temperature of that moment; the
    graph shows PSI/min on the tire picked (PSI*L/min / its volume). Current: the compressor's points from Engineering >
-   Compressors; on a system, "Whole system" multiplies them by its compressor count. */
+   Compressors; on a system, "Whole system" multiplies them by its compressor count.
+   Campaigns: a chip per campaign turns its logs' points on and off; "Logs" opens each campaign's logs to toggle one by one.
+   The median surface is worked out here from the points shown (same 1 PSI x 5 °C cells as src/perfmodel.ts grid). */
 (function () {
   const PLOTLY = 'https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js';
   const PAL = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#6250d6', '#008300', '#e34948'];
@@ -47,7 +49,18 @@
 .wxm-p .tablewrap { max-height: 320px; overflow: auto; margin-top: 8px; }
 .wxm-p table.t td, .wxm-p table.t th { font-variant-numeric: tabular-nums; }
 .wxm-p th[data-k] { cursor: pointer; }
-.wxm-note { color: var(--text-3); font-size: 12px; margin-top: 12px; }`;
+.wxm-note { color: var(--text-3); font-size: 12px; margin-top: 12px; }
+.wxm-camps { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin: -4px 0 14px; }
+.wxm-camps > .lbl { color: var(--muted); font-size: 13px; padding: 6px 0; }
+.wxm-camp { border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); padding: 4px 6px 4px 10px; font-size: 13px; }
+.wxm-camp.off { opacity: .55; }
+.wxm-camp label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.wxm-camp .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.wxm-camp button { font: inherit; font-size: 12px; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.wxm-camp button:hover { background: var(--fill-2); }
+.wxm-camp ul { list-style: none; margin: 6px 0 2px; padding: 6px 0 0; border-top: 1px solid var(--line); max-height: 220px; overflow: auto; }
+.wxm-camp li { padding: 2px 4px 2px 0; }
+.wxm-camp li label { font-size: 12px; }`;
     document.head.appendChild(s);
   }
 
@@ -75,7 +88,10 @@
     const own = M.tires.filter(t => t.tire_l), seen = new Set(own.map(t => +t.tire_l));
     const choices = [...own.map(t => ({ L: +t.tire_l, label: `${t.size || 'Size not set'} · ${+t.tire_l} L · ${t.runs} run${t.runs === 1 ? '' : 's'}` })),
       ...tireList.filter(t => !seen.has(+t.tire_l) && seen.add(+t.tire_l)).map(t => ({ L: +t.tire_l, label: `${t.size} · ${+t.tire_l} L` }))];
-    const S = { kind: 'inflate', L: choices.length ? choices[0].L : 140, whole: false, sort: { rate: ['psi', 1], cur: ['temp_c', 1] } };
+    const S = { kind: 'inflate', L: choices.length ? choices[0].L : 140, whole: false, sort: { rate: ['psi', 1], cur: ['temp_c', 1] },
+      hidden: new Set(), open: new Set() };                        // logs turned off; campaigns opened to their logs
+    const campOf = (r) => r.campaign || '';
+    const shown = (r) => !S.hidden.has(r.log_id);
     const sysNames = opt.compressor ? [...new Set(M.rates.map(r => r.system))] : [];
     const comp = M.compressor, count = M.count || 1;
 
@@ -86,6 +102,7 @@
         <input data-k="L" type="number" min="1" max="2000" step="0.5" placeholder="Litres" aria-label="Tire volume in litres" hidden>
         <span class="space"></span>${opt.system && comp ? `<div class="wxm-seg" role="group" aria-label="Current of one compressor or the whole system">
           <button aria-pressed="true" data-whole="0">Per compressor</button><button aria-pressed="false" data-whole="1">Whole system ×${count}</button></div>` : ''}</div>
+      <div class="wxm-camps" data-k="camps"></div>
       <div class="wxm-grid">
         <div class="wxm-p"><h3>Rate · PSI/min</h3><div class="cap" data-k="rcap"></div><div class="wxm-plot" data-k="rplot"></div>
           <details><summary data-k="rsum">Data</summary><div data-k="rtab"></div></details></div>
@@ -93,17 +110,50 @@
           <details><summary data-k="csum">Data</summary><div data-k="ctab"></div></details></div>
       </div>
       <div class="wxm-note">One point at each whole PSI a logged run passed, at the unit temperature of that moment; kept in PSI·L/min and shown
-        for the tire picked. The surface is the median of each 1 PSI × 5 °C cell.${M.skipped ? ` ${M.skipped} run(s) have no tire volume and are left out: set it with ✎ in Logs.` : ''}
+        for the tire picked. The surface is the median of each 1 PSI × 5 °C cell, of the points shown.${M.skipped ? ` ${M.skipped} run(s) have no tire volume and are left out: set it with ✎ in Logs.` : ''}
         Model v${M.model_v} · <a href="${opt.system ? `/api/systems/${encodeURIComponent(opt.system)}/model` : `/api/compressors/${encodeURIComponent(opt.compressor)}/model`}" target="_blank" rel="noopener">its data (JSON)</a></div>`;
     const q = (k) => el.querySelector(`[data-k="${k}"]`);
 
     let P;
     try { P = await loadPlotly(); } catch (x) { q('rplot').innerHTML = q('cplot').innerHTML = `<div class="wxm-empty">${E(x.message)}</div>`; }
 
+    function drawCamps() {
+      const all = M.rates.filter(r => r.kind === S.kind && r.temp != null), camps = new Map();
+      for (const r of all) {
+        if (!camps.has(campOf(r))) camps.set(campOf(r), new Map());
+        const c = camps.get(campOf(r));
+        if (!c.has(r.log_id)) c.set(r.log_id, { id: r.log_id, date: r.date, title: r.title, runs: new Set() });
+        c.get(r.log_id).runs.add(r.unit + '|' + r.n);
+      }
+      const names = [...camps.keys()].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
+      q('camps').innerHTML = !names.length ? '' : '<span class="lbl">Campaigns</span>' + names.map(name => {
+        const logs = [...camps.get(name).values()].sort((a, b) => b.id.localeCompare(a.id)), on = logs.filter(l => !S.hidden.has(l.id)).length;
+        const runs = logs.reduce((s, l) => s + l.runs.size, 0), open = S.open.has(name);
+        return `<div class="wxm-camp${on ? '' : ' off'}" data-camp="${E(name)}">
+          <label><input type="checkbox" data-camp-t${on === logs.length ? ' checked' : ''}${on && on < logs.length ? ' data-mixed' : ''}>
+            <span>${name ? E(name) : '<i>No campaign</i>'}</span><span class="n">${on < logs.length ? `${on}/` : ''}${logs.length} log${logs.length === 1 ? '' : 's'} · ${runs} run${runs === 1 ? '' : 's'}</span></label>
+          <button data-camp-x aria-expanded="${open}">${open ? 'Logs ▾' : 'Logs ▸'}</button>
+          ${open ? `<ul>${logs.map(l => `<li><label><input type="checkbox" data-log="${E(l.id)}"${S.hidden.has(l.id) ? '' : ' checked'}>
+            <span>${E(l.date || l.id)}${l.title ? ` · ${E(l.title)}` : ''}</span><span class="n">${l.runs.size} run${l.runs.size === 1 ? '' : 's'}</span></label></li>`).join('')}</ul>` : ''}</div>`;
+      }).join('');
+      q('camps').querySelectorAll('[data-mixed]').forEach(x => { x.indeterminate = true; });
+    }
+    // the median of each 1 PSI x 5 °C cell, of the points shown (as src/perfmodel.ts grid)
+    function cellsOf(pts) {
+      const m = {};
+      for (const r of pts) { const k = `${Math.round(r.psi)}|${Math.round(r.temp / 5) * 5}`; (m[k] ||= []).push(r.pslm); }
+      return Object.entries(m).map(([k, v]) => {
+        const [psi, temp] = k.split('|').map(Number), s = v.sort((a, b) => a - b), n = s.length;
+        return { psi, temp, pslm: n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2 };
+      });
+    }
+
     function drawRate() {
-      const pts = M.rates.filter(r => r.kind === S.kind && r.temp != null);
+      drawCamps();
+      const kindPts = M.rates.filter(r => r.kind === S.kind && r.temp != null), pts = kindPts.filter(shown);
       const L = S.L;
-      q('rcap').textContent = `${pts.length} points from ${new Set(pts.map(r => r.log_id + r.unit + r.n)).size} runs · on a ${L} L tire`;
+      q('rcap').textContent = `${pts.length} points from ${new Set(pts.map(r => r.log_id + r.unit + r.n)).size} runs · on a ${L} L tire`
+        + (pts.length < kindPts.length ? ` · ${kindPts.length - pts.length} points hidden` : '');
       const rows = pts.map(r => ({ ...r, rate: r.pslm / L }));
       const [sk, sd] = S.sort.rate;
       rows.sort((a, b) => ((a[sk] ?? 0) > (b[sk] ?? 0) ? 1 : (a[sk] ?? 0) < (b[sk] ?? 0) ? -1 : 0) * sd);
@@ -111,19 +161,20 @@
       q('rtab').innerHTML = table(rows, [
         { k: 'psi', t: 'PSI', n: 1 }, { k: 'temp', t: '°C', n: 1, f: r => fx(r.temp) }, { k: 'rate', t: 'PSI/min', n: 1, f: r => `<b>${fx(r.rate, 2)}</b>` },
         { k: 'pslm', t: 'PSI·L/min', n: 1, f: r => fx(r.pslm, 0) }, { k: 'tire_l', t: 'Logged on', n: 1, f: r => `${E(r.tire || '')} ${+r.tire_l} L` },
+        { k: 'campaign', t: 'Campaign', f: r => E(r.campaign || '—') },
         ...(opt.compressor ? [{ k: 'system', t: 'System' }] : []),
         { k: 'log_id', t: 'Log', f: r => `<a href="/log.html?id=${encodeURIComponent(r.log_id)}">${E(r.date || r.log_id)}</a> · ${E(r.unit)}` },
       ], 'No logged run on a tire with a volume yet.');
       if (!P) return;
-      if (!pts.length) { P.purge(q('rplot')); q('rplot').innerHTML = `<div class="wxm-empty">No ${S.kind} logged on a tire with a volume yet.</div>`; return; }
+      if (!pts.length) { P.purge(q('rplot')); q('rplot').innerHTML = `<div class="wxm-empty">${kindPts.length ? 'Every campaign is turned off.' : `No ${S.kind} logged on a tire with a volume yet.`}</div>`; return; }
       const T = theme(), traces = [];
       const groups = opt.compressor ? sysNames.map((s, i) => [s, pts.filter(r => r.system === s), PAL[i % PAL.length]]) : [[M.system, pts, null]];
       for (const [name, g, col] of groups) traces.push({ type: 'scatter3d', mode: 'markers', name,
         x: g.map(r => r.psi), y: g.map(r => r.temp), z: g.map(r => r.pslm / L),
-        customdata: g.map(r => [fx(r.pslm, 0), `${r.date || ''} · ${r.unit}`, r.log_id, r.system]),
+        customdata: g.map(r => [fx(r.pslm, 0), `${r.date || ''} · ${r.unit}${r.campaign ? ` · ${r.campaign}` : ''}`, r.log_id, r.system]),
         hovertemplate: `%{x} PSI · %{y:.1f} °C<br><b>%{z:.2f} PSI/min</b><br>%{customdata[0]} PSI·L/min${opt.compressor ? ' · %{customdata[3]}' : ''}<br>%{customdata[1]}<extra></extra>`,
         marker: col ? { size: 3, color: col, opacity: 0.85 } : { size: 3, color: g.map(r => r.temp), colorscale: 'Turbo', opacity: 0.85, showscale: false } });
-      const cells = (M.grid[S.kind] || []);
+      const cells = cellsOf(pts);
       const xs = [...new Set(cells.map(c => c.psi))].sort((a, b) => a - b), ys = [...new Set(cells.map(c => c.temp))].sort((a, b) => a - b);
       if (!opt.compressor && xs.length > 1 && ys.length > 1) {
         const z = ys.map(t => xs.map(p => { const c = cells.find(c => c.psi === p && c.temp === t); return c ? c.pslm / L : null; }));
@@ -184,6 +235,23 @@
       }, { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['toImage'] });
     }
 
+    q('camps').addEventListener('change', (e) => {
+      const x = e.target, card = x.closest('[data-camp]');
+      if (!card) return;
+      if (x.dataset.log) { if (x.checked) S.hidden.delete(x.dataset.log); else S.hidden.add(x.dataset.log); }
+      else if (x.hasAttribute('data-camp-t')) {
+        const ids = new Set(M.rates.filter(r => campOf(r) === card.dataset.camp).map(r => r.log_id));
+        ids.forEach(id => { if (x.checked) S.hidden.delete(id); else S.hidden.add(id); });
+      }
+      drawRate();
+    });
+    q('camps').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-camp-x]');
+      if (!b) return;
+      const n = b.closest('[data-camp]').dataset.camp;
+      if (S.open.has(n)) S.open.delete(n); else S.open.add(n);
+      drawCamps();
+    });
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-kind],button[data-whole],th[data-k]');
       if (!b) return;
