@@ -135,3 +135,32 @@ CREATE TABLE IF NOT EXISTS tire_merged (
   src_key TEXT PRIMARY KEY, src TEXT NOT NULL, dst TEXT NOT NULL, by TEXT, at TEXT
 );
 -- Added 29.11 to a live table (once, already run): ALTER TABLE log_edits ADD COLUMN tire_l REAL; ALTER TABLE log_edits ADD COLUMN perf_system TEXT;
+
+-- The Engineering database (30.11, src/eng.ts): Electrical / Mechanical / Pneumatics > folders > pages.
+CREATE TABLE IF NOT EXISTS eng_folders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  section TEXT NOT NULL,                          -- electrical | mechanical | pneumatics
+  name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'pages',   -- compressors: its pages carry current rows
+  by TEXT, at TEXT
+);
+CREATE TABLE IF NOT EXISTS eng_pages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  folder_id INTEGER NOT NULL, name TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '', data TEXT,      -- data: a free page's table, JSON {cols, rows}
+  by TEXT, at TEXT, edited_by TEXT, edited_at TEXT
+);
+CREATE TABLE IF NOT EXISTS eng_current (          -- a compressor's current at one pressure and temperature tested
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  page_id INTEGER NOT NULL,
+  psi REAL NOT NULL, temp_c REAL NOT NULL,
+  peak_a REAL, cont_a REAL,                       -- amps: peak and continuous (one may be missing)
+  note TEXT NOT NULL DEFAULT '', by TEXT, at TEXT
+);
+CREATE INDEX IF NOT EXISTS eng_current_page ON eng_current (page_id);
+-- Seed (once): Electrical > Compressors with ARB-Single and BD-07 (the names dash/perf_systems.json uses).
+INSERT INTO eng_folders (section, name, kind, by, at)
+  SELECT 'electrical', 'Compressors', 'compressors', 'seed', '2026-11-30T00:00:00' WHERE NOT EXISTS (SELECT 1 FROM eng_folders WHERE kind = 'compressors');
+INSERT INTO eng_pages (folder_id, name, by, at, edited_by, edited_at)
+  SELECT f.id, c.name, 'seed', '2026-11-30T00:00:00', 'seed', '2026-11-30T00:00:00'
+  FROM eng_folders f, (SELECT 'ARB-Single' AS name UNION ALL SELECT 'BD-07') c
+  WHERE f.kind = 'compressors' AND NOT EXISTS (SELECT 1 FROM eng_pages p WHERE p.folder_id = f.id AND p.name = c.name);

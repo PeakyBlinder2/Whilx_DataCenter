@@ -14,7 +14,9 @@
  *       blobs (the tire shapes and performance maps the dashboards pull) (schema.sql)
  *   R2  also shapes/<id>.json and perf/rates.json (blobs)
  *   R2  projects/<id>/page.html: a project's System Architecture page (D1 projects), templates/blank.html (30.11)
+ *   D1  eng_folders, eng_pages, eng_current: the Engineering database (src/eng.ts, 30.11)
  */
+import { engineering } from "./eng";
 
 export interface Env {
   ASSETS: Fetcher;
@@ -512,6 +514,8 @@ const LOG_COLS = "l.row, l.files, l.uploaded, l.by, e.by AS eby, e.at AS eat FRO
 async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> {
   const p = url.pathname;
   const dev = me.mode === "developer";
+  const eng = await engineering(req, env.DB, p, me);   // the Engineering database (src/eng.ts)
+  if (eng) return eng;
 
   if (p === "/api/me" && req.method === "GET") {
     const { skin, layout, view_as } = me.profile;

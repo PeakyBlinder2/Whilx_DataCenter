@@ -7,6 +7,7 @@
 
   const NAV = [
     ['home', '/', 'Home'], ['logs', '/logs.html', 'Logs'], ['systems', '/systems.html', 'Systems'],
+    ['engineering', '/engineering.html', 'Engineering'],
     ['downloads', '/downloads.html', 'Downloads'], ['profile', '/profile.html', 'Profile'],
   ];
   const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="wxg" x1="0" y1="0" x2="1" y2="1">

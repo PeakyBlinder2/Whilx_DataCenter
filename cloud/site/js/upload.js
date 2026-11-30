@@ -156,5 +156,5 @@
       <div class="row" style="gap:12px;margin-top:4px">${units.map((u, i) => `<span class="muted"><b style="color:${inks[i % inks.length]}">━</b> ${WX.esc(u.id)}</span>`).join('')}</div>`;
   }
 
-  window.WXUpload = { LOG_RE, stemOf, pageNameFor, pageStem, recordOf, logId, rowOf, runsOf, quickLook, rawRow, chart };
+  window.WXUpload = { LOG_RE, stemOf, pageNameFor, pageStem, recordOf, logId, rowOf, runsOf, quickLook, rawRow, chart, sheet: loadSheetJS };
 })();

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en" data-theme="whilx">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering · Whilx Data Center</title>
+<link rel="stylesheet" href="/css/wx.css">
+<style>
+  .crumb { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  .crumb a { color: var(--muted); } .crumb a:hover { color: var(--text); }
+  .grid2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 16px; align-items: start; }
+  @media (max-width: 960px) { .grid2 { grid-template-columns: 1fr; } }
+  textarea.notes { width: 100%; min-height: 110px; resize: vertical; }
+  .saved { color: var(--text-3); font-size: 12px; min-height: 1.2em; margin-top: 6px; }
+  table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  td.pk { font-weight: 800; }
+  .addrow input { width: 100%; min-width: 4.5em; padding: 6px 8px; font-variant-numeric: tabular-nums; }
+  .addrow td { padding-top: 8px; padding-bottom: 8px; }
+  .ib { border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; padding: 2px 7px; border-radius: 7px; }
+  .ib:hover { background: var(--fill-2); color: var(--text); } .ib:active { transform: scale(.94); }
+  .msg { color: #d13b52; font-size: 12px; min-height: 1.2em; margin-top: 6px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart .ax { stroke: var(--line-2); } .chart .gl { stroke: var(--line); }
+  .chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart .pt { cursor: default; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid; vertical-align: middle; margin-right: 5px; }
+  .legend i.d { border-top-style: dashed; }
+  .tip { position: fixed; pointer-events: none; background: var(--menu); color: var(--text); padding: 7px 10px; border-radius: 10px; font-size: 12px;
+    box-shadow: var(--shadow), inset 0 0 0 1px var(--line); font-variant-numeric: tabular-nums; z-index: 20; }
+  .imp { margin-top: 12px; padding: 14px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line-2); }
+  .skip { color: var(--muted); font-size: 12px; }
+  .ft input { width: 100%; padding: 6px 8px; }
+  .small { padding: 5px 11px; font-size: 13px; border-radius: 10px; }
+  .ft th input { font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <div class="crumb" id="crumb"><a href="/engineering.html">Engineering</a></div>
+  <div class="row"><h1 id="t" style="margin:0">…</h1><span class="space"></span><span id="acts" class="row"></span></div>
+  <p class="sub" id="s" style="margin-top:6px"></p>
+  <div id="body"></div>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script src="/js/wx.js"></script>
+<script src="/js/eng.js"></script>
+<script src="/js/upload.js"></script>
+<script>
+  const id = +new URLSearchParams(location.search).get('id') || 0;
+  const $ = (x) => document.getElementById(x);
+  const PAL = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#6250d6', '#008300', '#e34948'];
+  let ME, P, F, CUR = [], ED = false, editing = null;
+  const api = (u, b, m = 'POST') => WX.api(u, { method: m, body: JSON.stringify(b) });
+  const fx = (v, d = 1) => v == null || v === '' ? '' : (+v).toFixed(d).replace(/\.0+$/, '');
+  const SEC = (s) => (WXEng.SECTIONS.find(x => x.id === s) || {}).name || s;
+
+  async function load() {
+    const j = await WX.api('/api/eng/pages/' + id);
+    P = j.page; F = j.folder; CUR = j.current || [];
+    draw();
+  }
+
+  function head() {
+    document.title = `${P.name} · Engineering · Whilx Data Center`;
+    $('crumb').innerHTML = `<a href="/engineering.html">Engineering</a> › ${WX.esc(SEC(F.section))} › ${WX.esc(F.name)}`;
+    $('t').textContent = P.name;
+    $('s').textContent = [P.by && P.by !== 'seed' ? `Added by ${P.by}` : '', P.edited_at && P.edited_by !== 'seed' ? `edited ${WX.when(P.edited_at)} by ${P.edited_by}` : ''].filter(Boolean).join(' · ');
+    $('acts').innerHTML = (ED ? '<button class="btn" id="ren">Rename</button>' : '') + (ME.developer ? ' <button class="btn" id="del">Delete</button>' : '');
+    if (ED) $('ren').onclick = () => WXEng.ask('Rename', [{ k: 'name', label: 'Name', value: P.name }], async (v) => { await api('/api/eng/pages/' + id, { name: v.name }, 'PUT'); await load(); });
+    if (ME.developer) $('del').onclick = async () => {
+      if (!confirm(`Delete ${P.name}${CUR.length ? ` and its ${CUR.length} measurement(s)` : ''}? This cannot be undone.`)) return;
+      await api('/api/eng/pages/' + id, {}, 'DELETE'); location.href = '/engineering.html';
+    };
+  }
+
+  function notesCard() {
+    return `<section class="card"><h2>Notes</h2>${ED ? `<textarea class="notes" id="notes" placeholder="What it is, part number, supplier, how it was tested…">${WX.esc(P.notes || '')}</textarea><div class="saved" id="nsaved"></div>`
+      : (P.notes ? `<div style="white-space:pre-wrap">${WX.esc(P.notes)}</div>` : '<div class="muted">No notes yet.</div>')}</section>`;
+  }
+  function wireNotes() {
+    if (!ED) return;
+    $('notes').onblur = async () => {
+      if ($('notes').value === (P.notes || '')) return;
+      try { await api('/api/eng/pages/' + id, { notes: $('notes').value }, 'PUT'); P.notes = $('notes').value;
+        $('nsaved').textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+      catch (x) { $('nsaved').textContent = 'Not saved: ' + x.message; }
+    };
+  }
+
+  function draw() {
+    ED = WXEng.canEdit(ME);
+    head();
+    if (F.kind === 'compressors') drawCompressor(); else drawFree();
+  }
+
+  // ---------------------------------------------------------------- a compressor: current at each pressure and temperature
+  function drawCompressor() {
+    $('body').innerHTML = `<div class="grid2">
+      <section class="card"><h2>Current against pressure</h2><div class="chart" id="chart"></div><div class="legend" id="legend"></div></section>
+      ${notesCard()}</div>
+      <section class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">Current</h2><span class="muted" id="cnt"></span><span class="space"></span>
+        ${ED ? '<button class="btn" id="impBtn">Import CSV / xlsx</button><input type="file" id="impFile" accept=".csv,.xlsx,.xlsm,.xls" hidden>' : ''}</div>
+        <div id="imp"></div>
+        <div class="tablewrap"><table class="t"><thead><tr><th class="n">Pressure PSI</th><th class="n">Unit °C</th><th class="n">Peak A</th><th class="n">Continuous A</th><th>Note</th><th>Added</th>${ED ? '<th></th>' : ''}</tr></thead>
+        <tbody id="rows"></tbody></table></div><div class="msg" id="msg"></div></section>`;
+    wireNotes();
+    rows(); chart();
+    if (ED) { $('impBtn').onclick = () => $('impFile').click(); $('impFile').onchange = () => importFile($('impFile').files[0]); }
+  }
+
+  function inputs(r) {
+    r = r || {};
+    return `<td><input data-f="psi" type="number" step="any" value="${r.psi ?? ''}" placeholder="PSI" aria-label="Pressure, PSI"></td>
+      <td><input data-f="temp_c" type="number" step="any" value="${r.temp_c ?? ''}" placeholder="°C" aria-label="Unit temperature, °C"></td>
+      <td><input data-f="peak_a" type="number" step="any" value="${r.peak_a ?? ''}" placeholder="Peak" aria-label="Peak current, A"></td>
+      <td><input data-f="cont_a" type="number" step="any" value="${r.cont_a ?? ''}" placeholder="Cont." aria-label="Continuous current, A"></td>
+      <td><input data-f="note" value="${WX.esc(r.note || '')}" placeholder="Note" maxlength="500" aria-label="Note"></td>`;
+  }
+  function rows() {
+    $('cnt').textContent = CUR.length ? `${CUR.length} test point${CUR.length === 1 ? '' : 's'}` : '';
+    $('rows').innerHTML = CUR.map(r => editing === r.id
+      ? `<tr class="addrow" data-row="${r.id}">${inputs(r)}<td></td><td style="white-space:nowrap"><button class="btn primary small" data-save="${r.id}">Save</button> <button class="ib" data-cancel>×</button></td></tr>`
+      : `<tr><td class="n">${fx(r.psi)}</td><td class="n">${fx(r.temp_c)}</td><td class="n pk">${fx(r.peak_a, 2)}</td><td class="n">${fx(r.cont_a, 2)}</td>
+        <td>${WX.esc(r.note || '')}</td><td class="muted" style="white-space:nowrap;font-size:12px">${WX.esc(r.by || '')}${r.at ? ' · ' + WX.when(r.at) : ''}</td>
+        ${ED ? `<td style="white-space:nowrap"><button class="ib" data-edit="${r.id}" title="Edit" aria-label="Edit this row">✎</button><button class="ib" data-delr="${r.id}" title="Delete" aria-label="Delete this row">×</button></td>` : ''}</tr>`).join('')
+      + (ED ? `<tr class="addrow" data-row="new">${inputs()}<td></td><td><button class="btn primary small" data-save="new">Add</button></td></tr>`
+        : (CUR.length ? '' : '<tr><td colspan="6" class="empty">No current measured yet.</td></tr>'));
+  }
+  const rowVals = (tr) => { const v = {}; tr.querySelectorAll('[data-f]').forEach(i => v[i.dataset.f] = i.value.trim()); return v; };
+
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b || !$('rows') || !$('rows').contains(b)) return;
+    $('msg').textContent = '';
+    try {
+      if (b.dataset.save === 'new') { await api(`/api/eng/pages/${id}/current`, { rows: [rowVals(b.closest('tr'))] }); await load();
+        $('rows').querySelector('[data-row="new"] input').focus(); }
+      else if (b.dataset.save) { await api('/api/eng/current/' + b.dataset.save, rowVals(b.closest('tr')), 'PUT'); editing = null; await load(); }
+      else if (b.dataset.edit) { editing = +b.dataset.edit; rows(); }
+      else if (b.dataset.cancel !== undefined) { editing = null; rows(); }
+      else if (b.dataset.delr && confirm('Delete this measurement?')) { await api('/api/eng/current/' + b.dataset.delr, {}, 'DELETE'); await load(); }
+    } catch (x) { $('msg').textContent = 'Not saved: ' + (x.message || x); }
+  });
+  document.addEventListener('keydown', (e) => {
+    const tr = e.target.closest && e.target.closest('tr.addrow');
+    if (tr && e.key === 'Enter') { e.preventDefault(); tr.querySelector('[data-save]').click(); }
+    if (tr && e.key === 'Escape' && editing) { editing = null; rows(); }
+  });
+
+  // the chart: current against pressure, a colour per tested temperature; peak solid, continuous dashed
+  function chart() {
+    const pts = CUR.filter(r => r.psi != null);
+    if (!pts.length) { $('chart').innerHTML = '<div class="muted" style="padding:40px 0;text-align:center">The chart fills in with the first measurement.</div>'; $('legend').innerHTML = ''; return; }
+    const W = 560, H = 280, L = 44, R = 12, T = 12, B = 34;
+    const xs = pts.map(r => +r.psi), ys = pts.flatMap(r => [r.peak_a, r.cont_a]).filter(v => v != null).map(Number);
+    let x0 = Math.min(...xs), x1 = Math.max(...xs); if (x0 === x1) { x0 -= 5; x1 += 5; }
+    const y1 = Math.max(...ys) * 1.1 || 1, y0 = 0;
+    const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+    const ticks = (a, b, n) => { const s = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const st = [1, 2, 5, 10].map(k => k * s).find(k => (b - a) / k <= n) || s * 10;
+      const out = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) out.push(+v.toFixed(6)); return out; };
+    const temps = [...new Set(pts.map(r => +r.temp_c))].sort((a, b) => a - b);
+    const col = t => PAL[temps.indexOf(t) % PAL.length];
+    let g = ticks(y0, y1, 5).map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('')
+      + ticks(x0, x1, 7).map(v => `<text x="${X(v)}" y="${H - B + 16}" text-anchor="middle">${v}</text>`).join('')
+      + `<line class="ax" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>`
+      + `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">Pressure, PSI</text><text x="12" y="${T + 4}" transform="rotate(-90 12 ${T + 4})" text-anchor="end">Current, A</text>`;
+    for (const t of temps) {
+      const set = pts.filter(r => +r.temp_c === t).sort((a, b) => a.psi - b.psi);
+      for (const [k, dash] of [['peak_a', ''], ['cont_a', '5 4']]) {
+        const s = set.filter(r => r[k] != null);
+        if (s.length > 1) g += `<polyline fill="none" stroke="${col(t)}" stroke-width="2" stroke-dasharray="${dash}" points="${s.map(r => `${X(r.psi)},${Y(r[k])}`).join(' ')}"/>`;
+        g += s.map(r => `<circle class="pt" cx="${X(r.psi)}" cy="${Y(r[k])}" r="${k === 'peak_a' ? 4 : 3.2}" fill="${k === 'peak_a' ? col(t) : 'var(--card)'}" stroke="${col(t)}" stroke-width="2"
+          data-tip="${fx(r.psi)} PSI · ${fx(r.temp_c)} °C<br><b>${k === 'peak_a' ? 'Peak' : 'Continuous'} ${fx(r[k], 2)} A</b>"/>`).join('');
+      }
+    }
+    $('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Current against pressure">${g}</svg>`;
+    $('legend').innerHTML = temps.map(t => `<span><i style="border-color:${col(t)}"></i>${fx(t)} °C</span>`).join('')
+      + '<span><i style="border-color:var(--muted)"></i>Peak</span><span><i class="d" style="border-color:var(--muted)"></i>Continuous</span>';
+    $('chart').onmousemove = (e) => { const c = e.target.closest('[data-tip]');
+      if (!c) { $('tip').hidden = true; return; }
+      $('tip').innerHTML = c.dataset.tip; $('tip').hidden = false; $('tip').style.left = (e.clientX + 12) + 'px'; $('tip').style.top = (e.clientY + 12) + 'px'; };
+    $('chart').onmouseleave = () => { $('tip').hidden = true; };
+  }
+
+  // the import: a bench sheet (CSV / xlsx), headers matched loosely, a preview, then one call
+  const HDR = [['psi', /psi|press/i], ['temp_c', /temp|°c|deg/i], ['peak_a', /peak|max/i], ['cont_a', /cont|rms|avg|steady/i], ['note', /note|comment/i]];
+  async function importFile(file) {
+    $('impFile').value = '';
+    if (!file) return;
+    $('imp').innerHTML = '<div class="imp muted">Reading…</div>';
+    try {
+      const X = await WXUpload.sheet();
+      const wb = X.read(await file.arrayBuffer(), { type: 'array' });
+      const aoa = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+      const hi = aoa.findIndex(r => r.some(c => /psi|press/i.test(String(c))));
+      if (hi < 0) throw new Error('no header row with a pressure column (PSI)');
+      const map = {};
+      aoa[hi].forEach((h, i) => { const k = HDR.find(([k, rx]) => !(k in map) && rx.test(String(h))); if (k) map[k[0]] = i; });
+      if (!('temp_c' in map)) throw new Error('no temperature column (°C)');
+      if (!('peak_a' in map) && !('cont_a' in map)) throw new Error('no current column (peak or continuous)');
+      const good = [], bad = [];
+      aoa.slice(hi + 1).forEach((r, i) => {
+        if (r.every(c => c === '' || c == null)) return;
+        const v = {}; for (const k of Object.keys(map)) v[k] = r[map[k]];
+        const num = k => v[k] === '' || v[k] == null ? null : Number(String(v[k]).replace(',', '.'));
+        const o = { psi: num('psi'), temp_c: num('temp_c'), peak_a: num('peak_a'), cont_a: num('cont_a'), note: String(v.note ?? '') };
+        const why = o.psi == null || isNaN(o.psi) ? 'no pressure' : o.temp_c == null || isNaN(o.temp_c) ? 'no temperature'
+          : (o.peak_a == null || isNaN(o.peak_a)) && (o.cont_a == null || isNaN(o.cont_a)) ? 'no current'
+          : o.peak_a != null && o.cont_a != null && o.peak_a < o.cont_a ? 'peak below continuous' : '';
+        (why ? bad : good).push(why ? `row ${hi + i + 2}: ${why}` : o);
+      });
+      $('imp').innerHTML = `<div class="imp"><div class="row"><b>${WX.esc(file.name)}</b><span class="muted">${good.length} row(s) to add${bad.length ? `, ${bad.length} skipped` : ''}</span>
+          <span class="space"></span><button class="btn" id="impNo">Cancel</button><button class="btn primary" id="impGo"${good.length ? '' : ' disabled'}>Add ${good.length} row(s)</button></div>
+        <div class="tablewrap" style="max-height:240px;overflow:auto;margin-top:10px"><table class="t"><thead><tr><th class="n">PSI</th><th class="n">°C</th><th class="n">Peak A</th><th class="n">Cont. A</th><th>Note</th></tr></thead>
+          <tbody>${good.map(o => `<tr><td class="n">${fx(o.psi)}</td><td class="n">${fx(o.temp_c)}</td><td class="n pk">${fx(o.peak_a, 2)}</td><td class="n">${fx(o.cont_a, 2)}</td><td>${WX.esc(o.note)}</td></tr>`).join('')}</tbody></table></div>
+        ${bad.length ? `<div class="skip" style="margin-top:8px">Skipped: ${bad.slice(0, 12).map(WX.esc).join(' · ')}${bad.length > 12 ? ' …' : ''}</div>` : ''}<div class="msg" id="impMsg"></div></div>`;
+      $('impNo').onclick = () => { $('imp').innerHTML = ''; };
+      $('impGo').onclick = async () => {
+        $('impGo').disabled = true;
+        try { const r = await api(`/api/eng/pages/${id}/current`, { rows: good }); WX.toast(`${r.added} row(s) added`); $('imp').innerHTML = ''; await load(); }
+        catch (x) { $('impMsg').textContent = 'Not added: ' + (x.message || x); $('impGo').disabled = false; }
+      };
+    } catch (x) { $('imp').innerHTML = `<div class="imp msg">Could not read ${WX.esc(file.name)}: ${WX.esc(x.message || x)}</div>`; }
+  }
+
+  // ---------------------------------------------------------------- a free page: notes and a small table
+  function drawFree() {
+    const D = P.data && P.data.cols ? P.data : { cols: [], rows: [] };
+    $('body').innerHTML = `<div class="grid2">${notesCard()}<section class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">Table</h2><span class="space"></span>
+      ${ED ? '<button class="btn small" id="addCol">+ Column</button> <button class="btn small" id="addRow"' + (D.cols.length ? '' : ' disabled') + '>+ Row</button>' : ''}</div>
+      <div class="tablewrap">${D.cols.length ? `<table class="t ft"><thead><tr>${D.cols.map((c, i) => `<th>${ED ? `<input data-c="${i}" value="${WX.esc(c)}" aria-label="Column name">` : WX.esc(c)}</th>`).join('')}${ED ? '<th></th>' : ''}</tr></thead>
+        <tbody>${D.rows.map((r, j) => `<tr>${D.cols.map((_, i) => `<td>${ED ? `<input data-r="${j}" data-c="${i}" value="${WX.esc(r[i] ?? '')}">` : WX.esc(r[i] ?? '')}</td>`).join('')}
+          ${ED ? `<td><button class="ib" data-delrow="${j}" aria-label="Delete this row">×</button></td>` : ''}</tr>`).join('')}</tbody></table>`
+        : `<div class="muted">${ED ? 'Add a column to start a table.' : 'No table yet.'}</div>`}</div><div class="saved" id="tsaved"></div></section></div>`;
+    wireNotes();
+    if (!ED) return;
+    const save = async (d) => { try { await api('/api/eng/pages/' + id, { data: d }, 'PUT'); P.data = d; $('tsaved').textContent = 'Saved'; } catch (x) { $('tsaved').textContent = 'Not saved: ' + x.message; } };
+    const read = () => { const d = { cols: D.cols.slice(), rows: D.rows.map(r => D.cols.map((_, i) => r[i] ?? '')) };
+      $('body').querySelectorAll('.ft input').forEach(i => { if (i.dataset.r === undefined) d.cols[+i.dataset.c] = i.value; else d.rows[+i.dataset.r][+i.dataset.c] = i.value; }); return d; };
+    $('body').querySelectorAll('.ft input').forEach(i => i.onchange = () => save(read()));
+    $('addCol').onclick = () => WXEng.ask('New column', [{ k: 'name', label: 'Column name', value: '' }], async (v) => {
+      const d = read(); d.cols.push(v.name); d.rows = d.rows.map(r => [...r, '']); await save(d); drawFree(); });
+    $('addRow').onclick = async () => { const d = read(); d.rows.push(d.cols.map(() => '')); await save(d); drawFree();
+      const last = $('body').querySelectorAll('.ft tbody tr'); const tr = last[last.length - 1]; if (tr) tr.querySelector('input').focus(); };
+    $('body').querySelectorAll('[data-delrow]').forEach(b => b.onclick = async () => { const d = read(); d.rows.splice(+b.dataset.delrow, 1); await save(d); drawFree(); });
+  }
+
+  WX.start('engineering').then(async (me) => { ME = me; await load(); })
+    .catch(e => { $('t').textContent = 'Page not found'; $('body').innerHTML = `<div class="card empty">${WX.esc(e.message || e)}</div>`; });
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-theme="whilx">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering · Whilx Data Center</title>
+<link rel="stylesheet" href="/css/wx.css">
+<style>
+  .secs { display: grid; gap: 16px; }
+  .sec h2 { display: flex; align-items: center; gap: 10px; margin: 0; }
+  .sec .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; flex: none;
+    background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+  .sec .about { color: var(--muted); font-size: 13px; margin: 4px 0 0 44px; }
+  .sechead { display: flex; align-items: flex-start; gap: 12px; }
+  .sechead .space { flex: 1; }
+  .fold { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .fold h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .fold h3 .n { color: var(--text-3); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
+  .tile { display: grid; gap: 4px; padding: 14px 16px; border-radius: 14px; background: var(--fill); color: var(--text); text-decoration: none;
+    box-shadow: inset 0 0 0 1px var(--line); transition: background-color 160ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .tile:hover { background: var(--fill-2); text-decoration: none; transform: translateY(-1px); }
+  .tile:active { transform: scale(.98); }
+  .tile b { font-size: 15px; letter-spacing: -0.01em; }
+  .tile span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .tile.add { place-items: center; color: var(--muted); font-weight: 700; box-shadow: inset 0 0 0 1px var(--line-2); background: transparent;
+    border: 0; cursor: pointer; font: inherit; min-height: 62px; }
+  .small { padding: 5px 11px; font-size: 13px; border-radius: 10px; }
+  .link { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 2px 6px; border-radius: 7px; }
+  .link:hover { background: var(--fill-2); color: var(--text); }
+  .empty2 { color: var(--muted); font-size: 13px; margin-top: 14px; }
+  @media (prefers-reduced-motion: reduce) { .tile, .tile:hover { transition: none; transform: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><h1 style="margin:0">Engineering</h1></div>
+  <p class="sub" style="margin-top:6px" id="lead">The engineering database: electrical, mechanical and pneumatic parts, with what was measured on them.</p>
+  <div class="secs" id="secs"></div>
+</main>
+<script src="/js/wx.js"></script>
+<script src="/js/eng.js"></script>
+<script>
+  const $ = (x) => document.getElementById(x);
+  let ME, TREE;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+  function draw() {
+    const ed = WXEng.canEdit(ME), dev = ME.developer;
+    $('lead').textContent = 'The engineering database: electrical, mechanical and pneumatic parts, with what was measured on them.'
+      + (ed ? '' : ' Developers and Engineering edit it.');
+    $('secs').innerHTML = WXEng.SECTIONS.map(S => {
+      const sec = TREE.sections.find(s => s.id === S.id) || { folders: [] };
+      return `<section class="card sec"><div class="sechead"><div><h2><span class="ic" aria-hidden="true">${S.icon}</span>${S.name}</h2>
+        <div class="about">${WX.esc(S.about)}</div></div><span class="space"></span>
+        ${ed ? `<button class="btn small" data-newf="${S.id}">+ Folder</button>` : ''}</div>
+        ${sec.folders.length ? sec.folders.map(f => `<div class="fold"><h3>${f.kind === 'compressors' ? '⚡ ' : ''}${WX.esc(f.name)}
+            <span class="n">${plural(f.pages.length, 'page')}</span>
+            ${ed ? `<button class="link" data-renf="${f.id}" title="Rename the folder">Rename</button>` : ''}
+            ${dev && !f.pages.length ? `<button class="link" data-delf="${f.id}" title="Delete the empty folder">Delete</button>` : ''}</h3>
+          <div class="tiles">${f.pages.map(p => `<a class="tile" href="/eng.html?id=${p.id}"><b>${WX.esc(p.name)}</b>
+              <span>${f.kind === 'compressors' ? (p.points ? plural(p.points, 'test point') : 'No current measured yet') : (p.edited_at ? 'Edited ' + WX.when(p.edited_at) : '')}</span></a>`).join('')}
+            ${ed ? `<button class="tile add" data-newp="${f.id}" data-kind="${f.kind}">+ ${f.kind === 'compressors' ? 'Compressor' : 'Page'}</button>` : ''}</div></div>`).join('')
+          : '<div class="empty2">Nothing here yet.</div>'}</section>`;
+    }).join('');
+  }
+
+  async function load() { TREE = await WX.api('/api/eng'); draw(); }
+  const post = (u, b, m = 'POST') => WX.api(u, { method: m, body: JSON.stringify(b) });
+
+  $('secs').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.newf) WXEng.ask('New folder', [
+      { k: 'name', label: 'Name', value: '' },
+      ...(b.dataset.newf === 'electrical' ? [{ k: 'kind', label: 'Holds', value: 'pages', options: [['pages', 'Pages: notes and a table'], ['compressors', 'Compressors: current at each pressure and temperature']] }] : []),
+    ], async (v) => { await post('/api/eng/folders', { section: b.dataset.newf, name: v.name, kind: v.kind || 'pages' }); await load(); });
+    if (b.dataset.renf) {
+      const f = TREE.sections.flatMap(s => s.folders).find(x => x.id === +b.dataset.renf);
+      WXEng.ask('Rename the folder', [{ k: 'name', label: 'Name', value: f.name }],
+        async (v) => { await post('/api/eng/folders/' + f.id, { name: v.name }, 'PUT'); await load(); });
+    }
+    if (b.dataset.delf && confirm('Delete this empty folder?')) post('/api/eng/folders/' + b.dataset.delf, {}, 'DELETE').then(load).catch(x => WX.toast(x.message));
+    if (b.dataset.newp) WXEng.ask(b.dataset.kind === 'compressors' ? 'New compressor' : 'New page',
+      [{ k: 'name', label: b.dataset.kind === 'compressors' ? 'Compressor, e.g. BD-08' : 'Name', value: '' }],
+      async (v) => { const r = await post('/api/eng/pages', { folder_id: +b.dataset.newp, name: v.name }); location.href = '/eng.html?id=' + r.id; });
+  };
+
+  WX.start('engineering').then(async (me) => { ME = me; await load(); })
+    .catch(e => { $('secs').innerHTML = `<div class="card empty">${WX.esc(e.message || e)}</div>`; });
+</script>
+</body>
+</html>
