@@ -43,12 +43,18 @@ CREATE TABLE IF NOT EXISTS systems (
   updates  TEXT NOT NULL DEFAULT '[]',            -- JSON [{at, by, text}]
   budget   TEXT NOT NULL DEFAULT '',
   edited   TEXT NOT NULL DEFAULT '',
-  edited_by TEXT NOT NULL DEFAULT ''
+  edited_by TEXT NOT NULL DEFAULT '',
+  compressor TEXT, count INTEGER                  -- 30.11: its compressor (Engineering > Compressors) x how many
 );
 INSERT OR IGNORE INTO systems (id, kind, vehicle) VALUES
   ('Polaris Stellantis', 'Private', 'Polaris & Stellantis'),
   ('Stellantis BD-07x3', 'Private', 'Stellantis'),
   ('Scania', 'Heavy', 'Scania & Egged');
+-- 30.11 the compressor a system is built on, and how many (Performance analysis: its current points x count).
+-- Added to the live table (once): ALTER TABLE systems ADD COLUMN compressor TEXT; ALTER TABLE systems ADD COLUMN count INTEGER;
+UPDATE systems SET compressor = 'BD-07', count = 2 WHERE id = 'Polaris Stellantis' AND compressor IS NULL;
+UPDATE systems SET compressor = 'BD-07', count = 3 WHERE id = 'Stellantis BD-07x3' AND compressor IS NULL;
+UPDATE systems SET compressor = 'ARB-Single', count = 1 WHERE id = 'Scania' AND compressor IS NULL;
 -- One row a project: its System Architecture page (30.11, the arch-ref merge). The page itself is in R2 at
 -- projects/<id>/page.html (its head = the last commit id inside it), with a copy a day in projects/<id>/old/.
 -- Added 30.11 to the live D1: this CREATE once (migrations/2026-11-30_projects.sql).
@@ -99,8 +105,10 @@ CREATE TABLE IF NOT EXISTS runs (
   tire    TEXT, tire_l REAL,                      -- the log's tire (size, from the Notes) and the unit's volume [L]
   p0 REAL, p1 REAL, temp REAL, flow REAL, rate REAL,   -- PSI start / end, unit °C, flow s, PSI/min
   curve   TEXT NOT NULL,                          -- JSON [[PSI, s from the flow start], ...] every 0.5 PSI
+  temp1   REAL,                                   -- unit °C at the run's end (30.11: Performance analysis)
   PRIMARY KEY (log_id, unit, n)
 );
+-- Added 30.11 to the live table (once): ALTER TABLE runs ADD COLUMN temp1 REAL; then POST /api/perf/backfill (src/perfmodel.ts)
 CREATE INDEX IF NOT EXISTS runs_sys ON runs(system, kind);
 
 -- The tire shapes library and the performance maps (29.11), kept here; every dashboard pulls the new ones at its

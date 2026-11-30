@@ -18,6 +18,7 @@
  */
 import { engineering } from "./eng";
 import { plans } from "./plans";
+import { perfmodel } from "./perfmodel";
 
 export interface Env {
   ASSETS: Fetcher;
@@ -142,15 +143,15 @@ const numOr = (v: any) => (typeof v === "number" && isFinite(v) ? v : null);
 async function saveRuns(env: Env, id: string, runs: any): Promise<number> {
   if (!Array.isArray(runs)) return -1;                       // an older client: the log's runs are left as they are
   const st: D1PreparedStatement[] = [env.DB.prepare("DELETE FROM runs WHERE log_id = ?").bind(id)];
-  const ins = env.DB.prepare(`INSERT OR REPLACE INTO runs (log_id, unit, n, system, kind, date, at, tire, tire_l, p0, p1, temp, flow, rate, curve)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  const ins = env.DB.prepare(`INSERT OR REPLACE INTO runs (log_id, unit, n, system, kind, date, at, tire, tire_l, p0, p1, temp, flow, rate, curve, temp1)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   for (const r of runs.slice(0, MAX_RUNS)) {
     const c = Array.isArray(r?.curve) ? r.curve.slice(0, MAX_CURVE).filter((x: any) => Array.isArray(x) && x.length === 2
       && isFinite(x[0]) && isFinite(x[1])).map((x: any) => [Number(x[0]), Number(x[1])]) : [];
     if (!KINDS_RUN.includes(r?.kind) || c.length < 2 || !Number.isInteger(r?.n)) continue;
     st.push(ins.bind(id, String(r.unit || "").slice(0, 20), r.n, String(r.system || "").slice(0, 80), r.kind,
       String(r.date || "").slice(0, 10), String(r.at || "").slice(0, 8), String(r.tire || "").slice(0, 60), numOr(r.tire_l),
-      numOr(r.p0), numOr(r.p1), numOr(r.temp), numOr(r.flow), numOr(r.rate), JSON.stringify(c)));
+      numOr(r.p0), numOr(r.p1), numOr(r.temp), numOr(r.flow), numOr(r.rate), JSON.stringify(c), numOr(r.temp1)));
   }
   await env.DB.batch(st);
   return st.length - 1;
@@ -519,6 +520,8 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
   if (eng) return eng;
   const pl = await plans(req, env.DB, url, { name: me.name, developer: dev });   // the Test Planner's library (src/plans.ts)
   if (pl) return pl;
+  const pmodel = await perfmodel(req, env, url, { name: me.name, developer: me.developer });   // Performance analysis (src/perfmodel.ts)
+  if (pmodel) return pmodel;
 
   if (p === "/api/me" && req.method === "GET") {
     const { skin, layout, view_as } = me.profile;

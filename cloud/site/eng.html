@@ -31,6 +31,9 @@
   .skip { color: var(--muted); font-size: 12px; }
   .ft input { width: 100%; padding: 6px 8px; }
   .small { padding: 5px 11px; font-size: 13px; border-radius: 10px; }
+  .tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--fill-2); }
+  .tabs button { border: 0; background: none; font: inherit; font-weight: 700; color: var(--muted); padding: 7px 16px; border-radius: 10px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
   .ft th input { font-weight: 700; }
 </style>
 </head>
@@ -45,6 +48,7 @@
 <script src="/js/wx.js"></script>
 <script src="/js/eng.js"></script>
 <script src="/js/upload.js"></script>
+<script src="/js/perfmodel.js"></script>
 <script>
   const id = +new URLSearchParams(location.search).get('id') || 0;
   const $ = (x) => document.getElementById(x);
@@ -94,8 +98,17 @@
   }
 
   // ---------------------------------------------------------------- a compressor: current at each pressure and temperature
+  // a compressor has two tabs: its Current (the test points) and Performance (its systems' rates, js/perfmodel.js)
+  let tab = 'current';
   function drawCompressor() {
-    $('body').innerHTML = `<div class="grid2">
+    const tabs = `<div class="tabs" role="tablist" style="margin:0 0 16px"><button role="tab" aria-selected="${tab === 'current'}" data-tab="current">Current</button>
+      <button role="tab" aria-selected="${tab === 'perf'}" data-tab="perf">Performance</button></div>`;
+    if (tab === 'perf') {
+      $('body').innerHTML = tabs + `<section class="card"><h2>Performance · its systems</h2><p class="muted" style="margin:-6px 0 12px;font-size:13px">The inflate and deflate rates of every system built on this compressor, from their logs, seen through one tire; and its current.</p><div id="pm"></div></section>`;
+      WXModel.mount($('pm'), { compressor: P.name });
+      return;
+    }
+    $('body').innerHTML = tabs + `<div class="grid2">
       <section class="card"><h2>Current against pressure</h2><div class="chart" id="chart"></div><div class="legend" id="legend"></div></section>
       ${notesCard()}</div>
       <section class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">Current</h2><span class="muted" id="cnt"></span><span class="space"></span>
@@ -128,6 +141,10 @@
   }
   const rowVals = (tr) => { const v = {}; tr.querySelectorAll('[data-f]').forEach(i => v[i.dataset.f] = i.value.trim()); return v; };
 
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (b && b.dataset.tab !== tab) { tab = b.dataset.tab; drawCompressor(); }
+  });
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b || !$('rows') || !$('rows').contains(b)) return;
