@@ -9,7 +9,9 @@
    graph shows PSI/min on the tire picked (PSI*L/min / its volume). Current: the compressor's points from Engineering >
    Compressors; on a system, "Whole system" multiplies them by its compressor count.
    Campaigns: a chip per campaign turns its logs' points on and off; "Logs" opens each campaign's logs to toggle one by one.
-   The median surface is worked out here from the points shown (same 1 PSI x 5 °C cells as src/perfmodel.ts grid). */
+   The median surface is worked out here from the points shown (same 1 PSI x 5 °C cells as src/perfmodel.ts grid).
+   Formulas: a closed window with the Test Planner's own formulas (js/plan_engine.js) for time, current and Ah from p1 to
+   p2, filled in with this system's map (perf/rates.json) and its compressor's current fit. */
 (function () {
   const PLOTLY = 'https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js';
   const PAL = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#6250d6', '#008300', '#e34948'];
@@ -60,7 +62,18 @@
 .wxm-camp button:hover { background: var(--fill-2); }
 .wxm-camp ul { list-style: none; margin: 6px 0 2px; padding: 6px 0 0; border-top: 1px solid var(--line); max-height: 220px; overflow: auto; }
 .wxm-camp li { padding: 2px 4px 2px 0; }
-.wxm-camp li label { font-size: 12px; }`;
+.wxm-camp li label { font-size: 12px; }
+.wxm-f { margin-top: 16px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); padding: 4px 16px; }
+.wxm-f > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 10px 0; }
+.wxm-f > summary .muted { font-weight: 500; font-size: 13px; }
+.wxm-f h4 { margin: 18px 0 4px; font-size: 14px; letter-spacing: -0.01em; }
+.wxm-f p { margin: 4px 0; font-size: 13px; line-height: 1.5; max-width: 80ch; color: var(--text-2, var(--text)); }
+.wxm-eq { font-family: "Cambria Math", "STIX Two Math", Cambria, Georgia, serif; font-size: 16px; padding: 10px 14px; margin: 8px 0;
+  border-radius: 10px; background: var(--fill-2); overflow-x: auto; white-space: nowrap; line-height: 1.7; }
+.wxm-eq i { font-style: italic; }
+.wxm-eq .num { font-family: inherit; font-variant-numeric: tabular-nums; font-style: normal; font-weight: 700; }
+.wxm-f table.t { font-size: 12px; width: auto; } .wxm-f table.t td, .wxm-f table.t th { font-variant-numeric: tabular-nums; padding: 4px 10px; }
+.wxm-f ul { margin: 4px 0; padding-left: 20px; font-size: 13px; line-height: 1.5; }`;
     document.head.appendChild(s);
   }
 
@@ -111,7 +124,8 @@
       </div>
       <div class="wxm-note">One point at each whole PSI a logged run passed, at the unit temperature of that moment; kept in PSI·L/min and shown
         for the tire picked. The surface is the median of each 1 PSI × 5 °C cell, of the points shown.${M.skipped ? ` ${M.skipped} run(s) have no tire volume and are left out: set it with ✎ in Logs.` : ''}
-        Model v${M.model_v} · <a href="${opt.system ? `/api/systems/${encodeURIComponent(opt.system)}/model` : `/api/compressors/${encodeURIComponent(opt.compressor)}/model`}" target="_blank" rel="noopener">its data (JSON)</a></div>`;
+        Model v${M.model_v} · <a href="${opt.system ? `/api/systems/${encodeURIComponent(opt.system)}/model` : `/api/compressors/${encodeURIComponent(opt.compressor)}/model`}" target="_blank" rel="noopener">its data (JSON)</a></div>
+      <details class="wxm-f" data-k="fdet"><summary>Formulas <span class="muted">· time, current and Ah from <i>p</i><sub>1</sub> to <i>p</i><sub>2</sub></span></summary><div data-k="fbody"></div></details>`;
     const q = (k) => el.querySelector(`[data-k="${k}"]`);
 
     let P;
@@ -271,6 +285,94 @@
     };
     q('L').oninput = () => { const L = +q('L').value; if (L >= 1 && L <= 2000) { S.L = L; drawRate(); } };
     drawRate(); drawCurrent();
+    q('fdet').addEventListener('toggle', () => { if (q('fdet').open && !q('fbody').dataset.done) { q('fbody').dataset.done = '1'; formulas(); } });
+
+    // The Test Planner's formulas (js/plan_engine.js step), with this system's numbers in them
+    async function formulas() {
+      q('fbody').innerHTML = '<p class="muted">Loading the maps…</p>';
+      let RATES = null;
+      try { const r = await fetch('/api/blob/perf/rates.json'); RATES = r.ok ? await r.json() : null; } catch (x) { /* no maps */ }
+      const maps = opt.system && RATES && RATES.systems ? RATES.systems[opt.system] : null;
+      const N = opt.system ? count : 1, FT = M.current_fit, sg = (v, d) => `${v < 0 ? '−' : '+'} <span class="num">${fx(Math.abs(v), d)}</span>`;
+      const iEq = (f) => !f ? '<span class="muted">no current measured yet</span>'
+        : `<span class="num">${fx(f.a, 2)}</span> ${sg(f.b, 4)}·<i>p</i>${f.form === 'psi_temp' ? ` ${sg(f.c, 4)}·<i>T</i>` : ''}`;
+      const mapTable = (m, name) => !m || !m.kp ? `<p class="muted">No ${name} map for this system yet.</p>` : `
+        <div class="tablewrap" style="max-height:none"><table class="t"><thead><tr><th>${name}</th>${m.kp.map(k => `<th class="n">${fx(k, 1)} PSI</th>`).join('')}</tr></thead>
+        <tbody><tr><td><i>R</i> [PSI·L/min]</td>${m.kr.map(r => `<td class="n">${fx(r, 0)}</td>`).join('')}</tr>
+        <tr><td>on ${S.L} L [PSI/min]</td>${m.kr.map(r => `<td class="n">${fx(r / S.L, 2)}</td>`).join('')}</tr></tbody></table></div>
+        <p class="muted" style="font-size:12px"><i>c</i> = ${fx(m.c || 0, 2)} PSI·L/min per °C from <i>T</i><sub>ref</sub> = ${fx(m.t_ref, 1)} °C ·
+          past the ends the slope is ${fx(m.b_out || 0, 2)} per PSI · <i>t</i><sub>resp</sub> = ${fx(m.resp_s || 0, 1)} s ·
+          measured ${m.span ? `${fx(m.span[0], 1)}–${fx(m.span[1], 1)}` : `${fx(m.kp[0], 1)}–${fx(m.kp[m.kp.length - 1], 1)}`} PSI</p>`;
+      q('fbody').innerHTML = `
+        <p>These are the formulas the Test Planner runs (the same code), with this ${opt.system ? 'system' : 'compressor'}'s numbers filled in where the Data Center has them.</p>
+        <h4>What goes in</h4>
+        <ul><li><i>p</i><sub>1</sub>, <i>p</i><sub>2</sub>: start and end pressure [PSI, gauge] · <i>T</i>: unit temperature [°C] · <i>V</i>: tire volume [L]</li>
+          <li><i>R</i>(<i>p</i>, <i>T</i>): the system's rate [PSI·L/min], from its measured map · <i>N</i>: compressors in the system${opt.system ? ` (<b>${N}</b> here)` : ''}</li>
+          <li><i>I</i>(<i>p</i>, <i>T</i>): one compressor's current [A], from its fit in Engineering</li></ul>
+
+        <h4>1 · The rate on a tire</h4>
+        <div class="wxm-eq"><i>R</i>(<i>p</i>, <i>T</i>) = <i>R</i><sub>map</sub>(<i>p</i>) + <i>c</i>·(<i>T</i> − <i>T</i><sub>ref</sub>) &nbsp;&nbsp;[PSI·L/min]
+          &nbsp;&nbsp;&nbsp;&nbsp; <i>dp</i>/<i>dt</i> = <i>R</i>(<i>p</i>, <i>T</i>) / <i>V</i> &nbsp;&nbsp;[PSI/min]</div>
+        <p>The rate is kept per system, not per tire: <i>R</i> is close to the compressors' free-air flow × 14.7 PSI, so it does not
+          depend on the tire. Divided by the tire's volume it gives the PSI/min on that tire. <i>R</i><sub>map</sub> is a straight line between
+          the map's knots; <i>c</i> moves it with temperature.</p>
+        ${opt.system ? mapTable(maps && maps.inflate, 'Inflate') + mapTable(maps && maps.deflate, 'Deflate') : '<p class="muted">Each system on this compressor has its own map: open the system to see it.</p>'}
+
+        <h4>2 · Time from <i>p</i><sub>1</sub> to <i>p</i><sub>2</sub></h4>
+        <div class="wxm-eq"><i>t</i> = <i>t</i><sub>resp</sub> + <i>V</i> · ∫<sub><i>p</i><sub>1</sub></sub><sup><i>p</i><sub>2</sub></sup> <i>dp</i> / <i>R</i>(<i>p</i>, <i>T</i>)</div>
+        <p>From <i>dt</i> = <i>V</i>·<i>dp</i> / <i>R</i>. The way is cut at the map's knots; on each piece from <i>p</i><sub>a</sub> to <i>p</i><sub>b</sub>
+          <i>R</i> is a straight line from <i>R</i><sub>a</sub> to <i>R</i><sub>b</sub>, so the integral is exact:</p>
+        <div class="wxm-eq"><i>t</i><sub>piece</sub> = 60 · <i>V</i> · (<i>p</i><sub>b</sub> − <i>p</i><sub>a</sub>) / (<i>R</i><sub>b</sub> − <i>R</i><sub>a</sub>) · ln(<i>R</i><sub>b</sub> / <i>R</i><sub>a</sub>) &nbsp;&nbsp;[s]
+          &nbsp;&nbsp;&nbsp;&nbsp; and when <i>R</i><sub>a</sub> = <i>R</i><sub>b</sub>: &nbsp; 60 · <i>V</i> · (<i>p</i><sub>b</sub> − <i>p</i><sub>a</sub>) / <i>R</i><sub>a</sub></div>
+        <p><i>t</i><sub>resp</sub> is the system's response time before the air starts to flow. A deflate is the same with the deflate map,
+          <i>p</i><sub>2</sub> &lt; <i>p</i><sub>1</sub>. If the rate reaches 0 on the way, there is no time: the system cannot get there.</p>
+
+        <h4>3 · Current at a pressure</h4>
+        <div class="wxm-eq"><i>I</i><sub>cont</sub>(<i>p</i>, <i>T</i>) = <i>N</i> · ( ${iEq(FT && FT.cont)} ) &nbsp;&nbsp;[A]</div>
+        <div class="wxm-eq"><i>I</i><sub>peak</sub>(<i>p</i>, <i>T</i>) = <i>N</i> · ( ${iEq(FT && FT.peak)} ) &nbsp;&nbsp;[A]</div>
+        <p>A straight-line fit of the points measured on ${E(comp || opt.compressor || 'the compressor')}${FT && FT.psi ? `, over ${fx(FT.psi[0], 0)}–${fx(FT.psi[1], 0)} PSI` : ''}${FT && FT.cont && FT.cont.r2 != null ? ` (continuous R² ${fx(FT.cont.r2, 3)})` : ''}.
+          Past those points it is an extrapolation. The peak of an inflate is <i>I</i><sub>peak</sub> at <i>p</i><sub>2</sub>, the highest pressure;
+          use it for fuses, wiring and the BMS limit.</p>
+
+        <h4>4 · Ah from <i>p</i><sub>1</sub> to <i>p</i><sub>2</sub></h4>
+        <div class="wxm-eq">Ah = ∫ <i>I</i><sub>cont</sub> <i>dt</i> / 3600 = <i>N</i> / 3600 · [ <i>t</i><sub>resp</sub>·<i>I</i>(<i>p</i><sub>1</sub>) + Σ<sub>pieces</sub> <i>t</i><sub>piece</sub>·<i>I</i>((<i>p</i><sub>a</sub> + <i>p</i><sub>b</sub>)/2) ]</div>
+        <p>Each piece of time from step 2 is charged at the continuous current of its middle pressure, and the response time at the start
+          pressure. With the current a straight line in pressure this is very close to the exact integral
+          <i>N</i>·<i>V</i>/60 · ∫ <i>I</i>/<i>R</i> <i>dp</i> [Ah]. For Wh, multiply by the pack voltage.</p>
+
+        <h4>How these formulas were designed</h4>
+        <p><b>Start from the physics.</b> At a fixed volume and temperature, the pressure in a tire rises in step with the air pushed into it
+          (ideal gas). A compressor delivering <i>Q</i> litres of free air a minute raises a <i>V</i> litre tire by
+          <i>dp</i>/<i>dt</i> = 14.7·<i>Q</i>/<i>V</i> PSI/min. So <i>R</i> = (PSI/min) × <i>V</i> belongs to the system, not the tire. That is why every
+          logged run is stored in PSI·L/min: runs on different tires land on one map, and any tire is read off it by dividing by its volume.</p>
+        <p><b>Let the logs give the shape, not a guess.</b> <i>Q</i> falls as the pressure rises, and how it falls depends on the compressor,
+          hoses and valves. So no curve is assumed. The logged runs are cut into pressure steps. Each step becomes one knot: the median pressure
+          and the median rate of every run that passed it. Medians, so one odd run does not pull the map. Between knots the rate is a
+          straight line.</p>
+        <p><b>Temperature only when the data shows it.</b> Each run's distance from the map is set against its unit temperature, one point a run.
+          A straight line through those gives <i>c</i>, per °C from <i>T</i><sub>ref</sub> (the runs' median temperature). It is used only when
+          it is at least 2 standard errors from 0 and there are 5 or more runs over 2 °C or more; otherwise <i>c</i> = 0. With <i>c</i> in, the
+          knots are worked out again at <i>T</i><sub>ref</sub>.</p>
+        <p><b>Past the measured pressures, only a clear slope.</b> Beyond the end knots the map goes on with the slope of a straight line through
+          the knots (weighted by runs), only when there are 5 or more knots and the slope is 2 standard errors from 0. Otherwise the end
+          rate is held flat.</p>
+        <p><b>Integrate exactly, not in small time steps.</b> With <i>R</i> a straight line on each piece, ∫ <i>dp</i>/<i>R</i> has a closed form,
+          the logarithm in step 2. The time is exact for the map, however long the step, and the Python tool (perf_tool.py) and this page give
+          the same seconds (perf_verify.py checks them against each other). <i>t</i><sub>resp</sub> is the median time from the command to the
+          air flowing, over the system's runs.</p>
+        <p><b>Current: as simple as the points allow.</b> Compressor current rises close to straight with the pressure it pushes against, so
+          <i>I</i> is a least-squares plane <i>a</i> + <i>b</i>·<i>p</i> + <i>c</i>·<i>T</i>. With points at one temperature only it is a line in <i>p</i>,
+          and with a single point a constant. Peak and continuous are fitted separately. A straight line keeps the extrapolation past the
+          measured pressures sane, where a higher-order curve would bend away.</p>
+        <p><b>Ah reuses the time pieces.</b> Charge is current × time. The time is already cut into pieces, so each piece is charged at the
+          current of its middle pressure. With <i>I</i> straight in <i>p</i> and pieces a few PSI wide this is within a fraction of a percent of the
+          exact integral.</p>
+
+        <h4>What it leaves out</h4>
+        <ul><li><i>T</i> is one number for the whole inflate; the unit warms as it works, so a long inflate reads a little optimistic.</li>
+          <li>The tire's volume is taken as fixed and its air at constant temperature.</li>
+          <li>Hoses and valves are already in <i>R</i>, since it is measured on the whole system.</li></ul>`;
+    }
   }
 
   window.WXModel = { load, mount };
