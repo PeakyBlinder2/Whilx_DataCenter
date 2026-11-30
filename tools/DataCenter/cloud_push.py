@@ -102,7 +102,7 @@ def runs_of(rec):
                     continue
                 out.append(dict(unit=u["id"], n=q["n"], system=u.get("perf_system") or "", kind=kind,
                                 date=rec.get("date") or "", at=_t_of(rec.get("start"), q.get("t")), tire=tire[:60],
-                                tire_l=u.get("tire_l"), p0=q.get("p0"), p1=q.get("p1"), temp=q.get("T0"),
+                                tire_l=u.get("tire_l"), p0=q.get("p0"), p1=q.get("p1"), temp=q.get("T0"), temp1=q.get("T1"),
                                 flow=q.get("flow"), rate=q.get("rate"), curve=c))
     return out
 

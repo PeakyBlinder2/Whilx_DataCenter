@@ -7,6 +7,13 @@
 <style>
   .cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; margin-bottom: 16px; }
   .txt { white-space: pre-wrap; }
+  details#pa > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  details#pa > summary::-webkit-details-marker { display: none; }
+  details#pa > summary::after { content: '⌄'; color: var(--muted); transition: transform 160ms ease; }
+  details#pa[open] > summary::after { transform: rotate(180deg); }
+  details#pa .space { flex: 1; }
+  .pen { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px 6px; border-radius: 7px; }
+  .pen:hover { background: var(--fill-2); color: var(--text); }
   .up { padding: 10px 0; border-bottom: 1px solid var(--line); } .up:last-child { border: 0; }
   @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
 </style>
@@ -25,12 +32,18 @@
   <section class="card" style="margin-bottom:16px"><h2>Performance · how long did it take?</h2>
     <div id="perf"></div>
   </section>
+  <details class="card" id="pa" style="margin-bottom:16px">
+    <summary class="pa-sum"><h2 style="display:inline;margin:0">Performance analysis</h2> <span class="muted" id="paN"></span>
+      <span class="space"></span><span class="muted" id="paComp"></span></summary>
+    <div id="paBody" style="margin-top:14px"></div>
+  </details>
   <section class="card"><h2>Logs on this system</h2>
     <div class="tablewrap"><table class="t"><thead><tr><th>Date</th><th>Name</th><th>Type</th><th>Units</th><th class="n">Inflate PSI/min</th><th class="n">Deflate PSI/min</th></tr></thead><tbody id="logs"></tbody></table></div>
   </section>
 </main>
 <script src="/js/wx.js"></script>
 <script src="/js/perf.js"></script>
+<script src="/js/perfmodel.js"></script>
 <script>
   const id = new URLSearchParams(location.search).get('id') || '';
   const $ = (x) => document.getElementById(x);
@@ -77,7 +90,44 @@
       (p.logos || []).slice(0, 3).map(l => `<img src="/projects/${encodeURIComponent(p.id)}/logos/${encodeURIComponent(l.k)}" alt="" style="height:14px;width:auto;background:#fff;border-radius:3px;padding:1px 3px">`).join('') +
       `${WX.esc(p.title)}</a>`).join('');
   }
-  WX.start('systems').then((me) => { ME = me; WXPerf.mount(document.getElementById('perf'), { me, system: id }); return load(); }).catch(() => { $('t').textContent = 'System not found'; });
+  // ---- Performance analysis (js/perfmodel.js): the summary from the model now, the graphs the first time it opens
+  async function analysis() {
+    let M;
+    try { M = await WXModel.load({ system: id }); } catch (x) { $('paN').textContent = ''; return; }
+    const temps = new Set(M.rates.filter(r => r.temp != null).map(r => Math.round(r.temp))).size;
+    $('paN').textContent = `${M.rates.length.toLocaleString()} points · ${temps} temperatures · ${M.current.length} current points`;
+    $('paComp').innerHTML = (M.compressor ? `${WX.esc(M.compressor)} × ${M.count}` : 'No compressor set')
+      + (ME.developer ? ' <button class="pen" type="button" id="paEd" title="Set the compressor this system is built on" aria-label="Set the compressor">✎</button>' : '');
+    if (ME.developer) $('paEd').onclick = (e) => { e.preventDefault(); e.stopPropagation(); compressorSheet(M); };
+  }
+  async function compressorSheet(M) {
+    let names = [];
+    try { const t = await WX.api('/api/eng'); names = t.sections.flatMap(s => s.folders).filter(f => f.kind === 'compressors').flatMap(f => f.pages.map(p => p.name)); } catch (x) {}
+    const d = document.createElement('dialog');
+    d.style.cssText = 'border:0;padding:22px 24px;border-radius:20px;width:min(380px,calc(100vw - 32px));color:var(--text);background:var(--menu);box-shadow:var(--shadow)';
+    d.innerHTML = `<form><h3 style="margin:0 0 14px">Compressor of ${WX.esc(id)}</h3>
+      <label class="f"><span>Compressor</span><select data-k="c"><option value="">None</option>${names.map(n => `<option${n === M.compressor ? ' selected' : ''}>${WX.esc(n)}</option>`).join('')}</select></label>
+      <label class="f"><span>How many</span><input data-k="n" type="number" min="1" max="12" step="1" value="${M.count || 1}"></label>
+      <div data-k="m" style="font-size:12px;min-height:1em;color:#d13b52"></div>
+      <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" type="button" data-k="no">Cancel</button><button class="btn primary">Save</button></div></form>`;
+    document.body.appendChild(d);
+    const k = (x) => d.querySelector(`[data-k="${x}"]`);
+    d.addEventListener('close', () => d.remove());
+    k('no').onclick = () => d.close();
+    d.querySelector('form').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await WX.api(`/api/systems/${encodeURIComponent(id)}/compressor`, { method: 'PUT', body: JSON.stringify({ compressor: k('c').value, count: +k('n').value }) });
+        d.close(); $('paBody').innerHTML = ''; mounted = false; await analysis(); if ($('pa').open) openAnalysis();
+      } catch (x) { k('m').textContent = 'Not saved: ' + (x.message || x); }
+    };
+    d.showModal();
+  }
+  let mounted = false;
+  function openAnalysis() { if (!mounted) { mounted = true; WXModel.mount($('paBody'), { system: id }); } }
+  $('pa').addEventListener('toggle', () => { if ($('pa').open) openAnalysis(); });
+
+  WX.start('systems').then((me) => { ME = me; WXPerf.mount(document.getElementById('perf'), { me, system: id }); analysis(); return load(); }).catch(() => { $('t').textContent = 'System not found'; });
 </script>
 </body>
 </html>

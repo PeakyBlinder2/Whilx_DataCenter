@@ -72,7 +72,7 @@
     for (const u of rec.units || []) for (const kind of ['inflate', 'deflate']) for (const q of ((u[kind] || {}).runs || [])) {
       if (!q.curve || q.curve.length < 2 || q.n == null) continue;
       out.push({ unit: u.id, n: q.n, system: u.perf_system || '', kind, date: rec.date || '', at: tOf(rec.start, q.t), tire,
-        tire_l: u.tire_l, p0: q.p0, p1: q.p1, temp: q.T0, flow: q.flow, rate: q.rate, curve: q.curve });
+        tire_l: u.tire_l, p0: q.p0, p1: q.p1, temp: q.T0, temp1: q.T1, flow: q.flow, rate: q.rate, curve: q.curve });
     }
     return out;
   }
