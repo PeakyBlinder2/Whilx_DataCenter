@@ -164,3 +164,16 @@ INSERT INTO eng_pages (folder_id, name, by, at, edited_by, edited_at)
   SELECT f.id, c.name, 'seed', '2026-11-30T00:00:00', 'seed', '2026-11-30T00:00:00'
   FROM eng_folders f, (SELECT 'ARB-Single' AS name UNION ALL SELECT 'BD-07') c
   WHERE f.kind = 'compressors' AND NOT EXISTS (SELECT 1 FROM eng_pages p WHERE p.folder_id = f.id AND p.name = c.name);
+
+-- The Test Planner's library (30.11, src/plans.ts): one row a saved plan. data = {settings, days: [{..., steps, runs}]}.
+-- Added to the live D1 once: migrations/2026-12-01_test_plans.sql.
+CREATE TABLE IF NOT EXISTS test_plans (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  title      TEXT NOT NULL,
+  system     TEXT NOT NULL DEFAULT '',            -- systems.id: its maps give the times
+  project    TEXT NOT NULL DEFAULT '',            -- projects.id, or none
+  by         TEXT NOT NULL DEFAULT '', at TEXT NOT NULL DEFAULT '',
+  edited_by  TEXT NOT NULL DEFAULT '', edited_at TEXT NOT NULL DEFAULT '',   -- a save must start from edited_at
+  data       TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS test_plans_sys ON test_plans (system);

@@ -21,6 +21,22 @@
   .tag { font-size: 19px; color: var(--muted); margin: 14px 0 22px; max-width: 34em; opacity: 0; animation: rise 700ms var(--ease) 520ms forwards; }
   .hero .row { opacity: 0; animation: rise 700ms var(--ease) 680ms forwards; }
   .latest td:first-child { white-space: nowrap; }
+  /* the Test Planner, beside "your last upload" (30.11): a big button with the planner's animated mark */
+  #stats { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.8fr); }
+  .plan-cta { display: flex; align-items: center; gap: 22px; padding: 22px 26px; color: var(--text); text-decoration: none;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent-hi) 22%, var(--card)), color-mix(in srgb, var(--accent-lo) 10%, var(--card)));
+    box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent), var(--shadow);
+    transition: transform 200ms var(--ease); }
+  .plan-cta:hover { transform: translateY(-2px); text-decoration: none; }
+  .plan-cta:active { transform: scale(.985); }
+  .plan-cta .wxpl { width: 92px; height: 92px; flex: none; }
+  .plan-cta b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+  .plan-cta span { color: var(--muted); font-size: 14px; }
+  .plan-cta .go { margin-left: auto; font-size: 30px; color: var(--accent); font-weight: 700; transition: transform 200ms var(--ease); }
+  .plan-cta:hover .go { transform: translateX(4px); }
+  @media (max-width: 1100px) { #stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .plan-cta { grid-column: 1 / -1; } }
+  @media (max-width: 820px) { #stats { grid-template-columns: 1fr; } .plan-cta .wxpl { width: 68px; height: 68px; } .plan-cta b { font-size: 24px; } }
+  @media (prefers-reduced-motion: reduce) { .plan-cta, .plan-cta:hover, .plan-cta .go { transform: none; } }
   @media (max-width: 820px) { .hero { grid-template-columns: 1fr; padding: 24px; } .wheel { width: 220px; height: 220px; margin: 0 auto; } .word { font-size: 56px; } }
 </style>
 </head>
@@ -78,6 +94,8 @@
         v.prev ? '/logs.html?since=' + encodeURIComponent(v.prev) : '/logs.html'),
       mine ? card(`<span style="font-size:20px">${WX.esc(mine.name)}</span>`, `your last upload, ${WX.when(mine.uploaded)}`, '/log.html?id=' + encodeURIComponent(mine.id))
            : card('–', 'your last upload: none yet (Logs → Upload log)', '/logs.html'),
+      `<a class="card plan-cta" href="/planner.html">${WX.PLAN_LOGO(92)}<div><b>Test Planner</b>
+        <span>Plan a test day by day: time from the measured maps, Ah from the compressors' current</span></div><span class="go" aria-hidden="true">→</span></a>`,
     ].join('');
     const rows = [...L.logs].sort((a, b) => String(b.uploaded_cloud || '').localeCompare(String(a.uploaded_cloud || ''))).slice(0, 8);
     document.getElementById('latest').innerHTML = rows.length ? rows.map(l => `<tr class="go" onclick="location.href='/log.html?id=${encodeURIComponent(l.id)}'">

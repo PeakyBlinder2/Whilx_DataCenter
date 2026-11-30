@@ -184,3 +184,30 @@ iframe.view { width: 100%; height: calc(100vh - 220px); min-height: 520px; borde
   h1 { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* The Test Planner mark (30.11): a tire with a pressure gauge inside. It draws in once; on hover / focus of its link
+   the tread turns and the needle breathes. Nothing moves under reduced motion. Markup: WX.PLAN_LOGO. */
+.wxpl { display: block; overflow: visible; }
+.wxpl .tire { fill: none; stroke: url(#wxplg); stroke-width: 9; stroke-dasharray: 164; stroke-dashoffset: 164;
+  animation: wxpl-draw 900ms var(--ease) 80ms forwards; }
+.wxpl .tread { fill: none; stroke: var(--on-accent); stroke-opacity: .55; stroke-width: 2.2; stroke-dasharray: 2.4 5.8;
+  transform-origin: 32px 32px; opacity: 0; animation: wxpl-in 400ms var(--ease) 700ms forwards; }
+.wxpl .gauge { fill: none; stroke: var(--line-2); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 66 88;
+  transform-origin: 32px 32px; transform: rotate(135deg); }
+.wxpl .fillarc { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0 88;
+  transform-origin: 32px 32px; transform: rotate(135deg); animation: wxpl-fill 800ms var(--ease) 420ms forwards; }
+.wxpl .needle { stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; transform-origin: 32px 32px;
+  transform: rotate(-135deg); animation: wxpl-needle 800ms var(--ease) 420ms forwards; }
+.wxpl .hub { fill: var(--text); }
+@keyframes wxpl-draw { to { stroke-dashoffset: 0; } }
+@keyframes wxpl-in { to { opacity: 1; } }
+@keyframes wxpl-fill { to { stroke-dasharray: 48 88; } }
+@keyframes wxpl-needle { to { transform: rotate(60deg); } }
+@keyframes wxpl-spin { to { transform: rotate(360deg); } }
+@keyframes wxpl-breathe { 0%, 100% { transform: rotate(60deg); } 50% { transform: rotate(78deg); } }
+a:hover .wxpl .tread, a:focus-visible .wxpl .tread { animation: wxpl-in 1ms forwards, wxpl-spin 2.6s linear infinite; }
+a:hover .wxpl .needle, a:focus-visible .wxpl .needle { animation: wxpl-breathe 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .wxpl .tire { animation: none; stroke-dashoffset: 0; } .wxpl .tread { animation: none !important; opacity: 1; }
+  .wxpl .fillarc { animation: none; stroke-dasharray: 48 88; } .wxpl .needle { animation: none !important; transform: rotate(60deg); }
+}

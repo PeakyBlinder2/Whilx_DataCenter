@@ -17,6 +17,7 @@
  *   D1  eng_folders, eng_pages, eng_current: the Engineering database (src/eng.ts, 30.11)
  */
 import { engineering } from "./eng";
+import { plans } from "./plans";
 
 export interface Env {
   ASSETS: Fetcher;
@@ -516,6 +517,8 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
   const dev = me.mode === "developer";
   const eng = await engineering(req, env.DB, p, me);   // the Engineering database (src/eng.ts)
   if (eng) return eng;
+  const pl = await plans(req, env.DB, url, { name: me.name, developer: dev });   // the Test Planner's library (src/plans.ts)
+  if (pl) return pl;
 
   if (p === "/api/me" && req.method === "GET") {
     const { skin, layout, view_as } = me.profile;

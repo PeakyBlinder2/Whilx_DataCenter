@@ -220,16 +220,14 @@ ins{color:var(--good);text-decoration:none;font-weight:600}
 .att a:hover .nm{text-decoration:underline}
 .att .x{width:24px;height:24px;font-size:17px}
 .dcbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:0 0 12px;margin:0 0 12px;border-bottom:1px solid var(--line-2)}
-.dcback{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;transition:transform 160ms var(--ease-out),border-color 150ms ease}
-.dcback:hover{border-color:var(--accent);color:var(--accent)}.dcback:active{transform:scale(.97)}
 .clogos{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
-.clogo{height:34px;display:grid;place-items:center;background:#fff;border-radius:8px;padding:4px 10px;box-shadow:inset 0 0 0 1px var(--line);flex:none}
-.clogo img{max-height:24px;max-width:96px;width:auto;object-fit:contain}
+.clogo{height:50px;display:grid;place-items:center;background:#fff;border-radius:10px;padding:6px 14px;box-shadow:inset 0 0 0 1px var(--line);flex:none}
+.clogo img{height:36px;max-width:150px;width:auto;object-fit:contain}
 .dcbar .cm-who{margin-left:auto}
 .btn,.ib,.login,.drop{transition:transform 160ms var(--ease-out),background-color 150ms ease,border-color 150ms ease}
 .btn:active,.ib:active,.login:active,.drop:active{transform:scale(.97)}
 @media (max-width:760px){.cm-2{grid-template-columns:1fr}}
-@media (max-width:520px){.clogo:nth-child(n+3){display:none}}
+@media (max-width:520px){.clogo{height:40px;padding:5px 10px}.clogo img{height:28px;max-width:110px}.clogo:nth-child(n+3){display:none}}
 .saved{position:fixed;z-index:61;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);opacity:0;display:flex;align-items:center;gap:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px var(--shade);padding:12px 20px 12px 14px;transition:opacity .2s ease,transform .2s ease}
 .saved.in{opacity:1;transform:translate(-50%,0)}
 .saved.out{opacity:0;transform:translate(-50%,-8px)}
@@ -332,6 +330,46 @@ ins{color:var(--good);text-decoration:none;font-weight:600}
   .row.edit>:nth-child(2){grid-column:1/-1;grid-row:2}
 }
 @media (prefers-reduced-motion:reduce){.flash{animation:none}*{scroll-behavior:auto!important}}
+
+/* In the Data Center (html.dc, set once sar/ping says dc and /css/wx.css has loaded): the project is a room in the
+   site's building. The site's sheet comes in as @layer wx, so every rule above still wins where it says something;
+   the page tokens are mapped onto the person's skin (html[data-theme], 5 skins), frames are the site's glass cards
+   and the nav buttons its primary buttons. The laptop backup never gets the class and keeps the look above. */
+html.dc{color-scheme:light}
+html.dc[data-theme="dark"],html.dc[data-theme="halva-night"]{color-scheme:dark}
+html.dc body{background:transparent;
+  --ink:var(--text); --accent-ink:var(--on-accent); --accent-soft:color-mix(in srgb,var(--accent) 14%,transparent);
+  --panel:var(--menu); --line-2:var(--fill-2); --good:var(--ok);
+  --mark:#f2c53d; --mark-soft:#fff4c9; --tbd:#fff7d6; --avb:90%; --avf:30%;
+  --shade:rgba(20,40,50,.20); --scrim:rgba(16,28,34,.36)}
+html.dc[data-theme="dark"] body,html.dc[data-theme="halva-night"] body{
+  --mark:#d9ad2b; --mark-soft:#3d3413; --tbd:#2f2a16; --avb:26%; --avf:84%; --shade:rgba(0,0,0,.5); --scrim:rgba(0,0,0,.55)}
+html.dc .wrap{max-width:1272px;padding-top:22px}
+html.dc .logo{display:none}
+html.dc header.wx a{overflow-wrap:normal}
+html.dc #app main{max-width:none;margin:0;padding:0}
+html.dc .frame,html.dc .tblwrap{background:var(--card);border:0;border-radius:var(--radius);
+  -webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--rim-2),var(--shadow)}
+html.dc .tblwrap{border-radius:14px}
+html.dc .sheet th,html.dc .tp th{background:var(--fill-2)}
+html.dc .col{padding:18px 22px 24px}
+html.dc .ctitle{font-weight:700;letter-spacing:-.015em}
+html.dc .ptitle{letter-spacing:-.025em}
+html.dc .sub{color:inherit}
+html.dc .empty{padding:0;text-align:inherit}
+html.dc #app input,html.dc #app select,html.dc #app textarea,html.dc .modal input,html.dc .modal textarea,html.dc .modal select{box-shadow:none}
+html.dc .toast:not(#wxToast){opacity:1;font-weight:600}
+html.dc .ib{border-radius:12px}html.dc .ib:hover{background:var(--fill-2)}
+html.dc .btn{border-radius:12px;font-weight:700}
+html.dc .btn:not(.ghost){background:linear-gradient(160deg,var(--accent-hi),var(--accent-lo));color:var(--on-accent);box-shadow:0 10px 22px -12px var(--glow)}
+html.dc .navbtn{display:grid;place-items:center;border-radius:14px;font-weight:700;font-size:17px;text-decoration:none;
+  background:linear-gradient(160deg,var(--accent-hi),var(--accent-lo));color:var(--on-accent);box-shadow:0 10px 22px -12px var(--glow);
+  transition:transform 160ms var(--ease-out),filter 150ms ease}
+html.dc .navbtn:active{transform:scale(.97)}
+html.dc .dcbar{border-bottom:0;padding:0;margin:0 0 14px}
+html.dc .clogo{box-shadow:inset 0 0 0 1px var(--line),var(--shadow)}
+html.dc .drawer,html.dc .modal,html.dc .pop,html.dc .menu,html.dc .ebar,html.dc .saved{border-color:var(--line)}
+html.dc .modal,html.dc .pop,html.dc .ebar{border-radius:var(--radius)}
 </style><div id="app"></div><script type="application/json" id="sar-icons">@@ICONS@@</script><script type="application/json" id="sar-state">@@STATE@@</script><script id="sar-app">
 (function () {
 'use strict';
@@ -456,7 +494,7 @@ function renderHeader() {
   var withTable = p === 'tables' || (pg && pg.table);
   var editTitle = !ui.who ? 'Edit (log in first)' : ui.mode === 'readonly' ? 'View only' : ui.edit ? 'Leave edit mode' : 'Edit';
   var logos = ui.dc && ui.dc.project && ui.dc.project.logos || [];
-  var bar = ui.dc ? '<div class="dcbar"><a class="dcback" href="' + esc(ui.dc.home || '/') + '" title="Back to the Data Center">← Data Center</a>' +
+  var bar = ui.dc ? '<div class="dcbar">' +
     (logos.length ? '<span class="clogos">' + logos.map(function (l) { return '<span class="clogo" title="' + esc(l.name) + '"><img src="logos/' + encodeURIComponent(l.k) + '" alt="' + esc(l.name) + '"></span>'; }).join('') + '</span>' : '') +
     '<span class="cm-who">' + (ui.who ? avatar(ui.who) + '<b>' + esc(ui.who) + '</b>' : '<span class="muted">Not signed in</span>') + '</span></div>' : '';
   return bar + '<header class="top"><div class="top-l"><img class="logo" src="' + ICON.logo + '" alt="Whilx">' +
@@ -489,6 +527,8 @@ function renderNav() {
   if (ui.page === 'tables') return '<nav class="bnav"><span class="navbtn empty"></span><span class="navbtn empty"></span><button class="navbtn" data-act="table">Back to ' + esc(pageName(ui.back)) + '</button></nav>';
   var pg = SC().pages[ui.page]; if (!pg || !pg.nav.some(Boolean)) return '';
   return '<nav class="bnav" style="--nn:' + pg.nav.length + '" aria-label="Pages">' + pg.nav.map(function (to) {
+    if (to === 'testplan' && ui.dc && ui.dc.project)       // the Data Center's Test Planner; this page's own Test Plan stays for the laptop backup
+      return '<a class="navbtn" href="/planner.html?project=' + encodeURIComponent(ui.dc.project.id) + '">' + esc(pageName(to)) + '</a>';
     return to ? '<button class="navbtn" data-act="nav" data-to="' + to + '">' + esc(pageName(to)) + '</button>' : '<span class="navbtn empty" aria-hidden="true"></span>';
   }).join('') + '</nav>';
 }
@@ -1379,13 +1419,24 @@ document.addEventListener('keydown', function (e) {
 window.addEventListener('resize', function () { if (ui.pop) placePop(); });
 
 /* ===== start ========================================================================= */
+/* In the Data Center: the site's sheet (as @layer wx, so this page's own rules still win), its top bar, the signed-in
+   name and the person's skin (WX.start). html.dc switches the bridge style on only once the sheet is in. */
+function dcLook() {
+  var st = document.createElement('style');
+  st.onload = function () { document.documentElement.classList.add('dc'); };
+  st.textContent = '@import url("/css/wx.css") layer(wx);';
+  document.head.appendChild(st);
+  var sc = document.createElement('script'); sc.src = '/js/wx.js';
+  sc.onload = function () { if (window.WX) window.WX.start('systems').catch(function () {}); };
+  document.head.appendChild(sc);
+}
 if (hasClaude) {
   window.claude.use('artifact').then(function (a) { art = a; ui.mode = a ? 'artifact' : 'readonly'; readyRes(); soft(); }, function () { ui.mode = 'readonly'; readyRes(); soft(); });
   window.claude.use('assets').then(function (a) { assets = a || null; if (ui.edit) soft(); }, function () {});
 } else if (/^https?:$/.test(location.protocol)) {
   fetch('sar/ping', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     if (j && j.ok) { ui.mode = 'server'; serverFile = j.file || PAGE_FILE; }
-    if (j && j.dc) { ui.dc = j; ui.who = j.who || null; }
+    if (j && j.dc) { ui.dc = j; ui.who = j.who || null; dcLook(); }
     else if (cloudHome()) ui.mode = 'readonly';     // the laptop backup of a project kept in the Data Center
   }).catch(function () {}).then(function () { readyRes(); soft(); });
 } else { if (cloudHome()) ui.mode = 'readonly'; readyRes(); }

@@ -373,8 +373,41 @@ def main():
           f"{s:.2f} s")
     check("  ... a run under 3 PSI has no curve",
           lv.run_curve(t4, 0.5 + t4 / 60.0, dict(kind="INF", t_flow=0.0, t_end=60.0, p0=0.5, p1=1.5)) == [])
+    planner_engine()
     print(f"\n{N_OK} OK, {N_FAIL} FAIL")
     return 1 if N_FAIL else 0
+
+
+def planner_engine():
+    """The online Test Planner (cloud/site/js/plan_engine.js) times steps on the same maps: it must agree with
+    flow_s to 0.1 s, both directions, inside and past the measured span (needs node; skipped without it)."""
+    import json
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        print("  (node not found: the Test Planner check is skipped)")
+        return
+    rates = json.loads((ROOT / "tools" / "Perf" / "rates.json").read_text(encoding="utf-8"))
+    cases = []
+    for s, v in rates["systems"].items():
+        for d in ("inflate", "deflate"):
+            m = v.get(d)
+            if not m or not m.get("kp"):
+                continue
+            lo, hi = m["span"]
+            L = m.get("tire_l_med") or 70.0
+            for a, b in ((lo + 0.5, hi - 0.5), (lo + 2, lo + 6), (lo - 2, hi + 2)):
+                p0, p1 = (a, b) if d == "inflate" else (b, a)
+                for T in (None, 30.0):
+                    cases.append(dict(s=s, d=d, p0=p0, p1=p1, T=T, L=L, py=pt.flow_s(pt.per_tire(m, L), p0, p1, T)))
+    eng = (ROOT / "cloud" / "site" / "js" / "plan_engine.js").as_posix()
+    js = (f"const E=require({json.dumps(eng)});const r={json.dumps(rates['systems'])};const c={json.dumps(cases)};"
+          "console.log(JSON.stringify(c.map(x=>E.flowS(r[x.s][x.d],x.p0,x.p1,x.T,x.L))))")
+    out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    bad = [c for c, j in zip(cases, out) if not ((c["py"] is None and j is None) or
+                                                (c["py"] is not None and j is not None and abs(c["py"] - j) < 0.1))]
+    check("the Test Planner's engine (plan_engine.js) times steps as flow_s does", not bad,
+          f"{len(cases)} cases" + (f", {len(bad)} differ" if bad else ""))
 
 
 if __name__ == "__main__":

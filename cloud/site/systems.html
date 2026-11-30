@@ -19,11 +19,11 @@
   .pcard h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }   /* the whole card opens the project */
   .pcard h3 a:focus-visible { outline: none; }
   .pcard:has(h3 a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .logos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 52px; }
-  .lg { height: 52px; min-width: 52px; padding: 8px 12px; border-radius: 12px; background: #fff; display: grid; place-items: center;
+  .logos { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; min-height: 68px; }
+  .lg { height: 68px; min-width: 68px; padding: 10px 16px; border-radius: 12px; background: #fff; display: grid; place-items: center;
     box-shadow: inset 0 0 0 1px rgba(16, 33, 47, .08); }
-  .lg img { max-height: 36px; max-width: 120px; width: auto; object-fit: contain; display: block; }
-  .mono { height: 52px; width: 52px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 19px; letter-spacing: -.02em;
+  .lg img { max-height: 48px; max-width: 170px; width: auto; object-fit: contain; display: block; }
+  .mono { height: 68px; width: 68px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 19px; letter-spacing: -.02em;
     color: var(--on-accent); background: linear-gradient(160deg, var(--accent-hi), var(--accent-lo)); box-shadow: 0 10px 22px -14px var(--glow); }
   .last { margin: 0; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -72,7 +72,7 @@
   // By system: one page a Whilx system. By project: the System Architecture pages (30.11), each on one system,
   // each with its customer's logos (Developers add them here or when making the project).
   const q = new URLSearchParams(location.search), $ = (x) => document.getElementById(x);
-  let ME, SYS = [], PROJ = [], view = q.get('view') === 'projects' ? 'projects' : 'systems', NEWLOGOS = [];
+  let ME, SYS = [], PROJ = [], PLANS = [], view = q.get('view') === 'projects' ? 'projects' : 'systems', NEWLOGOS = [];
   const SUB = { systems: 'One page a Whilx system: customer requirements, updates, budget and its logs.',
                 projects: 'One System Architecture page a project: its pages, its commits and the logs of its system.' };
   const esc = WX.esc;
@@ -106,7 +106,7 @@
       <div class="row" style="gap:8px"><h3><a href="/projects/${encodeURIComponent(p.id)}/">${esc(p.title)}</a></h3><span class="space"></span>${p.system ? `<span class="pill acc">${esc(p.system)}</span>` : '<span class="pill">no system</span>'}</div>
       ${p.fresh ? '<p class="last muted">New: open it to set it up.</p>' : p.head_msg ? `<p class="last">${esc(p.head_msg)}</p>` : ''}
       <div class="pfoot"><span class="meta">${p.head_by ? `<span class="av" aria-hidden="true">${esc(initials(p.head_by))}</span><b style="color:var(--text)">${esc(p.head_by)}</b> · ${esc(day(p.head_at))}` : ''}${n ? ` · ${n} commit${n === 1 ? '' : 's'}` : ''}</span>
-        <span class="space"></span>${dev ? `<button class="btn" data-logos="${esc(p.id)}">${logos.length ? 'Logos' : 'Add logos'}</button>` : ''}</div>
+        <span class="space"></span><a class="btn" style="position:relative;z-index:1;padding:5px 11px;font-size:13px;border-radius:10px" href="/planner.html?project=${encodeURIComponent(p.id)}">Test plans (${PLANS.filter(x => x.project === p.id).length})</a>${dev ? `<button class="btn" data-logos="${esc(p.id)}">${logos.length ? 'Logos' : 'Add logos'}</button>` : ''}</div>
     </article>`;
   }
   function drawProjects() {
@@ -188,8 +188,9 @@
     const next = q.get('next');
     if (next && /^\/projects\/[a-z][a-z0-9_]{1,30}\/?$/.test(next)) { location.replace(next); return; }   // signed in on the way to a project page
     ME = me;
-    const [s, p] = await Promise.all([WX.api('/api/systems'), WX.api('/api/projects').catch(() => ({ projects: [] }))]);
-    SYS = s.systems; PROJ = p.projects;
+    const [s, p, pl] = await Promise.all([WX.api('/api/systems'), WX.api('/api/projects').catch(() => ({ projects: [] })),
+      WX.api('/api/plans').catch(() => ({ plans: [] }))]);
+    SYS = s.systems; PROJ = p.projects; PLANS = pl.plans;
     draw();
   });
 </script>

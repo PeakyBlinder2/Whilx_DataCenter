@@ -1,0 +1,9 @@
+Customer logos for the System Architecture projects (fetched 30.11 with Yuval's go). Add them to a project on the
+Data Center: Systems > By project > Logos (Developers), or in New project.
+
+Polaris.svg            https://upload.wikimedia.org/wikipedia/en/e/e9/Polaris_Industries_logo.svg   (on Polaris WP2)
+Stellantis.svg         https://upload.wikimedia.org/wikipedia/commons/d/dd/Stellantis.svg          (on Polaris WP2)
+Scania.svg             https://upload.wikimedia.org/wikipedia/en/8/89/Scania_Logo.svg              (for a Scania project)
+Egged.svg              https://upload.wikimedia.org/wikipedia/commons/9/96/Egged_logo.svg          (for a Scania project)
+CLN Group (MW).svg     https://www.gruppocln.com/themes/custom/cln/logo.svg  WHITE: unreadable on the white chips, not used
+John Deere: Whilx_Software dash/assets/john_deere_logo.jpg

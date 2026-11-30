@@ -9,6 +9,19 @@
   .txt { white-space: pre-wrap; }
   .up { padding: 10px 0; border-bottom: 1px solid var(--line); } .up:last-child { border: 0; }
   @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  /* projects on this system (30.11, Yuval: bigger, text and button) */
+  .projs { margin: 0 0 18px; }
+  .projs h2 { margin: 0 0 10px; font-size: 20px; }
+  .projs .pl { display: flex; gap: 12px; flex-wrap: wrap; }
+  .pbtn { display: inline-flex; align-items: center; gap: 14px; padding: 12px 20px 12px 12px; border-radius: 16px; text-decoration: none;
+    color: var(--text); font-weight: 800; font-size: 19px; letter-spacing: -.01em; background: var(--card);
+    box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim-2), var(--shadow); transition: transform 160ms var(--ease); }
+  .pbtn:hover { transform: translateY(-2px); text-decoration: none; }
+  .pbtn:active { transform: scale(.97); }
+  .pbtn .lgs { display: flex; gap: 8px; }
+  .pbtn .lgs span { height: 48px; padding: 6px 12px; border-radius: 10px; background: #fff; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(16,33,47,.08); }
+  .pbtn .lgs img { max-height: 34px; max-width: 130px; width: auto; display: block; }
+  .pbtn .go { color: var(--accent); font-size: 22px; margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -16,11 +29,13 @@
   <div class="row" style="margin-bottom:6px"><a href="/systems.html">← Systems</a></div>
   <div class="row"><h1 id="t">System</h1><span class="space"></span><span id="kind" class="pill acc"></span></div>
   <p class="sub" id="s"></p>
-  <p class="row" id="proj" style="margin:-6px 0 16px" hidden></p>
+  <section class="projs" id="proj" hidden></section>
   <div class="cols">
     <section class="card"><h2>Customer requirements</h2><div id="reqs"></div></section>
     <section class="card"><h2>Budget</h2><div id="budget"></div></section>
   </div>
+  <section class="card" style="margin-bottom:16px"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">Test plans</h2><span class="space"></span>
+    <a class="btn" id="plAll" href="/planner.html">All plans</a><a class="btn primary" id="plNew" href="/planner.html">+ New plan</a></div><div id="plans"></div></section>
   <section class="card" style="margin-bottom:16px"><h2>Updates</h2><div id="ups"></div></section>
   <section class="card" style="margin-bottom:16px"><h2>Performance · how long did it take?</h2>
     <div id="perf"></div>
@@ -68,14 +83,22 @@
     await WX.api('/api/systems/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify(Object.assign({ kind: S.kind, vehicle: S.vehicle, reqs: S.reqs, budget: S.budget }, body)) });
     WX.toast('Saved'); load();
   }
-  async function load() { const r = await WX.api('/api/systems/' + encodeURIComponent(id)); S = r.system; draw(r.logs); projects(); }
+  async function load() { const r = await WX.api('/api/systems/' + encodeURIComponent(id)); S = r.system; draw(r.logs); projects(); plans(); }
+  async function plans() {   // the Test Planner's plans on this system (30.11)
+    const qs = '?system=' + encodeURIComponent(id);
+    $('plAll').href = '/planner.html' + qs; $('plNew').href = '/planner.html' + qs + '&new=1';
+    const { plans } = await WX.api('/api/plans' + qs).catch(() => ({ plans: [] }));
+    $('plans').innerHTML = plans.length ? plans.slice(0, 8).map(p => `<a class="up" style="display:flex;gap:10px;align-items:baseline;color:inherit;text-decoration:none" href="/planner.html?id=${p.id}">
+      <b>${WX.esc(p.title)}</b><span class="space"></span><span class="muted" style="font-size:13px">${WX.esc(p.edited_by)} · ${WX.when(p.edited_at)}</span></a>`).join('')
+      : '<div class="muted">No test plans on this system yet.</div>';
+  }
   async function projects() {   // the System Architecture pages on this system (30.11)
     const { projects } = await WX.api('/api/projects').catch(() => ({ projects: [] }));
     const mine = projects.filter(p => p.system === id);
     $('proj').hidden = !mine.length;
-    $('proj').innerHTML = '<span class="muted">Projects on this system:</span>' + mine.map(p => `<a class="pill acc" style="display:inline-flex;align-items:center;gap:6px" href="/projects/${encodeURIComponent(p.id)}/">` +
-      (p.logos || []).slice(0, 3).map(l => `<img src="/projects/${encodeURIComponent(p.id)}/logos/${encodeURIComponent(l.k)}" alt="" style="height:14px;width:auto;background:#fff;border-radius:3px;padding:1px 3px">`).join('') +
-      `${WX.esc(p.title)}</a>`).join('');
+    $('proj').innerHTML = '<h2>Projects on this system</h2><div class="pl">' + mine.map(p => `<a class="pbtn" href="/projects/${encodeURIComponent(p.id)}/">` +
+      ((p.logos || []).length ? '<span class="lgs">' + p.logos.slice(0, 3).map(l => `<span><img src="/projects/${encodeURIComponent(p.id)}/logos/${encodeURIComponent(l.k)}" alt="${WX.esc(l.name)}"></span>`).join('') + '</span>' : '') +
+      `${WX.esc(p.title)}<span class="go" aria-hidden="true">→</span></a>`).join('') + '</div>';
   }
   WX.start('systems').then((me) => { ME = me; WXPerf.mount(document.getElementById('perf'), { me, system: id }); return load(); }).catch(() => { $('t').textContent = 'System not found'; });
 </script>

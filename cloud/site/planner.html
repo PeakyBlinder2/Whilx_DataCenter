@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-theme="whilx">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Planner · Whilx Data Center</title>
+<link rel="stylesheet" href="/css/wx.css">
+<style>
+  /* Test Planner (30.11, Novia): a library of plans, and one plan: days on the left, a day's steps on the right,
+     the whole plan's numbers on top. Live numbers never animate; only the logo moves (on load, on hover). */
+  .pl-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
+  .pl-head h1 { margin: 0; }
+  .pl-head .wxpl { width: 52px; height: 52px; flex: none; }
+  .pl-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 18px; }
+  .pl-filters select { width: auto; min-width: 190px; }
+  .pgrid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+  .plcard { display: grid; gap: 10px; color: inherit; text-decoration: none; transition: transform 200ms var(--ease); }
+  .plcard:hover { transform: translateY(-2px); text-decoration: none; }
+  .plcard b { font-size: 18px; letter-spacing: -0.01em; }
+  .plcard .meta { color: var(--muted); font-size: 13px; }
+
+  .ed-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ed-title { flex: 1 1 320px; font-size: 28px; font-weight: 800; letter-spacing: -0.025em; background: transparent; box-shadow: none; padding: 4px 8px; margin-left: -8px; }
+  .ed-title:hover { box-shadow: inset 0 0 0 1px var(--line); }
+  .ed-title:focus { background: var(--field); }
+  .ed-state { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .ed-state.dirty { color: var(--warn); font-weight: 700; }
+  .ed-ctx { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .ed-ctx select { width: auto; min-width: 190px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: var(--fill-2); font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .chip b { color: var(--text); }
+  .chip.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { padding: 16px 18px; }
+  .tile b { display: block; white-space: nowrap; font-size: 26px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; }
+  .tile span { color: var(--muted); font-size: 12.5px; }
+  .tile.warn b { color: var(--bad); }
+  .band { margin-bottom: 16px; }
+  /* the battery card: this plan's pack and needs beside the packs already built (Stellantis, Egged) and the 160 Wh flight line */
+  .bat-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .bat-h h2 { margin: 0; }
+  .chip.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
+  .chip.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 13%, transparent); }
+  b.bad { color: var(--bad); }
+  .bars { display: grid; gap: 8px; }
+  .bar { display: grid; grid-template-columns: 170px minmax(0, 1fr) 76px; gap: 12px; align-items: center; font-size: 13px; }
+  .bar .bl { color: var(--muted); font-weight: 600; }
+  .bar b { text-align: right; font-size: 14px; }
+  .bt { position: relative; height: 12px; border-radius: 6px; background: var(--fill-2); }
+  .bt i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--text-3); }
+  .bar.pack .bt i { background: linear-gradient(90deg, var(--accent-lo), var(--accent-hi)); }
+  .bar.need .bt i { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .bar.bad .bt i { background: var(--bad); }
+  .bar.pack .bl, .bar.pack b { color: var(--text); }
+  .bt em, .fly { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--bad); }
+  .fly { position: relative; display: inline-block; height: 12px; top: 2px; margin-right: 2px; }
+  @media (max-width: 640px) { .bar { grid-template-columns: 110px minmax(0, 1fr) 64px; } }
+
+  .ed-grid { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .days { display: grid; gap: 8px; }
+  .dbtn { display: grid; gap: 3px; text-align: left; font: inherit; color: inherit; border: 0; cursor: pointer; padding: 12px 14px; border-radius: 14px;
+    background: var(--fill); transition: background-color 150ms var(--ease), transform 160ms var(--ease); }
+  .dbtn:hover { background: var(--fill-2); }
+  .dbtn:active { transform: scale(.98); }
+  .dbtn[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .dbtn b { font-size: 15px; }
+  .dbtn .s { font-size: 12.5px; color: var(--muted); }
+  .dbtn.low .s .left { color: var(--bad); font-weight: 700; }
+  .set { display: grid; grid-template-columns: 1fr 96px; gap: 6px 10px; align-items: center; font-size: 13px; }
+  .set span { color: var(--muted); }
+  .set input { padding: 7px 9px; text-align: right; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
+  .side h2 { font-size: 15px; margin: 0 0 10px; }
+  .side .card + .card { margin-top: 14px; }
+
+  .dhead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .dhead input { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; flex: 1; }
+  .dinfo { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .dinfo label { display: grid; gap: 4px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .dinfo label.wide { grid-column: 1 / -1; }
+  .dinfo textarea { min-height: 56px; }
+  .twrap { overflow-x: auto; border-radius: 14px; background: var(--fill); }
+  table.st { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .st th { text-align: left; font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: 9px 6px; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
+  .st td { padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .st tr:last-child td { border-bottom: 0; }
+  .st input, .st select { padding: 6px 7px; border-radius: 8px; font-size: 13px; }
+  .st select { width: auto; min-width: 6.4em; padding-right: 20px; }
+  .st .n input { text-align: right; width: 3.9em; }
+  .st td.n { text-align: right; white-space: nowrap; }
+  .st .w input { min-width: 7.5em; }
+  .st .idx { color: var(--text-3); font-weight: 700; padding-left: 10px; width: 1.5em; }
+  .st .calc { font-weight: 800; font-size: 14px; }
+  .st .how { display: block; font-size: 10.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+  .st .how.typed { color: var(--muted); }
+  .st .flag { display: block; font-size: 11px; color: var(--warn); font-weight: 600; white-space: normal; max-width: 12em; }
+  .st .na { color: var(--text-3); text-align: center; }
+  .st .acts { white-space: nowrap; }
+  .ib { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; width: 28px; height: 28px; border-radius: 8px; font-size: 15px; transition: background-color 120ms var(--ease), transform 120ms var(--ease); }
+  .ib:hover { background: var(--fill-2); color: var(--text); }
+  .ib:active { transform: scale(.92); }
+  .ib.x:hover { color: var(--bad); }
+  .addrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0 16px; }
+  .addrow .btn { padding: 7px 13px; font-size: 13px; }
+  .t-Inflate { --tc: var(--accent); } .t-Deflate { --tc: #c47a1d; } .t-Idle { --tc: var(--muted); } .t-Drive { --tc: #2f8f5b; }
+  .st tr td:first-child { box-shadow: inset 3px 0 0 var(--tc, transparent); }
+  .sec2 { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 10px; }
+  .sec2 h3 { margin: 0; font-size: 15px; }
+  .sec2 span { color: var(--muted); font-size: 12.5px; }
+  .banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; padding: 12px 16px; font-weight: 600; }
+  dialog.nd { border: 0; padding: 0; border-radius: 18px; background: var(--menu); color: var(--text); width: min(520px, calc(100vw - 32px));
+    box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
+  dialog.nd::backdrop { background: rgba(0, 0, 0, .4); }
+  dialog.nd[open] { animation: ndin 200ms var(--ease); }
+  @keyframes ndin { from { opacity: 0; transform: scale(.96); } }
+  .nd form { padding: 20px 22px; display: grid; gap: 4px; }
+  @media (max-width: 900px) { .ed-grid { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .plcard, .plcard:hover { transform: none; } dialog.nd[open] { animation: none; } }
+</style>
+</head>
+<body>
+<main id="app"><p class="muted">Loading…</p></main>
+<dialog class="nd" id="nd" aria-labelledby="ndH"><form method="dialog" id="ndF">
+  <h2 id="ndH">New test plan</h2>
+  <label class="f"><span>Title</span><input id="ndTitle" required placeholder="Polaris WP2 · bench day"></label>
+  <label class="f"><span>System (its maps give the times)</span><select id="ndSys"></select></label>
+  <label class="f"><span>Project</span><select id="ndPrj"></select></label>
+  <label class="f"><span>Start from</span><select id="ndFrom"></select></label>
+  <div class="row"><span class="space"></span><button type="button" class="btn" id="ndX">Cancel</button><button class="btn primary" id="ndGo">Make it</button></div>
+</form></dialog>
+<script src="/js/wx.js"></script>
+<script src="/js/plan_engine.js"></script>
+<script src="/js/planner.js"></script>
+</body>
+</html>

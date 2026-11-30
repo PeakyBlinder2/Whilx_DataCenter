@@ -7,7 +7,7 @@
 
   const NAV = [
     ['home', '/', 'Home'], ['logs', '/logs.html', 'Logs'], ['systems', '/systems.html', 'Systems'],
-    ['engineering', '/engineering.html', 'Engineering'],
+    ['engineering', '/engineering.html', 'Engineering'], ['planner', '/planner.html', 'Test Planner'],
     ['downloads', '/downloads.html', 'Downloads'], ['profile', '/profile.html', 'Profile'],
   ];
   const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="wxg" x1="0" y1="0" x2="1" y2="1">
@@ -100,5 +100,12 @@
     return me;
   }
 
-  window.WX = { start, api, esc, num, when, setSkin, toast, signOut, LOGO, REPO };
+  // The Test Planner's mark (css/wx.css .wxpl): a tire with a pressure gauge, drawn in once, alive on hover
+  const PLAN_LOGO = (size = 64) => `<svg class="wxpl" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
+    <defs><linearGradient id="wxplg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent-hi)"/><stop offset="1" stop-color="var(--accent-lo)"/></linearGradient></defs>
+    <circle class="tire" cx="32" cy="32" r="26"/><circle class="tread" cx="32" cy="32" r="26"/>
+    <circle class="gauge" cx="32" cy="32" r="14"/><circle class="fillarc" cx="32" cy="32" r="14"/>
+    <line class="needle" x1="32" y1="32" x2="32" y2="21"/><circle class="hub" cx="32" cy="32" r="3.2"/></svg>`;
+
+  window.WX = { start, api, esc, num, when, setSkin, toast, signOut, LOGO, REPO, PLAN_LOGO };
 })();

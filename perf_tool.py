@@ -839,6 +839,8 @@ class App:
                                " t_ref). For a tire of L litres divide every rate by L (PSI/min); step time = resp_s +"
                                " integral dP / rate. pts = [PSI, °C, PSI*L/min, run] per run per pressure step",
                           systems=systems, labels={k: psys.label(k) for k in SYSTEMS},
+                          sets={k: {"compressor": (psys.systems().get(k) or {}).get("compressor", ""),   # the Test Planner's Ah
+                                    "count": int((psys.systems().get(k) or {}).get("count", 1) or 1)} for k in SYSTEMS},
                           runs=len(used), logs=len({r["rel"] for r in used})))
         _rates_to_cloud()
 
