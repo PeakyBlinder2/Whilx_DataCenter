@@ -6,7 +6,7 @@ experiment program will take: the time of every step and the battery left after 
     py perf_tool.py --scan          scan Software/LOGS and print each system's rates (no page)
         --rescan                    read every log again (else only new or changed logs are read)
 
-One map per system of dash/perf_systems.json (Hila, Stellantis BD-07x3, Scania; old names read through its
+One map per system of dash/perf_systems.json (Polaris Stellantis, Stellantis BD-07x3, Scania; old names read through its
 "merged"), in PSI*L/min: the rate times the unit's tire volume, so one map serves any tire (PSI/min = PSI*L/min
 / the tire's L). A unit's system and tire volume are in each log's Notes sheet: the dashboards ask for them when a unit
 is first put on a tire, and the Data Center (Performance) sets them on older logs. A unit with neither is left out.

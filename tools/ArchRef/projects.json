@@ -1,0 +1,10 @@
+{
+ "polaris": {
+  "name": "Polaris WP2",
+  "system": "Polaris Stellantis",
+  "dir": "",
+  "html": "System Architecture Reference.html",
+  "xlsx": "Polaris_SRS_WP2.xlsx",
+  "cloud": true
+ }
+}

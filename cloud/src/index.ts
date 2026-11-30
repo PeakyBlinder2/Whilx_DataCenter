@@ -13,6 +13,7 @@
  *   D1  profiles, logs (the local index row), runs (every inflate / deflate with its curve), systems, downloads,
  *       blobs (the tire shapes and performance maps the dashboards pull) (schema.sql)
  *   R2  also shapes/<id>.json and perf/rates.json (blobs)
+ *   R2  projects/<id>/page.html: a project's System Architecture page (D1 projects), templates/blank.html (30.11)
  */
 
 export interface Env {
@@ -32,7 +33,8 @@ async function storeBytes(env: Env): Promise<number> {
   const a: any = await env.DB.prepare("SELECT COALESCE(SUM(j.value), 0) AS b FROM logs, json_each(logs.files) AS j").first();
   const b: any = await env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS b FROM downloads").first();
   const c: any = await env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS b FROM blobs").first();
-  return Number(a?.b || 0) + Number(b?.b || 0) + Number(c?.b || 0);
+  const d: any = await env.DB.prepare("SELECT COALESCE(SUM(size + files_size), 0) AS b FROM projects").first();
+  return Number(a?.b || 0) + Number(b?.b || 0) + Number(c?.b || 0) + Number(d?.b || 0);
 }
 const limits = (env: Env) => ({ warn: Number(env.STORE_WARN_GB || 6) * GB, max: Number(env.STORE_MAX_GB || 7) * GB });
 async function roomFor(env: Env, add: number, replaces: number): Promise<Response | null> {
@@ -677,6 +679,192 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
   return err(404, "no such API");
 }
 
+// ------------------------------------------------------------------ projects: the System Architecture pages (30.11)
+// A project's page is one self-saving HTML file (the arch-ref tool builds it). It is kept in R2 as it is, never parsed
+// here (the free plan's ~10 ms CPU): its head (the last commit id inside it) travels in X-SAR-* headers. A save names
+// the head it started from; another save in between -> 409, and the page reloads and offers the change back.
+// Anyone signed in saves (with their name on the change); developers make projects; the laptop tool (token) pulls,
+// merges the deck and the workbook, and pushes.
+const PID_RE = /^[a-z][a-z0-9_]{1,30}$/;
+const PAGE_MAX = 8 * 1024 * 1024;
+const FILE_MAX = 20 * 1024 * 1024, LOGO_MAX = 1024 * 1024;
+const FILE_TYPES: Record<string, string> = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
+  webp: "image/webp", svg: "image/svg+xml", gif: "image/gif", txt: "text/plain", md: "text/markdown", csv: "text/csv",
+  json: "application/json", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", zip: "application/zip" };
+const LOGO_TYPES = ["png", "jpg", "jpeg", "webp", "svg", "gif"];
+const extOf = (n: string) => (n.split(".").pop() || "").toLowerCase();
+const safeName = (n: string) => n.replace(/[^\w.\- ()]+/g, "_").replace(/^[.\s]+/, "").slice(-80) || "file";
+const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => b.toString(16).padStart(2, "0")).join("");
+// An uploaded file or logo: an SVG gets a no-script sandbox (opened on its own it can't run anything here).
+function served(o: R2ObjectBody, name: string, inline: boolean): Response {
+  const h = new Headers();
+  o.writeHttpMetadata(h);
+  h.set("cache-control", "private, max-age=3600");
+  if (/svg/.test(o.httpMetadata?.contentType || "")) h.set("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  h.set("x-content-type-options", "nosniff");
+  h.set("content-disposition", `${inline ? "inline" : "attachment"}; filename="${name.replace(/[^\w.\- ()]/g, "_")}"`);
+  return new Response(o.body, { headers: h });
+}
+// A raw upload (body = the file, X-File-Name = its name): checked, counted, stored under key; its name and size when it went in.
+async function putUpload(req: Request, env: Env, id: string, key: string, max: number, types: string[]): Promise<Response | { name: string; size: number }> {
+  const name = safeName(hdr(req, "x-file-name")), ext = extOf(name), len = Number(req.headers.get("content-length") || "-1");
+  if (!types.includes(ext)) return err(415, `not a ${types.join(" / ")} file`);
+  if (!(len > 0) || !req.body) return err(411, "content-length needed");
+  if (len > max) return err(413, `over ${Math.round(max / 1048576)} MB`);
+  const full = await roomFor(env, len, 0);
+  if (full) return full;
+  await env.STORE.put(key, req.body, { httpMetadata: { contentType: FILE_TYPES[ext] || "application/octet-stream" }, customMetadata: { name } });
+  await env.DB.prepare("UPDATE projects SET files_size = files_size + ? WHERE id = ?").bind(len, id).run();
+  return { name, size: len };
+}
+const pageKey = (id: string) => `projects/${id}/page.html`;
+const hdr = (req: Request, n: string) => { try { return decodeURIComponent(req.headers.get(n) || "").trim(); } catch { return ""; } };
+
+// Write a page: claim the head first (only one of two saves wins), then the file; a day's first save keeps the old one.
+async function putPage(req: Request, env: Env, id: string, by: string, create?: { title: string; system: string }): Promise<Response> {
+  const len = Number(req.headers.get("content-length") || "-1");
+  if (!(len > 0) || !req.body) return err(411, "content-length needed");
+  if (len > PAGE_MAX) return err(413, "page too big");
+  const base = hdr(req, "x-sar-base"), head = hdr(req, "x-sar-head"), msg = hdr(req, "x-sar-msg").slice(0, 200);
+  const count = Math.max(0, Number(hdr(req, "x-sar-commits")) || 0);
+  if (!head) return err(400, "x-sar-head needed");
+  const row: any = await env.DB.prepare("SELECT * FROM projects WHERE id = ?").bind(id).first();
+  const full = await roomFor(env, len, row ? Number(row.size || 0) : 0);
+  if (full) return full;
+  if (!row) {
+    if (!create || base) return err(404, "no such project");
+    await env.DB.prepare(`INSERT INTO projects (id, title, system, created_by, created_at, head, head_by, head_at, size, head_msg, commits)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(id, create.title || id, create.system, by, now(), head, by, now(), len, msg, count).run();
+  } else {
+    const won = await env.DB.prepare(`UPDATE projects SET head = ?, head_by = ?, head_at = ?, size = ?, fresh = 0, head_msg = ?, commits = ?
+      WHERE id = ? AND head = ?`).bind(head, by, now(), len, msg, count, id, base).run();
+    if (!won.meta.changes) {   // re-read: the row above may be older than the save that won
+      const n: any = await env.DB.prepare("SELECT head, head_by, head_at FROM projects WHERE id = ?").bind(id).first();
+      return json({ error: "changed", last: { id: n?.head, by: n?.head_by, at: n?.head_at ? n.head_at + "Z" : "" } }, 409);   // now() is UTC
+    }
+    const day = `projects/${id}/old/${now().slice(0, 10)}.html`;
+    if (!(await env.STORE.head(day))) {
+      const cur = await env.STORE.get(pageKey(id));
+      if (cur) await env.STORE.put(day, cur.body, { httpMetadata: { contentType: "text/html; charset=utf-8" }, customMetadata: cur.customMetadata });
+    }
+  }
+  try {
+    await env.STORE.put(pageKey(id), req.body, { httpMetadata: { contentType: "text/html; charset=utf-8" }, customMetadata: { head } });
+  } catch (e) {        // the file did not go in: give the head back, so the page can save again
+    if (row) await env.DB.prepare("UPDATE projects SET head = ?, head_by = ?, head_at = ?, size = ?, head_msg = ?, commits = ? WHERE id = ? AND head = ?")
+      .bind(row.head, row.head_by, row.head_at, row.size, row.head_msg, row.commits, id, head).run();
+    else await env.DB.prepare("DELETE FROM projects WHERE id = ? AND head = ?").bind(id, head).run();
+    throw e;
+  }
+  return json({ ok: true, id, head, file: row?.title || create?.title || id });
+}
+
+async function projectsApi(req: Request, env: Env, p: string, me: Me): Promise<Response | null> {
+  if (p === "/api/projects" && req.method === "GET") {
+    const { results } = await env.DB.prepare("SELECT id, title, system, created_by, created_at, head_by, head_at, head_msg, commits, size, fresh, logos FROM projects ORDER BY title").all();
+    return json({ projects: (results as any[]).map((r) => ({ ...r, head_at: r.head_at ? r.head_at + "Z" : "", logos: JSON.parse(r.logos || "[]") })) });
+  }
+  if (p === "/api/projects" && req.method === "POST") {      // a new project: a copy of the blank page or of another project
+    if (me.mode !== "developer") return err(403, "developers only");
+    const b = (await req.json().catch(() => ({}))) as any;
+    const id = String(b.id || "").trim().toLowerCase(), title = String(b.title || "").trim().slice(0, 80), system = String(b.system || "").trim().slice(0, 80);
+    if (!PID_RE.test(id) || !title) return err(400, "an id (lower case letters, digits, _) and a title");
+    if (await env.DB.prepare("SELECT id FROM projects WHERE id = ?").bind(id).first()) return err(409, "that id is taken");
+    if (system && !(await env.DB.prepare("SELECT id FROM systems WHERE id = ?").bind(system).first())) return err(400, "no such system");
+    const from = String(b.from || "blank");
+    const src = await env.STORE.get(from === "blank" ? "templates/blank.html" : PID_RE.test(from) ? pageKey(from) : "-");
+    if (!src) return err(404, from === "blank" ? "no blank page yet: run the arch-ref tool once" : "no such project to copy");
+    const head = src.customMetadata?.head || "";
+    const full = await roomFor(env, src.size, 0);
+    if (full) return full;
+    await env.STORE.put(pageKey(id), src.body, { httpMetadata: { contentType: "text/html; charset=utf-8" }, customMetadata: { head } });
+    await env.DB.prepare(`INSERT INTO projects (id, title, system, created_by, created_at, head, head_by, head_at, size, fresh)
+      VALUES (?,?,?,?,?,?,?,?,?,1)`).bind(id, title, system, me.name, now(), head, me.name, now(), src.size).run();
+    if (from !== "blank") await env.DB.prepare("UPDATE projects SET commits = (SELECT commits FROM projects WHERE id = ?), head_msg = 'Copied from ' || (SELECT title FROM projects WHERE id = ?) WHERE id = ?").bind(from, from, id).run();
+    else await env.DB.prepare("UPDATE projects SET head_msg = 'Started from the blank page' WHERE id = ?").bind(id).run();
+    return json({ ok: true, id });
+  }
+  const lg = p.match(/^\/api\/projects\/([^/]+)\/logos(?:\/([0-9a-f]{10}\.[a-z]{3,4}))?$/);
+  if (lg) {
+    if (me.mode !== "developer") return err(403, "developers only");
+    const row: any = await env.DB.prepare("SELECT logos FROM projects WHERE id = ?").bind(lg[1]).first();
+    if (!row) return err(404, "no such project");
+    const logos: any[] = JSON.parse(row.logos || "[]");
+    if (req.method === "POST" && !lg[2]) {
+      if (logos.length >= 8) return err(400, "8 logos at most");
+      const k = rand() + "." + (extOf(hdr(req, "x-file-name")) === "jpeg" ? "jpg" : extOf(hdr(req, "x-file-name")));
+      const r = await putUpload(req, env, lg[1], `projects/${lg[1]}/logos/${k}`, LOGO_MAX, LOGO_TYPES);
+      if (r instanceof Response) return r;
+      logos.push({ k, name: r.name.replace(/\.[^.]+$/, ""), size: r.size });
+    } else if (req.method === "DELETE" && lg[2]) {
+      const i = logos.findIndex((x) => x.k === lg[2]);
+      if (i < 0) return err(404, "no such logo");
+      await env.STORE.delete(`projects/${lg[1]}/logos/${lg[2]}`);
+      await env.DB.prepare("UPDATE projects SET files_size = MAX(0, files_size - ?) WHERE id = ?").bind(Number(logos[i].size || 0), lg[1]).run();
+      logos.splice(i, 1);
+    } else return err(405, "POST a logo or DELETE one");
+    await env.DB.prepare("UPDATE projects SET logos = ? WHERE id = ?").bind(JSON.stringify(logos), lg[1]).run();
+    return json({ ok: true, logos });
+  }
+  const m = p.match(/^\/api\/projects\/([^/]+)$/);
+  if (m && req.method === "PUT") {
+    if (me.mode !== "developer") return err(403, "developers only");
+    const b = (await req.json().catch(() => ({}))) as any;
+    const row: any = await env.DB.prepare("SELECT * FROM projects WHERE id = ?").bind(m[1]).first();
+    if (!row) return err(404, "no such project");
+    const system = typeof b.system === "string" ? b.system.trim().slice(0, 80) : row.system;
+    if (system && !(await env.DB.prepare("SELECT id FROM systems WHERE id = ?").bind(system).first())) return err(400, "no such system");
+    await env.DB.prepare("UPDATE projects SET title = ?, system = ? WHERE id = ?")
+      .bind(typeof b.title === "string" && b.title.trim() ? b.title.trim().slice(0, 80) : row.title, system, m[1]).run();
+    return json({ ok: true });
+  }
+  return null;
+}
+
+// /projects/<id>/ (the page), /projects/<id>/sar/ping (who, the staff, the system's logs), /projects/<id>/sar/save
+async function projectPage(req: Request, env: Env, url: URL, me: Me): Promise<Response | null> {
+  const m = url.pathname.match(/^\/projects\/([^/]+)(\/.*)?$/);
+  if (!m || !PID_RE.test(m[1])) return null;
+  const id = m[1], rest = m[2] || "";
+  if (!rest) return Response.redirect(`${url.origin}/projects/${id}/`, 301);
+  const row: any = await env.DB.prepare("SELECT * FROM projects WHERE id = ?").bind(id).first();
+  if (!row) return new Response("No such project", { status: 404 });
+  if (rest === "/" && req.method === "GET") {
+    const o = await env.STORE.get(pageKey(id));
+    if (!o) return new Response("No page yet", { status: 404 });
+    return new Response(o.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  }
+  if (rest === "/sar/ping" && req.method === "GET") {
+    const { results: staff } = await env.DB.prepare("SELECT name FROM people ORDER BY name").all();
+    const { results: logs } = row.system ? await env.DB.prepare(
+      "SELECT id, date, start, title, type, campaign, units FROM logs WHERE (',' || systems || ',') LIKE ? ORDER BY id DESC LIMIT 300")
+      .bind(`%,${row.system},%`).all() : { results: [] as any[] };
+    return json({ ok: true, dc: true, file: row.title, who: me.name, staff: (staff as any[]).map((x) => x.name),
+      project: { id, title: row.title, system: row.system, logos: JSON.parse(row.logos || "[]") }, fresh: !!row.fresh, logs,
+      developer: me.mode === "developer", home: "/systems.html?view=projects" });
+  }
+  if (rest === "/sar/file" && req.method === "POST") {      // a file added with a commit (the save that names it follows)
+    const k = rand() + "-" + safeName(hdr(req, "x-file-name"));
+    const r = await putUpload(req, env, id, `projects/${id}/files/${k}`, FILE_MAX, Object.keys(FILE_TYPES));
+    if (r instanceof Response) return r;
+    return json({ ok: true, url: "files/" + encodeURIComponent(k), name: r.name, size: r.size });
+  }
+  const fm = rest.match(/^\/(files|logos)\/([^/]+)$/);
+  if (fm && req.method === "GET") {
+    let k = "";
+    try { k = decodeURIComponent(fm[2]); } catch { return new Response("Not found", { status: 404 }); }
+    if (k.includes("/") || k.startsWith(".")) return new Response("Not found", { status: 404 });
+    const o = await env.STORE.get(`projects/${id}/${fm[1]}/${k}`);
+    if (!o) return new Response("Not found", { status: 404 });
+    const name = o.customMetadata?.name || k.replace(/^[0-9a-f]{10}-/, "");
+    return served(o, name, fm[1] === "logos" || /^(image|text)\/|pdf/.test(o.httpMetadata?.contentType || ""));
+  }
+  if (rest === "/sar/save" && req.method === "POST") return putPage(req, env, id, me.name);
+  return new Response("Not found", { status: 404 });
+}
+
 async function file(env: Env, key: string, name: string, inline: boolean): Promise<Response> {
   const o = await env.STORE.get(key);
   if (!o) return new Response("Not found", { status: 404 });
@@ -693,6 +881,32 @@ export default {
     const p = url.pathname;
     try {
       if (p === "/api/ingest" && req.method === "POST") return tokenOk(req, env) ? ingest(req, env) : err(401, "bad token");
+      // the arch-ref tool: pull a project's page, push it back (merged with the deck + workbook), push the blank page
+      const pj = p.match(/^\/api\/ingest-project\/([^/]+)$/);
+      if (pj) {
+        if (!tokenOk(req, env)) return err(401, "bad token");
+        if (!PID_RE.test(pj[1])) return err(400, "bad project id");
+        if (req.method === "GET") {
+          const row: any = await env.DB.prepare("SELECT title, system, head FROM projects WHERE id = ?").bind(pj[1]).first();
+          const o = row ? await env.STORE.get(pageKey(pj[1])) : null;
+          if (!o) return err(404, "no such project");
+          return new Response(o.body, { headers: { "content-type": "text/html; charset=utf-8", "x-sar-head": encodeURIComponent(row.head),
+            "x-sar-title": encodeURIComponent(row.title), "x-sar-system": encodeURIComponent(row.system), "cache-control": "no-store" } });
+        }
+        if (req.method === "PUT") return putPage(req, env, pj[1], "Import", { title: hdr(req, "x-sar-title"), system: hdr(req, "x-sar-system") });
+      }
+      if (p === "/api/ingest-projects" && req.method === "GET") {     // the tool's build --all: every project here
+        if (!tokenOk(req, env)) return err(401, "bad token");
+        const { results } = await env.DB.prepare("SELECT id, title, system FROM projects ORDER BY id").all();
+        return json({ projects: results });
+      }
+      if (p === "/api/ingest-template" && req.method === "PUT") {
+        if (!tokenOk(req, env)) return err(401, "bad token");
+        const len = Number(req.headers.get("content-length") || "-1");
+        if (!(len > 0) || len > PAGE_MAX || !req.body) return err(411, "content-length needed (up to 8 MB)");
+        await env.STORE.put("templates/blank.html", req.body, { httpMetadata: { contentType: "text/html; charset=utf-8" }, customMetadata: { head: hdr(req, "x-sar-head") } });
+        return json({ ok: true });
+      }
       const fm = p.match(/^\/api\/ingest\/([^/]+)\/([^/]+)$/);
       if (fm && req.method === "PUT") return tokenOk(req, env) ? ingestFile(req, env, fm[1], fm[2]) : err(401, "bad token");
       if (p === "/api/package" && req.method === "PUT") return tokenOk(req, env) ? putPackage(req, env, url) : err(401, "bad token");
@@ -720,13 +934,25 @@ export default {
         if (r) return r;
       }
 
-      const isDyn = p.startsWith("/api/") || p.startsWith("/logs/") || p.startsWith("/dl/");
+      const isDyn = p.startsWith("/api/") || p.startsWith("/logs/") || p.startsWith("/dl/") || p.startsWith("/projects/");
       if (!isDyn) return env.ASSETS.fetch(req);
       const open = await people(req, env, p);          // the sign-in list, sign in, sign out: no sign-in needed
       if (open) return open;
       const me = await who(req, env);
-      if (!me) return err(401, "pick your name to sign in");
+      if (!me) {   // a project page opened signed out: the sign-in comes first, then back here
+        if (p.startsWith("/projects/") && req.method === "GET" && !p.includes("/sar/"))
+          return Response.redirect(`${url.origin}/systems.html?view=projects&next=${encodeURIComponent(p)}`, 302);
+        return err(401, "pick your name to sign in");
+      }
 
+      if (p.startsWith("/projects/")) {
+        const r = await projectPage(req, env, url, me);
+        if (r) return r;
+      }
+      if (p.startsWith("/api/projects")) {
+        const r = await projectsApi(req, env, p, me);
+        if (r) return r;
+      }
       if (p.startsWith("/api/")) return await api(req, env, url, me);
 
       let m = p.match(/^\/logs\/([^/]+)\/view$/);

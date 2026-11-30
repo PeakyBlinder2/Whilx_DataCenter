@@ -1,0 +1,1400 @@
+<title>System Architecture Reference</title><meta name="claude:viewport-fit-sides" content="cover"><link id="sar-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"><style id="sar-style">
+/* Layout: the deck's slide as an app frame. Header (logo, home, login | title | table, history, edit),
+   three bordered columns, three nav buttons. Light like the slides; dark follows the viewer. */
+:root{
+  --bg:#edf2f5; --panel:#ffffff; --ink:#10212f; --muted:#5b6d7b; --line:#d2dce4; --line-2:#e9eff3;
+  --accent:#156082; --accent-ink:#ffffff; --accent-soft:#e1eef4;
+  --good:#17803b; --bad:#e2541b; --mark:#f2c53d; --mark-soft:#fff4c9; --tbd:#fff7d6;
+  --shade:rgba(16,33,47,.16); --scrim:rgba(16,33,47,.38); --avb:90%; --avf:30%;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --f-ui:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b141b; --panel:#111e28; --ink:#e2ebf1; --muted:#8fa3b2; --line:#24384a; --line-2:#182936;
+  --accent:#4ea8d0; --accent-ink:#06151d; --accent-soft:#16324a;
+  --good:#46c372; --bad:#ff7b47; --mark:#d9ad2b; --mark-soft:#3d3413; --tbd:#2f2a16;
+  --shade:rgba(0,0,0,.5); --scrim:rgba(0,0,0,.55); --avb:26%; --avf:84%; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b141b; --panel:#111e28; --ink:#e2ebf1; --muted:#8fa3b2; --line:#24384a; --line-2:#182936;
+  --accent:#4ea8d0; --accent-ink:#06151d; --accent-soft:#16324a;
+  --good:#46c372; --bad:#ff7b47; --mark:#d9ad2b; --mark-soft:#3d3413; --tbd:#2f2a16;
+  --shade:rgba(0,0,0,.5); --scrim:rgba(0,0,0,.55); --avb:26%; --avf:84%; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 28px}
+.wrap.editing{padding-bottom:96px}
+svg{display:block;width:100%;height:100%}
+
+/* header */
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding-bottom:10px}
+.top-l,.top-r{display:flex;align-items:center;gap:6px;min-width:0}
+.top-r{justify-content:flex-end}
+.logo{height:46px;width:auto;margin-right:6px}
+.ptitle{margin:0;font-size:clamp(26px,3.6vw,44px);font-weight:700;letter-spacing:-.01em;text-align:center;text-wrap:balance;padding:0 8px;border-radius:8px}
+.ib{width:46px;height:46px;padding:7px;border:0;border-radius:10px;background:none;color:var(--ink);display:inline-grid;place-items:center;flex:none}
+.ib:hover{background:var(--line-2)}
+.ib.on{background:var(--accent-soft);color:var(--accent)}
+.ib.dim{opacity:.45}
+.ib.sm{width:34px;height:34px;padding:6px;font-size:22px;line-height:1}
+.login-wrap{position:relative}
+.login{height:40px;padding:0 16px;border:0;border-radius:6px;background:var(--accent);color:var(--accent-ink);font-weight:600;white-space:nowrap}
+.menu{position:absolute;top:46px;left:0;z-index:30;min-width:210px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px var(--shade);padding:6px;display:grid}
+.menu button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:6px;font-weight:500}
+.menu button:hover,.menu button[aria-current]{background:var(--accent-soft);color:var(--accent)}
+.menu .menu-out{border-top:1px solid var(--line-2);border-radius:0 0 6px 6px;color:var(--muted)}
+.menu-note{margin:4px 10px 6px;font-size:12px;color:var(--muted)}
+.in-title{width:min(640px,80vw);font-size:inherit;font-weight:700;text-align:center;border:1px dashed var(--line);border-radius:8px;background:var(--panel);padding:0 8px}
+
+/* frame + columns */
+.frame{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.frame.n1{--n:1}.frame.n2{--n:2}
+.col{padding:14px 20px 22px;min-width:0}
+.col+.col{border-left:1px solid var(--line)}
+.ctitle{margin:0 0 6px;font-size:21px;font-weight:500;text-align:center;border-radius:6px}
+.in-ctitle,.in-stitle{width:100%;font-weight:inherit;font-size:inherit;text-align:inherit;border:1px dashed var(--line);border-radius:6px;background:transparent;padding:2px 6px}
+.sec{padding:10px 0 6px;border-radius:8px}
+.sec h3{margin:0 0 4px;font-size:16px;font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:5px}
+.rows{display:grid;gap:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:baseline;padding:6px 8px;margin:0 -8px;border-radius:6px;cursor:pointer}
+.row:hover,.li:hover,.kvr:hover,.file:hover{background:var(--line-2)}
+.row.long{grid-template-columns:1fr;gap:2px}
+.lbl{color:var(--muted)}
+.val{font-weight:600;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.blank{font-weight:400;color:var(--muted);opacity:.75;border-bottom:1px dashed var(--line);padding:0 2px}
+.tbdv{background:var(--tbd);border-radius:4px;padding:0 4px}
+.tw{display:flex;flex-wrap:wrap;gap:4px 14px}
+.tw i{font-style:normal;font-weight:400;color:var(--muted);font-size:13px;margin-right:2px}
+.src{display:block;width:max-content;margin-top:2px;border:0;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-family:var(--f-mono);font-size:11px;font-weight:500;padding:1px 8px;vertical-align:1px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.src:hover{text-decoration:underline}
+.empty{margin:4px 0;color:var(--muted);font-size:14px}
+.hint{margin:8px 0 0;color:var(--muted);font-size:13px}
+.muted{color:var(--muted)}
+
+/* yes / no lists */
+.li{display:flex;align-items:center;gap:10px;padding:5px 8px;margin:0 -8px;border-radius:6px;cursor:pointer}
+.yn{width:24px;height:24px;flex:none;border:0;background:none;padding:0}
+.yn.y{color:var(--good)}.yn.n{color:var(--bad)}
+.li.edit .yn{cursor:pointer;border-radius:6px;outline:1px solid var(--line);outline-offset:2px}
+
+/* tire cards, logs, files */
+.tire{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0 8px}
+.tire-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.kvr{display:flex;justify-content:space-between;gap:8px;padding:3px 6px;margin:0 -6px;border-radius:5px;cursor:pointer;font-size:14px}
+.kvr>span:first-child{color:var(--muted)}
+.kvr>span:last-child{font-weight:600;text-align:right}
+.kv label{display:grid;gap:2px;font-size:12px;color:var(--muted);padding:3px 0}
+.dcl{margin:0 0 14px}.dcl h4{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:600}.dcl a{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:4px 14px;padding:8px 0;border-top:1px solid var(--line-2);color:inherit;text-decoration:none}.dcl a:hover b{text-decoration:underline}.dcl .muted{font-size:13px}
+.log{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 18px;padding:12px 0;border-top:1px solid var(--line-2)}
+.log:first-child{border-top:0}
+.log-id{display:grid;font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.log-id b{color:var(--ink);font-size:15px}
+.log h4{margin:0 0 2px;font-size:16px}
+.log p{margin:2px 0}
+.log .cellv{cursor:pointer;border-radius:5px;padding:1px 4px;margin:0 -4px}
+.log .cellv:hover{background:var(--line-2)}
+.log.edit{grid-template-columns:repeat(2,minmax(0,1fr))}
+.log.edit label{display:grid;gap:2px;font-size:12px;color:var(--muted)}
+.log.edit label.w{grid-column:1/-1}
+a{color:var(--accent);overflow-wrap:anywhere}
+.file{display:flex;align-items:center;gap:10px;padding:6px 8px;margin:0 -8px;border-radius:6px;cursor:pointer;flex-wrap:wrap}
+.fi{width:26px;height:26px;flex:none;color:var(--accent)}
+.file .lbl{color:var(--ink);font-weight:600;min-width:72px}
+
+/* marks from version control */
+.hl{background:var(--mark-soft)!important;box-shadow:0 0 0 2px var(--mark)}
+.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+
+/* edit mode */
+.row.edit{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;align-items:center;cursor:default;padding:4px 8px}
+.row.edit.long{grid-template-columns:minmax(0,1fr) auto}
+.row.edit.long textarea{grid-column:1/-1;grid-row:2}
+.edit input,.edit select,.edit textarea,.sheet td input,.sheet td select,.sheet td textarea,.calc input{width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:5px 8px;font-size:14px}
+.edit textarea,.sheet td textarea{resize:vertical;field-sizing:content;min-height:34px}
+.tw-in{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.r-acts{display:flex;align-items:center;gap:2px}
+.na-b{border:1px solid var(--line);border-radius:6px;background:none;color:var(--muted);font-size:12px;padding:3px 7px;white-space:nowrap}.na-b.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row.edit.na>input,.row.edit.na>.tw-in,.row.edit.na>select,.row.edit.na>textarea{opacity:.45}
+.x{width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:20px;line-height:1;flex:none}
+.x:hover{background:var(--line-2);color:var(--bad)}
+.add{margin-top:6px;border:1px dashed var(--line);border-radius:6px;background:none;color:var(--accent);padding:5px 10px;font-weight:600;font-size:14px}
+.add:hover{border-color:var(--accent)}
+.li.edit{cursor:default}
+.ebar{position:fixed;z-index:35;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px var(--shade);padding:10px 12px 10px 16px;width:max-content;max-width:calc(100vw - 32px)}
+.btn{height:38px;padding:0 16px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{height:30px;padding:0 10px;font-size:13px}
+
+/* bottom nav + footer */
+.bnav{display:grid;grid-template-columns:repeat(var(--nn,3),minmax(0,1fr));gap:18px;margin-top:16px}
+.navbtn{height:50px;border:0;border-radius:6px;background:var(--accent);color:var(--accent-ink);font-size:18px;font-weight:500}
+.navbtn:hover{filter:brightness(1.08)}
+.navbtn.empty{visibility:hidden}
+.foot{margin-top:18px;text-align:center;font-size:12px;color:var(--muted)}
+.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--mark-soft);border:1px solid var(--mark);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.banner span{flex:1 1 280px}
+
+/* history drawer, popover, modal, toast */
+.drawer{position:fixed;z-index:40;top:0;right:0;bottom:0;width:min(400px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-14px 0 40px var(--shade);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) 18px}
+.dh{display:flex;align-items:center;justify-content:space-between}
+.dh h2{margin:0;font-size:20px}
+.cms{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.cm{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cm.on{border-color:var(--mark);box-shadow:0 0 0 1px var(--mark)}
+.cm-b{display:grid;gap:2px;width:100%;text-align:left;border:0;background:none;padding:10px 12px}
+.cm-b:hover{background:var(--line-2)}
+.cm-t{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.cm-t b{font-family:var(--f-ui);font-size:14px;color:var(--ink)}
+.cm-m{font-weight:600}
+.cm-s,.cm-n{font-size:13px;color:var(--muted)}
+.cm-k{display:block;font-size:13px;margin:2px 0 0 12px;color:var(--muted)}.cm-k b{color:var(--ink)}.cm-k.todo{color:var(--warn)}.cm-k.rej{color:var(--bad)}
+.cm-acts{display:flex;gap:8px;margin:6px 0 4px 12px}
+.undo-bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:4px 0 10px}.undo-bar .muted{font-size:13px}
+.ib.has-b{position:relative}.ib .bdg{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px;line-height:1}
+.chs{list-style:none;margin:0;padding:0 8px 8px;display:grid;gap:2px}
+.chs.mini{padding:0;margin:8px 0 14px;max-height:220px;overflow:auto}
+.ch{display:grid;gap:1px;width:100%;text-align:left;border:0;background:var(--line-2);border-radius:6px;padding:6px 9px;font-size:13px}
+button.ch:hover{outline:1px solid var(--accent)}
+.ch-w{color:var(--muted)}
+del{color:var(--bad);text-decoration:line-through;text-decoration-thickness:1px}
+ins{color:var(--good);text-decoration:none;font-weight:600}
+.pop{position:fixed;z-index:45;width:min(360px,calc(100vw - 32px));max-height:min(60vh,460px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 44px var(--shade);padding:12px 14px}
+.pop-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ph{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+.ph li{border-top:1px solid var(--line-2);padding-top:8px}
+.ph-t{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.ph-t b{font-family:var(--f-ui);color:var(--ink)}
+.ph-v{margin:2px 0;font-size:14px}
+.ph-m{font-size:13px}
+.overlay{position:fixed;inset:0;z-index:50;background:var(--scrim);display:grid;place-items:center;padding:16px}
+.modal{width:min(540px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);border-radius:14px;box-shadow:0 24px 60px var(--shade);padding:20px 22px}
+.modal h2{margin:0;font-size:20px}
+.fl{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+.modal textarea,.modal input{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 10px}
+.mbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+/* commits, GitHub style (30.11): avatar, day timeline, the commit dialog, files added, customer logos */
+.av{width:22px;height:22px;flex:none;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:700;letter-spacing:.02em;background:hsl(var(--h) 55% var(--avb));color:hsl(var(--h) 50% var(--avf))}
+.av.lg{width:32px;height:32px;font-size:12px}
+.dh-n{font-size:13px;margin-left:auto;margin-right:6px;font-variant-numeric:tabular-nums}
+.days{list-style:none;margin:14px 0 0;padding:0}
+.day{position:relative;padding:0 0 6px 24px}
+.day::before{content:"";position:absolute;left:7px;top:22px;bottom:0;width:2px;background:var(--line-2)}
+.day-h{display:flex;align-items:center;gap:10px;margin:8px 0 8px -24px;font-size:13px;font-weight:600;color:var(--muted)}
+.day-h .tl-dot{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--panel)}
+.day .cms{margin:0}
+.cm-b{gap:5px;padding:11px 12px;transition:background-color 150ms ease}
+.cm-m{font-size:15px;line-height:1.3;text-wrap:pretty}
+.cm-t{display:flex;align-items:center;gap:6px;font-family:var(--f-ui);font-size:13px}
+.cm-t b{font-size:13px}
+.cm-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sha{font-family:var(--f-mono);font-size:11.5px;background:var(--line-2);border-radius:6px;padding:1px 6px;color:var(--ink)}
+.cm-f{display:inline-flex;align-items:center;gap:3px}.cm-f svg{width:14px;height:14px}
+.cm-x{padding:0 12px 12px;display:grid;gap:8px}
+.cm-d{margin:0;white-space:pre-wrap;font-size:14px;max-width:65ch}
+.cm-x .cm-s{margin:0}
+.cm-x .chs{padding:0}
+.cmodal{width:min(600px,100%)}
+.cmh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.cm-who{display:flex;align-items:center;gap:8px;font-size:13px}
+.cm-who>span:last-child{display:grid;line-height:1.25}
+.cm-2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.modal select{width:100%;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 10px}
+#cm-msg{font-size:16px;font-weight:600}
+.drop{display:flex;align-items:center;gap:10px;border:1.5px dashed var(--line);border-radius:10px;padding:12px 14px;color:var(--accent);font-weight:600;font-size:14px;cursor:pointer;transition:border-color 150ms ease,background-color 150ms ease}
+.drop svg{width:22px;height:22px;flex:none}
+.drop .muted{font-weight:400}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.att{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.att li{display:flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;background:var(--panel)}
+.att li.up{opacity:.6}.att li.err{border-color:var(--bad);color:var(--bad)}
+.att .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.att .sz{color:var(--muted);font-variant-numeric:tabular-nums}
+.att svg{width:15px;height:15px;flex:none}
+.att a{display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none;padding-right:6px;min-width:0}
+.att a:hover .nm{text-decoration:underline}
+.att .x{width:24px;height:24px;font-size:17px}
+.dcbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:0 0 12px;margin:0 0 12px;border-bottom:1px solid var(--line-2)}
+.dcback{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;transition:transform 160ms var(--ease-out),border-color 150ms ease}
+.dcback:hover{border-color:var(--accent);color:var(--accent)}.dcback:active{transform:scale(.97)}
+.clogos{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.clogo{height:34px;display:grid;place-items:center;background:#fff;border-radius:8px;padding:4px 10px;box-shadow:inset 0 0 0 1px var(--line);flex:none}
+.clogo img{max-height:24px;max-width:96px;width:auto;object-fit:contain}
+.dcbar .cm-who{margin-left:auto}
+.btn,.ib,.login,.drop{transition:transform 160ms var(--ease-out),background-color 150ms ease,border-color 150ms ease}
+.btn:active,.ib:active,.login:active,.drop:active{transform:scale(.97)}
+@media (max-width:760px){.cm-2{grid-template-columns:1fr}}
+@media (max-width:520px){.clogo:nth-child(n+3){display:none}}
+.saved{position:fixed;z-index:61;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);opacity:0;display:flex;align-items:center;gap:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px var(--shade);padding:12px 20px 12px 14px;transition:opacity .2s ease,transform .2s ease}
+.saved.in{opacity:1;transform:translate(-50%,0)}
+.saved.out{opacity:0;transform:translate(-50%,-8px)}
+.saved-i{width:30px;height:30px;color:var(--good);flex:none}
+.saved b{display:block;font-size:17px}
+.saved b+span{font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.saved{transition:none}}
+.toast{position:fixed;z-index:60;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--panel);border-radius:10px;padding:10px 16px;font-size:14px;max-width:calc(100vw - 32px);box-shadow:0 10px 30px var(--shade)}
+
+/* table (Excel) view */
+.sheet{display:block}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.tab{flex:none;border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--panel);color:var(--muted);padding:7px 12px;font-weight:600;font-size:14px;position:relative}
+.tab.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.dot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--mark)}
+.tmeta .intro{margin:4px 0;font-weight:600}
+.tmeta .note{margin:2px 0 8px;color:var(--muted);font-size:13px}
+.tblwrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.sheet table{border-collapse:collapse;width:100%;font-size:13.5px}
+.sheet th{background:var(--accent-soft);color:var(--ink);text-align:left;font-weight:700;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.sheet td{padding:6px 9px;border-top:1px solid var(--line-2);vertical-align:top;min-width:90px;cursor:pointer;overflow-wrap:anywhere}
+.sheet td.w,.sheet th.w{min-width:240px}
+.sheet td.rm,.sheet th.rm{min-width:0;width:34px;padding:4px}
+.sheet td.tbd{background:var(--tbd)}
+.sheet td:hover{background:var(--line-2)}
+.sheet tbody tr:first-child td{border-top:0}
+.editing .sheet td{cursor:default;padding:3px 4px}
+.sub{margin:22px 0 8px;font-size:17px}
+.sum td,.sum th{text-align:right;font-variant-numeric:tabular-nums}
+.sum td:first-child,.sum th:first-child{text-align:left}
+.sum tr.tot td{font-weight:700;border-top:1px solid var(--line)}
+
+/* calculators */
+.calc .col{display:grid;align-content:start;gap:10px}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.cgrid label{display:grid;gap:3px;font-size:13px;color:var(--muted)}
+.cgrid input{font-variant-numeric:tabular-nums;color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile b{display:block;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tile span{font-size:13px;color:var(--muted)}
+.tile.warn b{color:var(--bad)}
+.ctab{width:100%;border-collapse:collapse;font-size:14px}
+.ctab th{font-size:12px;color:var(--muted);font-weight:600;text-align:left;padding:4px}
+.ctab td{padding:4px}
+.ctab td b{font-variant-numeric:tabular-nums;font-size:17px}
+
+/* test plan */
+.frame.tp{grid-template-columns:minmax(250px,.85fr) minmax(0,2.15fr)}
+.tp-days{display:grid;gap:8px;margin-top:12px}
+.tp-day{display:grid;gap:3px;width:100%;text-align:left;border:1px solid var(--line);border-left-width:4px;border-radius:10px;background:var(--panel);padding:10px 12px}
+.tp-day:hover{border-color:var(--accent)}
+.tp-day.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
+.tp-day.low{border-left-color:var(--bad)}
+.tp-dh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.tp-ev{font-size:13px;white-space:pre-line}
+.tp-cs{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bad{color:var(--bad)}
+.pre{white-space:pre-line}
+.tp-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:6px}
+.tp-head .ctitle{margin:0}
+.tp-info{max-width:640px}
+.tp table{border-collapse:collapse;width:100%;min-width:680px;font-size:13.5px}
+.tp th{background:var(--accent-soft);text-align:left;font-weight:700;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tp td{padding:6px 9px;border-top:1px solid var(--line-2);vertical-align:top;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+.tp tbody tr:first-child td{border-top:0}
+.tp td.c{cursor:pointer}.tp td.c:hover{background:var(--line-2)}
+.tp .num{text-align:right}
+.tp th.w,.tp td.w{min-width:170px}
+.tp th.rm,.tp td.rm{width:34px;padding:4px}
+.editing .tp td{padding:3px 4px}
+.tp td input,.tp td select{width:100%;min-width:64px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:4px 6px;font-size:13.5px}
+.tp td.num input{text-align:right}
+.tp .tiles{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:10px}
+.tp-l .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tp .tile b{font-size:22px}
+.tp-bar{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.tp-bar .add{margin-top:0}
+.row.edit.two{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.row.edit.two textarea{field-sizing:content;min-height:34px;resize:vertical}
+
+@media (max-width:900px){
+  .frame,.frame.tp{grid-template-columns:minmax(0,1fr)}
+  .col+.col{border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:720px){
+  .top{grid-template-columns:1fr auto}
+  .ptitle{grid-column:1/-1;grid-row:2}
+  .logo{height:36px}
+  .ib{width:40px;height:40px;padding:6px}
+  .bnav{grid-template-columns:minmax(0,1fr);gap:10px}
+  .navbtn.empty{display:none}
+  .kv,.cgrid,.tiles,.log.edit{grid-template-columns:minmax(0,1fr)}
+  .tp .tiles,.tp-l .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tp-head{grid-template-columns:1fr 1fr}.tp-head .ctitle{grid-column:1/-1;grid-row:1}
+  .row.edit.two{grid-template-columns:minmax(0,1fr)}
+  .log{grid-template-columns:minmax(0,1fr)}
+  .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .row.edit{grid-template-columns:minmax(0,1fr) auto}
+  .row.edit>:nth-child(2){grid-column:1/-1;grid-row:2}
+}
+@media (prefers-reduced-motion:reduce){.flash{animation:none}*{scroll-behavior:auto!important}}
+</style><div id="app"></div><script type="application/json" id="sar-icons">@@ICONS@@</script><script type="application/json" id="sar-state">@@STATE@@</script><script id="sar-app">
+(function () {
+'use strict';
+/* ===== basics ===================================================================== */
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var ICON = JSON.parse($('#sar-icons').textContent);
+var S = JSON.parse($('#sar-state').textContent);
+var SC = function () { return S.schema; };
+function store(kind) { try { return kind === 's' ? window.sessionStorage : window.localStorage; } catch (e) { return null; } }
+function sGet(kind, k) { try { var st = store(kind); return st ? st.getItem(k) : null; } catch (e) { return null; } }
+function sSet(kind, k, v) { try { var st = store(kind); if (!st) return; if (v == null) st.removeItem(k); else st.setItem(k, v); } catch (e) {} }
+
+var RESET = ':root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}img{max-width:100%}[hidden]{display:none!important}';
+var HEAD = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>' + RESET + '</style></head><body>';
+var ROUTES = ['home', 'engineering', 'logs', 'product', 'calculators', 'testplan', 'tables'];
+var REQ_TABLES = ['mech', 'pneu', 'elec', 'sw', 'safety'];
+var REQ_SHIFT = { safety: 1 };  // 3.5 Safety has an Explanation column after Requirement
+
+var hasClaude = !!(window.claude && typeof window.claude.use === 'function');
+var ui = {
+  page: 'home', back: 'home', edit: false, draft: null, hl: null, hlC: null, drawer: false, menu: false,
+  tab: 'cust', who: sGet('l', 'sar.who'), mode: hasClaude ? 'connecting' : 'local',
+  pop: null, modal: false, saving: false, pending: null, flash: null, focus: null, meta: null, dc: null,
+  cm: null, att: []        // the commit being written (title, details, source, checker) and the files added with it
+};
+if (ui.who && S.people.indexOf(ui.who) < 0) ui.who = null;
+var art = null, assets = null, fileHandle = null, readyRes;
+var ready = new Promise(function (r) { readyRes = r; });
+
+/* ===== values: one flat key -> text map ============================================== */
+function V() { return ui.edit ? ui.draft : S.v; }
+function val(k) { var x = V()[k]; return x == null ? '' : x; }
+function norm(x) { return (x === undefined || x === null || x === '') ? null : String(x); }
+function setv(k, x) { if (norm(x) === null) delete ui.draft[k]; else ui.draft[k] = String(x); }
+function list(k) { return val(k).split(',').filter(Boolean); }
+function fdef(fid) { return SC().fdef[fid] || { type: 'text' }; }
+function fkeys(fid) { var d = fdef(fid); return d.type === 'tw' ? ['f.' + fid + '.tested', 'f.' + fid + '.wanted'] : [d.bind || 'f.' + fid + '.value']; }
+function allKeys(fid) { return ['f.' + fid + '.label'].concat(fkeys(fid), ['f.' + fid + '.na']); }
+function na(fid) { return val('f.' + fid + '.na') === 'yes'; }   // a template line this project doesn't use (29.11)
+function tdef(t) { return SC().tdef[t]; }
+function rows(t) { return list('tbl.' + t + '.rows'); }
+function cell(t, r, c) { return val('cell.' + t + '.' + r + '.' + c); }
+function parseCell(k) { var m = /^cell\.([^.]+)\.([^.]+)\.(\d+)$/.exec(k); return m ? { t: m[1], r: m[2], c: +m[3] } : null; }
+function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+function tbd(s) { return /\bTBD\b|\?\?/.test(s || ''); }
+function pageName(p) { return p === 'tables' ? 'Excel view' : (S.v['page.' + p + '.title'] || p); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function fdate(iso, time) {
+  var d = new Date(iso); if (isNaN(d)) return esc(iso);
+  return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2) + (time === false ? '' : ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()));
+}
+function diff(a, b) {
+  var out = [], seen = {};
+  Object.keys(a).concat(Object.keys(b)).forEach(function (k) {
+    if (seen[k]) return; seen[k] = 1;
+    var f = norm(a[k]), t = norm(b[k]);
+    if (f !== t) out.push([k, f, t]);
+  });
+  return out;
+}
+function hlc(keys) { if (!ui.hl) return ''; for (var i = 0; i < keys.length; i++) if (ui.hl.has(keys[i])) return ' hl'; return ''; }
+function dk(keys) { return ' data-k="' + esc(keys.join(' ')) + '"'; }
+function show(s) { return s ? '<span class="' + (tbd(s) ? 'tbdv' : '') + '">' + esc(s) + '</span>' : '<span class="blank">not set</span>'; }
+function safeHref(u) { return /^(https?:|file:|\/_blob\/)/i.test(u || '') ? u : /^files\/[^/]+$/.test(u || '') ? fileHref(u) : ''; }
+function fileHref(u) { var h = cloudHome(); return ui.dc || !h ? u : h.replace(/\/?$/, '/') + u; }   // the laptop backup links into the Data Center
+function fsize(b) { b = +b || 0; return b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB'; }
+function avatar(n, big) {
+  var s = String(n || '?'), h = 0, i, ini = s.split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+  for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+  return '<span class="av' + (big ? ' lg' : '') + '" style="--h:' + h + '" aria-hidden="true">' + esc(ini) + '</span>';
+}
+function linkify(s) {
+  if (!s) return '';
+  var out = '', last = 0, re = /https?:\/\/[^\s]+/g, m;
+  while ((m = re.exec(s))) {
+    out += esc(s.slice(last, m.index));
+    var host = m[0].replace(/^https?:\/\//, '').split('/')[0];
+    out += '<a href="' + esc(m[0]) + '" target="_blank" rel="noopener">' + esc(host) + ' link</a>';
+    last = m.index + m[0].length;
+  }
+  return out + esc(s.slice(last));
+}
+
+/* ===== inputs ======================================================================== */
+function inputFor(key, d, v, inTable) {
+  d = d || { type: 'text' };
+  if (d.type === 'select') {
+    var opts = (d.opts || []).slice(); if (v && opts.indexOf(v) < 0) opts.unshift(v);
+    return '<select data-key="' + esc(key) + '" aria-label="Value"><option value="">—</option>' +
+      opts.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
+  }
+  if (d.type === 'long' || (inTable && d.wide)) return '<textarea data-key="' + esc(key) + '" rows="2" aria-label="Value">' + esc(v) + '</textarea>';
+  return '<input data-key="' + esc(key) + '" value="' + esc(v) + '" aria-label="Value">';
+}
+
+/* ===== render ======================================================================== */
+function render() {
+  var p = ui.page, body;
+  if (p === 'tables') body = renderTables();
+  else if (p === 'calculators') body = renderCalc();
+  else if (p === 'testplan') body = renderPlan();
+  else body = renderPage(p);
+  $('#app').innerHTML = '<div class="wrap' + (ui.edit ? ' editing' : '') + '">' + renderHeader() + renderBanner() + body + renderNav() + renderFooter() + '</div>' +
+    (ui.edit ? renderEditBar() : '') + (ui.drawer ? renderDrawer() : '') + (ui.modal ? renderModal() : '') + (ui.pop ? renderPop() : '');
+  if (ui.flash) {
+    var el = document.querySelector('[data-k~="' + CSS.escape(ui.flash) + '"]');
+    if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); }
+    ui.flash = null;
+  }
+  if (ui.focus) { var f = document.querySelector('[data-key="' + CSS.escape(ui.focus) + '"]'); if (f) { f.focus(); if (f.select) f.select(); } ui.focus = null; }
+  if (ui.pop) placePop();
+  if (p === 'calculators') energyCalc();
+  if (p === 'testplan') planCalc();
+}
+function soft() { if (!ui.modal) render(); }
+
+function canEdit() { return !!ui.who && ui.mode !== 'readonly'; }
+function renderHeader() {
+  var p = ui.page, pg = SC().pages[p], tk = 'page.' + p + '.title', title = pageName(p);
+  var t = (ui.edit && p !== 'tables' && p !== 'calculators') ? '<input class="in-title" data-key="' + tk + '" value="' + esc(val(tk)) + '" aria-label="Page title">' : esc(p === 'tables' ? title : val(tk));
+  var withTable = p === 'tables' || (pg && pg.table);
+  var editTitle = !ui.who ? 'Edit (log in first)' : ui.mode === 'readonly' ? 'View only' : ui.edit ? 'Leave edit mode' : 'Edit';
+  var logos = ui.dc && ui.dc.project && ui.dc.project.logos || [];
+  var bar = ui.dc ? '<div class="dcbar"><a class="dcback" href="' + esc(ui.dc.home || '/') + '" title="Back to the Data Center">← Data Center</a>' +
+    (logos.length ? '<span class="clogos">' + logos.map(function (l) { return '<span class="clogo" title="' + esc(l.name) + '"><img src="logos/' + encodeURIComponent(l.k) + '" alt="' + esc(l.name) + '"></span>'; }).join('') + '</span>' : '') +
+    '<span class="cm-who">' + (ui.who ? avatar(ui.who) + '<b>' + esc(ui.who) + '</b>' : '<span class="muted">Not signed in</span>') + '</span></div>' : '';
+  return bar + '<header class="top"><div class="top-l"><img class="logo" src="' + ICON.logo + '" alt="Whilx">' +
+    (p !== 'home' ? '<button class="ib" data-act="nav" data-to="home" title="Home" aria-label="Home">' + ICON.home + '</button>' : '') +
+    (ui.dc ? '</div>'
+      : '<div class="login-wrap"><button class="login" data-act="menu" aria-haspopup="true" aria-expanded="' + ui.menu + '">' + (ui.who ? 'Hello, ' + esc(ui.who) : 'Hello Guest! Log in') + '</button>' + (ui.menu ? renderMenu() : '') + '</div></div>') +
+    '<h1 class="ptitle' + hlc([tk]) + '"' + dk([tk]) + '>' + t + '</h1>' +
+    '<div class="top-r">' +
+    (withTable ? '<button class="ib' + (p === 'tables' ? ' on' : '') + '" data-act="table" title="' + (p === 'tables' ? 'Back to the page' : 'Excel view: the SRS tables') + '" aria-label="Excel view">' + ICON.table + '</button>' : '') +
+    (function () { var n = toCheck().length, t = 'Version history' + (n ? ' · ' + n + ' to check' : '');
+      return '<button class="ib' + (ui.drawer ? ' on' : '') + (n ? ' has-b' : '') + '" data-act="hist" title="' + t + '" aria-label="' + t + '">' + ICON.branch + (n ? '<span class="bdg">' + n + '</span>' : '') + '</button>'; })() +
+    '<button class="ib' + (ui.edit ? ' on' : '') + (canEdit() ? '' : ' dim') + '" data-act="edit" title="' + editTitle + '" aria-label="' + editTitle + '">' + ICON.edit + '</button>' +
+    '</div></header>';
+}
+function renderMenu() {
+  return '<div class="menu" role="menu">' + S.people.map(function (n) {
+    return '<button role="menuitem" data-act="who" data-name="' + esc(n) + '"' + (n === ui.who ? ' aria-current="true"' : '') + '>' + esc(n) + '</button>';
+  }).join('') + (ui.who ? '<button class="menu-out" role="menuitem" data-act="who" data-name="">Log out</button>' : '') +
+  '<p class="menu-note">No password. Your name goes on every change you save. Without a name the page is view only; the history stays open to all.</p></div>';
+}
+function renderBanner() {
+  if (!ui.pending && ui.dc && ui.dc.fresh && S.commits.length && canEdit() && !ui.edit)
+    return '<div class="banner" role="status"><span>A new project: set its title on the home page, then save. That save is the first one in its history.</span><button class="btn sm" data-act="setup">Set it up</button></div>';
+  if (!ui.pending && !ui.dc && cloudHome()) return '<div class="banner" role="status"><span>This project is kept in the Data Center. This copy is a backup to read: edit it there.</span><a class="btn sm" href="' + esc(cloudHome()) + '">Open in the Data Center</a></div>';
+  if (!ui.pending) return '';
+  return '<div class="banner" role="status"><span>Your save “' + esc(ui.pending.c.msg) + '” did not go through: someone else saved first, and the page now shows their version.</span>' +
+    '<button class="btn sm" data-act="reapply">Put my changes back</button><button class="btn sm ghost" data-act="drop-pending">Discard them</button></div>';
+}
+function renderNav() {
+  if (ui.page === 'tables') return '<nav class="bnav"><span class="navbtn empty"></span><span class="navbtn empty"></span><button class="navbtn" data-act="table">Back to ' + esc(pageName(ui.back)) + '</button></nav>';
+  var pg = SC().pages[ui.page]; if (!pg || !pg.nav.some(Boolean)) return '';
+  return '<nav class="bnav" style="--nn:' + pg.nav.length + '" aria-label="Pages">' + pg.nav.map(function (to) {
+    return to ? '<button class="navbtn" data-act="nav" data-to="' + to + '">' + esc(pageName(to)) + '</button>' : '<span class="navbtn empty" aria-hidden="true"></span>';
+  }).join('') + '</nav>';
+}
+function renderFooter() {
+  var last = S.commits[S.commits.length - 1];
+  return '<footer class="foot">Whilx Inc. · ' + esc((ui.dc && ui.dc.project && ui.dc.project.title) || (S.project && S.project.name) || 'System Architecture') + ' · Confidential, internal · Last saved ' + fdate(last.at, false) + '</footer>';
+}
+
+/* ----- pages ----- */
+function renderPage(p) {
+  var pg = SC().pages[p];
+  var cols = pg.cols.map(function (secs, i) {
+    var ck = 'col.' + p + '.' + i, ct = val(ck);
+    var head = ui.edit ? '<input class="in-ctitle" data-key="' + ck + '" value="' + esc(ct) + '" aria-label="Column title">' : esc(ct);
+    return '<section class="col">' + ((ct || ui.edit) ? '<h2 class="ctitle' + hlc([ck]) + '"' + dk([ck]) + '>' + head + '</h2>' : '') + secs.map(renderSec).join('') + '</section>';
+  }).join('');
+  return '<main class="frame n' + pg.cols.length + '">' + cols + '</main>';
+}
+function renderSec(sid) {
+  var sd = SC().secs[sid], tk = 'sec.' + sid + '.title', ik = 'sec.' + sid + '.items', inner = '', add = '';
+  var title = ui.edit ? '<input class="in-stitle" data-key="' + tk + '" value="' + esc(val(tk)) + '" aria-label="Section title">' : esc(val(tk));
+  var keys = [tk, ik];
+  if (sd.kind === 'fields') {
+    var all = list(ik), ids = ui.edit ? all : all.filter(function (f) { return !na(f); });
+    if (all.length && !ids.length) return '';
+    inner = ids.length ? ids.map(function (f) { return renderField(f, sid); }).join('') : (ui.edit ? '' : '<p class="empty">Nothing here yet.</p>');
+    if (ui.edit) add = '<button class="add" data-act="add-line" data-sec="' + sid + '">+ Add line</button>';
+  } else if (sd.kind === 'list') {
+    inner = list(ik).map(function (id) { return renderItem(id, sid); }).join('') || (ui.edit ? '' : '<p class="empty">Nothing here yet.</p>');
+    if (ui.edit) add = '<button class="add" data-act="add-item" data-sec="' + sid + '">+ Add item</button>';
+  } else if (sd.kind === 'tires') { keys.push('tbl.' + sd.table + '.rows'); inner = renderTires(sd.table); }
+  else if (sd.kind === 'logs') { keys.push('tbl.' + sd.table + '.rows'); inner = renderLogs(sd.table); }
+  else if (sd.kind === 'files') inner = renderFiles(sid);
+  return '<div class="sec' + hlc(keys) + '"' + dk(keys) + '>' + (title || ui.edit ? '<h3>' + title + '</h3>' : '') + '<div class="rows">' + inner + '</div>' + add + '</div>';
+}
+function renderField(fid, sid) {
+  var d = fdef(fid), lk = 'f.' + fid + '.label', keys = allKeys(fid), v;
+  if (ui.edit) {
+    var inp = d.type === 'tw'
+      ? '<span class="tw-in"><input data-key="' + keys[1] + '" value="' + esc(val(keys[1])) + '" placeholder="tested" aria-label="Tested"><input data-key="' + keys[2] + '" value="' + esc(val(keys[2])) + '" placeholder="wanted" aria-label="Wanted"></span>'
+      : inputFor(keys[1], d, val(keys[1]));
+    var off = na(fid);
+    return '<div class="row edit ' + d.type + (off ? ' na' : '') + '"' + dk(keys) + '><input class="in-lbl" data-key="' + lk + '" value="' + esc(val(lk)) + '" aria-label="Line name">' + inp +
+      '<span class="r-acts"><button class="na-b' + (off ? ' on' : '') + '" data-act="na" data-f="' + fid + '" aria-pressed="' + off + '" title="' + (off ? 'Not used in this project: hidden on the page. Press to use it again.' : 'Mark as not used in this project: hidden on the page, kept in the template.') + '">Not used here</button>' +
+      '<button class="x" data-act="rm-line" data-sec="' + sid + '" data-f="' + fid + '" title="Remove line" aria-label="Remove line">×</button></span></div>';
+  }
+  if (d.type === 'tw') v = '<span class="tw"><span><i>Tested</i>' + show(val(keys[1])) + '</span><span><i>Wanted</i>' + show(val(keys[2])) + '</span></span>';
+  else v = show(val(keys[1]));
+  var chip = d.bind ? srcChip(d.bind) : '';
+  return '<div class="row ' + d.type + hlc(keys) + '" tabindex="0" role="button" data-act="hist-of" data-keys="' + esc(keys.join(' ')) + '" data-name="' + esc(val(lk)) + '"' + dk(keys) + '>' +
+    '<span class="lbl">' + esc(val(lk)) + '</span><span class="val">' + v + chip + '</span></div>';
+}
+function srcChip(bk) {
+  var c = parseCell(bk), t = tdef(c.t);
+  var code = t.sheet.split(' ')[0].replace(/\.$/, '');
+  return '<button class="src" data-act="goto" data-key="' + esc(bk) + '" title="Kept in ' + esc(t.sheet + ' · ' + cell(c.t, c.r, 0)) + '. Open in the Excel view.">SRS ' + esc(code) + ' · ' + esc(cell(c.t, c.r, 0)) + '</button>';
+}
+function renderItem(id, sid) {
+  var lk = 'li.' + id + '.label', ok = 'li.' + id + '.on', on = val(ok) === 'yes', keys = [lk, ok];
+  var icon = on ? ICON.yes : ICON.no, word = on ? 'Yes' : 'No';
+  if (ui.edit) return '<div class="li edit"' + dk(keys) + '><button class="yn ' + (on ? 'y' : 'n') + '" data-act="toggle" data-key="' + ok + '" title="' + word + ': press to switch" aria-label="' + word + ', press to switch">' + icon + '</button>' +
+    '<input class="in-lbl" data-key="' + lk + '" value="' + esc(val(lk)) + '" aria-label="Item"><button class="x" data-act="rm-item" data-sec="' + sid + '" data-id="' + id + '" title="Remove item" aria-label="Remove item">×</button></div>';
+  return '<div class="li' + hlc(keys) + '" tabindex="0" role="button" data-act="hist-of" data-keys="' + keys.join(' ') + '" data-name="' + esc(val(lk)) + '"' + dk(keys) + '><span class="yn ' + (on ? 'y' : 'n') + '" role="img" aria-label="' + word + '">' + icon + '</span><span>' + esc(val(lk)) + '</span></div>';
+}
+var TIRE = [[6, 'Name'], [1, 'Tire size'], [2, 'Wheel size'], [7, 'CAD'], [8, 'Dyno comp'], [9, 'Volume (L)'], [10, 'Bolt pattern'], [3, 'Amount needed'], [4, 'Vehicle / position']];
+function renderTires(t) {
+  var td = tdef(t);
+  var out = rows(t).map(function (r, i) {
+    var head = cell(t, r, 0) || String(i + 1), keys = TIRE.map(function (x) { return 'cell.' + t + '.' + r + '.' + x[0]; }).concat(['cell.' + t + '.' + r + '.0']);
+    if (ui.edit) return '<div class="tire edit"' + dk(keys) + '><div class="tire-h"><label style="flex:1">Config <input data-key="cell.' + t + '.' + r + '.0" value="' + esc(cell(t, r, 0)) + '" aria-label="Config"></label>' +
+      '<button class="x" data-act="rm-row" data-t="' + t + '" data-r="' + r + '" title="Remove tire" aria-label="Remove tire">×</button></div><div class="kv">' +
+      TIRE.map(function (x) { return '<label><span>' + x[1] + '</span>' + inputFor('cell.' + t + '.' + r + '.' + x[0], td.cols[x[0]], cell(t, r, x[0])) + '</label>'; }).join('') + '</div></div>';
+    return '<div class="tire' + hlc(keys) + '"' + dk(keys) + '><div class="tire-h"><b>Config ' + esc(head) + '</b><span class="muted">' + esc(cell(t, r, 1)) + '</span></div><div class="kv">' +
+      TIRE.map(function (x) {
+        var k = 'cell.' + t + '.' + r + '.' + x[0];
+        return '<div class="kvr' + hlc([k]) + '" tabindex="0" role="button" data-act="hist-of" data-keys="' + k + '" data-name="' + esc('Config ' + head + ' · ' + x[1]) + '"' + dk([k]) + '><span>' + x[1] + '</span>' + show(cell(t, r, x[0])) + '</div>';
+      }).join('') + '</div></div>';
+  }).join('');
+  return out + (ui.edit ? '<button class="add" data-act="add-row" data-t="' + t + '">+ Add tire</button>' : '');
+}
+function renderDcLogs() {   // the Data Center's logs of this project's system (30.11); only in the Data Center
+  if (!ui.dc) return '';
+  var sys = ui.dc.project && ui.dc.project.system, L = ui.dc.logs || [];
+  if (!sys) return '<div class="dcl"><h4>Data Center</h4><p class="empty">This project has no system yet: a developer sets it on the Systems tab.</p></div>';
+  return '<div class="dcl"><h4>Data Center · ' + esc(sys) + ' · ' + L.length + ' log' + (L.length === 1 ? '' : 's') + '</h4>' + (L.length ? L.map(function (l) {
+    return '<a href="/log.html?id=' + encodeURIComponent(l.id) + '"><span class="muted">' + esc(l.date || '') + ' ' + esc((l.start || '').slice(0, 5)) + '</span><b>' + esc(l.title || l.id) + '</b><span class="muted">' + esc([l.type, l.campaign].filter(Boolean).join(' · ')) + '</span></a>';
+  }).join('') : '<p class="empty">No logs on ' + esc(sys) + ' yet.</p>') + '</div><h4 class="sub" style="margin:4px 0 0;font-size:13px;color:var(--muted)">Kept on this page</h4>';
+}
+function renderLogs(t) {
+  var td = tdef(t), rs = rows(t).slice().reverse();
+  if (!rs.length && !ui.edit) return renderDcLogs() + '<p class="empty">No logs yet.</p>';
+  var out = rs.map(function (r) {
+    var k = function (c) { return 'cell.' + t + '.' + r + '.' + c; }, keys = [0, 1, 2, 3, 4].map(k);
+    if (ui.edit) return '<article class="log edit"' + dk(keys) + '>' + td.cols.map(function (c, i) {
+      return '<label class="' + (c.wide ? 'w' : '') + '"><span>' + esc(c.h) + '</span>' + inputFor(k(i), c, cell(t, r, i), true) + '</label>';
+    }).join('') + '<div><button class="btn sm ghost" data-act="rm-row" data-t="' + t + '" data-r="' + r + '">Remove log</button></div></article>';
+    var cv = function (c, tag, html) { return '<' + tag + ' class="cellv' + hlc([k(c)]) + '" tabindex="0" role="button" data-act="hist-of" data-keys="' + k(c) + '" data-name="' + esc(cell(t, r, 0) + ' · ' + td.cols[c].h) + '"' + dk([k(c)]) + '>' + html + '</' + tag + '>'; };
+    return '<article class="log' + hlc(keys) + '"' + dk(keys) + '><div class="log-id"><b>' + esc(cell(t, r, 0)) + '</b><span>' + esc(cell(t, r, 1)) + '</span></div><div>' +
+      cv(2, 'h4', esc(cell(t, r, 2)) || '<span class="blank">not set</span>') + cv(3, 'p', esc(cell(t, r, 3)) || '<span class="blank">no result yet</span>') +
+      (cell(t, r, 4) ? cv(4, 'p', linkify(cell(t, r, 4))) : '') + '</div></article>';
+  }).join('');
+  return renderDcLogs() + out + (ui.edit ? '<button class="add" data-act="add-row" data-t="' + t + '">+ Add log</button>' : '');
+}
+function renderFiles(sid) {
+  var out = list('sec.' + sid + '.items').map(function (s) {
+    var lk = 'file.' + s + '.label', uk = 'file.' + s + '.url', ak = 'file.' + s + '.asset', nk = 'file.' + s + '.name', keys = [lk, uk, ak, nk];
+    var href = safeHref(val(uk)) || (val(ak) ? '/_blob/' + val(ak) : '');
+    if (ui.edit) return '<div class="file edit"' + dk(keys) + '><span class="fi">' + ICON.files + '</span><input class="in-lbl" data-key="' + lk + '" value="' + esc(val(lk)) + '" aria-label="File name" style="max-width:130px">' +
+      '<input data-key="' + uk + '" value="' + esc(val(uk)) + '" placeholder="Paste a link" aria-label="Link" style="flex:1 1 160px">' +
+      (assets || ui.dc ? '<button class="btn sm" data-act="upload" data-slot="' + s + '">' + (val(ak) || /^files\//.test(val(uk)) ? 'Replace file' : 'Upload') + '</button>' : '') +
+      (val(ak) ? '<span class="muted">' + esc(val(nk) || 'uploaded file') + '</span>' : '') + '</div>';
+    return '<div class="file' + hlc(keys) + '" tabindex="0" role="button" data-act="hist-of" data-keys="' + keys.join(' ') + '" data-name="' + esc(val(lk)) + '"' + dk(keys) + '><span class="fi">' + ICON.files + '</span><span class="lbl">' + esc(val(lk)) + '</span>' +
+      (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(val(nk) || 'Open') + '</a>' : '<span class="blank">not added</span>') + '</div>';
+  }).join('');
+  if (!ui.edit && !ui.who) out += '<p class="hint">Log in, then press Edit to add a link' + (hasClaude ? ' or upload the file' : '') + '.</p>';
+  return out;
+}
+
+/* ----- table (Excel) view ----- */
+function renderTables() {
+  var tabs = SC().tabs; if (tabs.indexOf(ui.tab) < 0) ui.tab = tabs[0];
+  var tb = tabs.map(function (t) {
+    var hit = ui.hl && Array.from(ui.hl).some(function (k) { return k.indexOf('cell.' + t + '.') === 0 || k === 'tbl.' + t + '.rows'; });
+    return '<button class="tab' + (t === ui.tab ? ' on' : '') + '" data-act="tab" data-t="' + t + '"' + (t === ui.tab ? ' aria-current="page"' : '') + '>' + esc(tdef(t).title) + (hit ? '<i class="dot" title="Changed in the marked save"></i>' : '') + '</button>';
+  }).join('');
+  return '<main class="sheet"><nav class="tabs" aria-label="Sheets">' + tb + '</nav>' + renderTable(ui.tab) + '</main>';
+}
+function renderTable(t) {
+  var d = tdef(t), rs = rows(t);
+  var head = '<tr>' + (ui.edit ? '<th class="rm"></th>' : '') + d.cols.map(function (c) { return '<th class="' + (c.wide ? 'w' : '') + '">' + esc(c.h) + '</th>'; }).join('') + '</tr>';
+  var body = rs.map(function (r) {
+    return '<tr>' + (ui.edit ? '<td class="rm"><button class="x" data-act="rm-row" data-t="' + t + '" data-r="' + r + '" title="Remove row" aria-label="Remove row">×</button></td>' : '') +
+      d.cols.map(function (c, i) {
+        var k = 'cell.' + t + '.' + r + '.' + i, v = val(k);
+        if (ui.edit) return '<td class="' + (c.wide ? 'w' : '') + '"' + dk([k]) + '>' + inputFor(k, c, v, true) + '</td>';
+        return '<td class="' + (c.wide ? 'w ' : '') + (tbd(v) ? 'tbd' : '') + hlc([k]) + '" tabindex="0" role="button" data-act="hist-of" data-keys="' + k + '" data-name="' + esc(d.sheet + ' · ' + (cell(t, r, 0) || 'row') + ' · ' + c.h) + '"' + dk([k]) + '>' + linkify(v) + '</td>';
+      }).join('') + '</tr>';
+  }).join('');
+  return '<div class="tmeta"><p class="intro">' + esc(d.intro) + '</p>' + (d.note ? '<p class="note">' + esc(d.note) + '</p>' : '') + '</div>' +
+    '<div class="tblwrap' + hlc(['tbl.' + t + '.rows']) + '"' + dk(['tbl.' + t + '.rows']) + '><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+    (ui.edit ? '<button class="add" data-act="add-row" data-t="' + t + '">+ Add row</button>' : '') + (t === 'cover' ? renderProgress() : '');
+}
+function renderProgress() {
+  var tot = [0, 0, 0, 0, 0];
+  var trs = REQ_TABLES.map(function (t) {
+    var rs = rows(t).filter(function (r) { return cell(t, r, 1); });
+    var n = [rs.length, 0, 0, 0, 0];
+    var k = REQ_SHIFT[t] || 0;
+    rs.forEach(function (r) { var s = cell(t, r, 8 + k); if (s === 'Approved') n[1]++; else if (s === 'Assumption') n[2]++; else if (s === 'Open') n[3]++; if (cell(t, r, 9 + k) === 'Yes') n[4]++; });
+    n.forEach(function (x, i) { tot[i] += x; });
+    return '<tr><td>' + esc(tdef(t).title) + '</td>' + n.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>';
+  }).join('');
+  var q = rows('oq').filter(function (r) { return cell('oq', r, 1); }), ans = q.filter(function (r) { var s = cell('oq', r, 6); return s === 'Answered' || s === 'Resolved'; }).length;   // Status = column 6 since the 26.11 layout
+  return '<h3 class="sub">Progress summary <span class="muted">(counted live from the tabs)</span></h3><div class="tblwrap"><table class="sum"><thead><tr><th>Tab</th><th>Total reqs</th><th>Approved</th><th>Assumption</th><th>Open</th><th>Done</th></tr></thead><tbody>' +
+    trs + '<tr class="tot"><td>Total</td>' + tot.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr></tbody></table></div>' +
+    '<p class="hint">Open questions: ' + (q.length - ans) + ' open, ' + ans + ' answered.</p>';
+}
+
+/* ----- calculators ----- */
+function num(s, dflt) { var m = String(s || '').match(/-?\d+(\.\d+)?/); return m ? +m[0] : dflt; }
+/* Energy calculator (slide 3, 29.11): inputs saved on the page (calc.*), so the team shares one case */
+var CALC_LBL = { amp: 'Current per compressor (A)', volt: 'Compressor voltage (V)', n: 'Compressors per set', sec: 'Inflate time (s)',
+  inflates: 'Inflates needed per charge', cell_v: 'Cell nominal voltage (V)', cell_ah: 'Cell capacity (Ah)', cell_a: 'Cell max discharge (A)', dod: 'Usable depth of discharge (%)' };
+var CALC_DEF = { amp: 6, volt: 12, n: 1, sec: 240, inflates: 10, cell_v: 3.2, cell_ah: 3.2, cell_a: NaN, dod: 80 };
+function calcP() { var o = {}; Object.keys(CALC_DEF).forEach(function (k) { o[k] = num(val('calc.' + k), CALC_DEF[k]); }); return o; }
+function renderCalc() {
+  var row = function (k, ph) { return pRow('calc.' + k, CALC_LBL[k], { ph: ph, name: 'Energy · ' + CALC_LBL[k] }); };
+  return '<main class="frame n2 calc"><section class="col"><h2 class="ctitle">Energy Calculator</h2>' +
+    '<p class="hint">Battery use per inflate, and the LiFePO4 structure (series × parallel) a compressor set needs.</p>' +
+    '<h3 class="sub">Compressor set</h3><div class="rows">' + row('amp') + row('volt') + row('n') + row('sec') + row('inflates') + '</div>' +
+    '<h3 class="sub">LiFePO4 cell</h3><div class="rows">' + row('cell_v') + row('cell_ah') + row('cell_a', 'not checked') + row('dod') + '</div>' +
+    '<div class="tiles" id="en-out"></div><p class="hint" id="en-why"></p></section>' +
+    '<section class="col"><h2 class="ctitle">Performance Calculator</h2><p class="hint">Inflate and deflate times from tire size, compressor(s) and temperature.</p>' +
+    '<p class="empty">Comes with the Data Center: measured maps per system.</p></section></main>';
+}
+function ceil9(x) { return Math.ceil(x - 1e-9); }
+function energyCalc() {
+  if (ui.page !== 'calculators') return;
+  var c = calcP(), I = c.amp * c.n, ah1 = I * c.sec / 3600, wh1 = ah1 * c.volt, dod = c.dod / 100;
+  var need = ah1 * c.inflates / dod, sN = ceil9(c.volt / c.cell_v), pCap = ceil9(need / c.cell_ah), pCur = c.cell_a > 0 ? ceil9(I / c.cell_a) : 0;
+  var pN = Math.max(pCap, pCur, 1), ok = isFinite(sN) && isFinite(pN) && sN > 0;
+  var packV = sN * c.cell_v, packAh = pN * c.cell_ah, per = Math.floor(packAh * dod / ah1 + 1e-9), perCell = I / pN, over = c.cell_a > 0 && perCell > c.cell_a;
+  var o = $('#en-out'), w = $('#en-why');
+  if (o) o.innerHTML = tile(ok ? sN + 'S' + pN + 'P' : '—', ok ? sN * pN + ' cells' : 'check the inputs') +
+    tile(fx(packV, 1) + ' V · ' + fx(packAh, 1) + ' Ah', fx(packV * packAh, 0) + ' Wh pack') +
+    tile(fx(ah1, 2) + ' Ah', fx(wh1, 1) + ' Wh per inflate · ' + fx(I * c.volt, 0) + ' W') +
+    tile(isFinite(per) ? String(per) : '—', 'inflates per charge (at ' + fx(c.dod, 0) + ' %)') +
+    tile(fx(perCell, 1) + ' A', 'per cell' + (over ? ': above the cell max' : ''), over);
+  if (w) w.textContent = !ok ? '' : 'Series: ' + fx(c.volt, 1) + ' V ÷ ' + fx(c.cell_v, 2) + ' V per cell. Parallel set by ' +
+    (pCur > pCap ? 'the current: ' + fx(I, 1) + ' A over ' + fx(c.cell_a, 1) + ' A per cell' : 'the capacity: ' + fx(need, 2) + ' Ah needed (' + fx(c.inflates, 0) + ' inflates at ' + fx(c.dod, 0) + ' % usable)') + '.';
+}
+/* ----- test plan: days, steps and measured logs, all kept on the page ----- */
+var PLAN_TYPES = ['Inflate', 'Deflate', 'Idle'];
+var PLAN_LBL = { location: 'Location', amp_inf: 'Inflate current (A)', amp_def: 'Deflate current (A)', amp_idle: 'Idle current (A)', pack_ah: 'Pack capacity (Ah)', low: 'Low-charge mark (%)', days: 'Days' };
+var DAY_LBL = { name: 'name', date: 'date', aud: 'audience', tire: 'tire & wheel size', events: 'main events', soc: 'charge at day start (%)', steps: 'steps', runs: 'logs' };
+var STEP_LBL = { name: 'step', desc: 'description', type: 'type', speed: 'speed (km/h)', load: 'load (kN)', sec: 'expected time (s)', notes: 'notes' };
+var RUN_LBL = { name: 'log', t0: 'start time', t1: 'end time', soc0: 'SoC at start (%)', soc1: 'SoC at end (%)' };
+function fx(x, d) { return isFinite(x) ? x.toFixed(d) : '—'; }
+function planP() {
+  return { inf: num(val('plan.amp_inf'), 6), def: num(val('plan.amp_def'), 0.67), idle: num(val('plan.amp_idle'), 0.13),
+    pack: num(val('plan.pack_ah'), 3.2), low: num(val('plan.low'), 20) };
+}
+function pDays() { return list('plan.days.items'); }
+function pSteps(d) { return list('day.' + d + '.steps.items'); }
+function pRuns(d) { return list('day.' + d + '.runs.items'); }
+function stepAh(s, P) {
+  var t = val('step.' + s + '.type') || 'Idle', a = t === 'Inflate' ? P.inf : t === 'Deflate' ? P.def : P.idle;
+  return num(val('step.' + s + '.sec'), 0) / 3600 * a;
+}
+function daySum(d, P) {
+  var r = { sec: 0, sp: 0, ld: 0, ah: 0 };
+  pSteps(d).forEach(function (s) {
+    r.sec += num(val('step.' + s + '.sec'), 0); r.ah += stepAh(s, P);
+    r.sp = Math.max(r.sp, num(val('step.' + s + '.speed'), 0)); r.ld = Math.max(r.ld, num(val('step.' + s + '.load'), 0));
+  });
+  r.min = r.sec / 60; r.used = P.pack ? r.ah / P.pack * 100 : NaN; r.start = num(val('day.' + d + '.soc'), 100);
+  r.left = r.start - r.used; r.low = r.left < P.low;
+  return r;
+}
+function hhmm(s) { var m = /^\s*(\d{1,2})[:.](\d{2})\s*$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : NaN; }
+function runSum(r, P) {
+  var min = hhmm(val('run.' + r + '.t1')) - hhmm(val('run.' + r + '.t0')); if (min < 0) min += 1440;
+  var ah = (num(val('run.' + r + '.soc0'), NaN) - num(val('run.' + r + '.soc1'), NaN)) / 100 * P.pack;
+  return { min: min, ah: ah, a: min > 0 ? ah / (min / 60) : NaN };
+}
+function hlp(pre) {
+  if (!ui.hl) return '';
+  var hit = Array.from(ui.hl).some(function (k) { return pre.some(function (p) { return k.indexOf(p) === 0; }); });
+  return hit ? ' hl' : '';
+}
+function dayPre(d) { return ['day.' + d + '.'].concat(pSteps(d).map(function (s) { return 'step.' + s + '.'; }), pRuns(d).map(function (r) { return 'run.' + r + '.'; })); }
+function pRow(k, label, opt) {
+  opt = opt || {};
+  if (ui.edit) {
+    var inp = opt.long ? '<textarea data-key="' + esc(k) + '" rows="2" aria-label="' + esc(label) + '">' + esc(val(k)) + '</textarea>'
+      : '<input data-key="' + esc(k) + '" value="' + esc(val(k)) + '" aria-label="' + esc(label) + '"' + (opt.ph ? ' placeholder="' + esc(opt.ph) + '"' : '') + '>';
+    return '<div class="row edit two"' + dk([k]) + '><span class="lbl">' + esc(label) + '</span>' + inp + '</div>';
+  }
+  var v = val(k), shown = v ? '<span class="' + (opt.long ? 'pre' : '') + '">' + esc(v) + '</span>' : (opt.ph ? '<span class="muted">' + esc(opt.ph) + '</span>' : show(''));
+  return '<div class="row' + (opt.long ? ' long' : '') + hlc([k]) + '" tabindex="0" role="button" data-act="hist-of" data-keys="' + esc(k) + '" data-name="' + esc(opt.name || label) + '"' + dk([k]) + '><span class="lbl">' + esc(label) + '</span><span class="val">' + shown + '</span></div>';
+}
+function tdCell(k, name, opt) {
+  opt = opt || {};
+  if (ui.edit) {
+    if (opt.sel) return '<td' + dk([k]) + '><select data-key="' + esc(k) + '" aria-label="' + esc(name) + '">' + opt.sel.map(function (o) { return '<option' + (o === (val(k) || opt.sel[opt.sel.length - 1]) ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></td>';
+    return '<td class="' + (opt.cls || '') + '"' + dk([k]) + '><input data-key="' + esc(k) + '" value="' + esc(val(k)) + '" aria-label="' + esc(name) + '"' + (opt.ph ? ' placeholder="' + esc(opt.ph) + '"' : '') + '></td>';
+  }
+  return '<td class="c ' + (opt.cls || '') + hlc([k]) + '" tabindex="0" role="button" data-act="hist-of" data-keys="' + esc(k) + '" data-name="' + esc(name) + '"' + dk([k]) + '>' + esc(val(k)) + '</td>';
+}
+function renderPlan() {
+  var ds = pDays();
+  if (ds.indexOf(ui.day) < 0) ui.day = sGet('s', 'sar.day');
+  if (ds.indexOf(ui.day) < 0) ui.day = ds[0] || null;
+  var left = '<section class="col tp-l"><h2 class="ctitle">Days</h2><div class="rows">' +
+    pRow('plan.location', 'Location') +
+    '<div class="row"><span class="lbl">Number of days</span><span class="val">' + ds.length + '</span></div></div>' +
+    '<div class="tp-days">' + ds.map(function (d) {
+      var nm = val('day.' + d + '.name') || 'Day', dt = val('day.' + d + '.date'), ev = val('day.' + d + '.events');
+      return '<button class="tp-day' + (d === ui.day ? ' on' : '') + hlp(dayPre(d)) + '" data-act="tp-day" data-d="' + d + '" aria-pressed="' + (d === ui.day) + '"' + dk(['day.' + d + '.name']) + '>' +
+        '<span class="tp-dh"><b>' + esc(nm) + '</b>' + (dt ? '<span class="muted">' + esc(dt) + '</span>' : '') + '</span>' +
+        (ev ? '<span class="tp-ev">' + esc(ev) + '</span>' : '') + '<span class="tp-cs" id="tp-cs-' + d + '"></span></button>';
+    }).join('') + '</div>' +
+    (ui.edit ? '<button class="add" data-act="tp-add-day">+ Add day</button>' : '') +
+    '<h3 class="sub">Whole plan</h3><div class="tiles" id="tp-tot"></div>' +
+    '<h3 class="sub">Energy model</h3><div class="rows">' +
+    pRow('plan.amp_inf', 'Inflate current (A)') + pRow('plan.amp_def', 'Deflate current (A)') + pRow('plan.amp_idle', 'Idle current (A)') +
+    pRow('plan.pack_ah', 'Pack capacity (Ah)') + pRow('plan.low', 'Mark a day below (%)') + '</div>' +
+    '<p class="hint">Each step draws its type’s current for its expected time. A day starts at its own charge (100 % unless set) and is marked when less than the low mark is left at its end.</p></section>';
+  return '<main class="frame tp">' + left + '<section class="col tp-r">' + (ui.day ? renderDay(ui.day, ds) : '<p class="empty">No days yet.' + (ui.edit ? '' : ' Press Edit, then + Add day.') + '</p>') + '</section></main>';
+}
+function renderDay(d, ds) {
+  var i = ds.indexOf(d), nk = 'day.' + d + '.name', nm = val(nk) || 'Day';
+  var title = ui.edit ? '<input class="in-ctitle" data-key="' + nk + '" value="' + esc(val(nk)) + '" aria-label="Day name">' : esc(nm);
+  var head = '<div class="tp-head"><button class="btn sm ghost" data-act="tp-go" data-i="' + (i - 1) + '"' + (i <= 0 ? ' disabled' : '') + '>‹ Previous day</button>' +
+    '<h2 class="ctitle' + hlc([nk]) + '"' + dk([nk]) + '>' + title + '</h2>' +
+    '<button class="btn sm ghost" data-act="tp-go" data-i="' + (i + 1) + '"' + (i >= ds.length - 1 ? ' disabled' : '') + '>Next day ›</button></div>';
+  var info = '<div class="rows tp-info">' + pRow('day.' + d + '.date', 'Date', { name: nm + ' · date' }) + pRow('day.' + d + '.aud', 'Audience', { name: nm + ' · audience' }) +
+    pRow('day.' + d + '.tire', 'Tire & wheel size', { name: nm + ' · tire & wheel size' }) + pRow('day.' + d + '.soc', 'Charge at day start (%)', { ph: '100', name: nm + ' · charge at start' }) +
+    pRow('day.' + d + '.events', 'Main events', { long: true, name: nm + ' · main events' }) + '</div>';
+  var sh = '<tr>' + (ui.edit ? '<th class="rm"></th>' : '') + '<th>Step</th><th class="w">Description</th><th>Type</th><th class="num">Speed [km/h]</th><th class="num">Load [kN]</th><th class="num">Expected time [s]</th><th class="w">Notes</th><th class="num">Ah</th></tr>';
+  var sb = pSteps(d).map(function (s) {
+    var k = function (f) { return 'step.' + s + '.' + f; }, sn = (val(k('name')) || 'step') + ' · ';
+    return '<tr>' + (ui.edit ? '<td class="rm"><button class="x" data-act="tp-rm-step" data-d="' + d + '" data-s="' + s + '" title="Remove step" aria-label="Remove step">×</button></td>' : '') +
+      tdCell(k('name'), sn + 'step') + tdCell(k('desc'), sn + 'description') + tdCell(k('type'), sn + 'type', { sel: PLAN_TYPES }) +
+      tdCell(k('speed'), sn + 'speed', { cls: 'num' }) + tdCell(k('load'), sn + 'load', { cls: 'num' }) + tdCell(k('sec'), sn + 'expected time', { cls: 'num' }) +
+      tdCell(k('notes'), sn + 'notes') + '<td class="num" id="tp-ah-' + s + '"></td></tr>';
+  }).join('') || '<tr><td colspan="9" class="muted">No steps yet.</td></tr>';
+  var steps = '<h3 class="sub">Steps</h3><div class="tblwrap' + hlc(['day.' + d + '.steps.items']) + '"' + dk(['day.' + d + '.steps.items']) + '><table><thead>' + sh + '</thead><tbody>' + sb + '</tbody></table></div>' +
+    '<div class="tp-bar">' + (ui.edit ? '<button class="add" data-act="tp-add-step" data-d="' + d + '">+ Add step</button>' : '') +
+    '<button class="btn sm ghost" data-act="tp-csv">Export as CSV</button><span class="muted">all days, one row per step</span></div>' +
+    '<div class="tiles" id="tp-sum"></div>';
+  var rh = '<tr>' + (ui.edit ? '<th class="rm"></th>' : '') + '<th class="w">Log</th><th>Start</th><th>End</th><th class="num">SoC start [%]</th><th class="num">SoC end [%]</th><th class="num">Minutes</th><th class="num">Ah drawn</th><th class="num">Average A</th></tr>';
+  var rb = pRuns(d).map(function (r) {
+    var k = function (f) { return 'run.' + r + '.' + f; }, rn = (val(k('name')) || 'log') + ' · ';
+    return '<tr>' + (ui.edit ? '<td class="rm"><button class="x" data-act="tp-rm-run" data-d="' + d + '" data-r="' + r + '" title="Remove log" aria-label="Remove log">×</button></td>' : '') +
+      tdCell(k('name'), rn + 'log') + tdCell(k('t0'), rn + 'start time', { ph: 'hh:mm' }) + tdCell(k('t1'), rn + 'end time', { ph: 'hh:mm' }) +
+      tdCell(k('soc0'), rn + 'SoC at start', { cls: 'num' }) + tdCell(k('soc1'), rn + 'SoC at end', { cls: 'num' }) +
+      '<td class="num" id="tp-rm-' + r + '"></td><td class="num" id="tp-ra-' + r + '"></td><td class="num" id="tp-rc-' + r + '"></td></tr>';
+  }).join('') || '<tr><td colspan="9" class="muted">No logs yet.' + (ui.edit ? '' : ' Press Edit, then + Add log.') + '</td></tr>';
+  var meas = '<h3 class="sub">Measured from the logs</h3><div class="tblwrap' + hlc(['day.' + d + '.runs.items']) + '"' + dk(['day.' + d + '.runs.items']) + '><table><thead>' + rh + '</thead><tbody>' + rb + '</tbody></table></div>' +
+    (ui.edit ? '<button class="add" data-act="tp-add-run" data-d="' + d + '">+ Add log</button>' : '') +
+    '<p class="hint">Battery SoC at the start and the end of each log, with the log’s start and end time: the page works out the minutes, the Ah drawn (SoC drop × pack capacity) and the average current.</p>' +
+    '<div class="tiles" id="tp-meas"></div>';
+  return head + info + steps + meas + (ui.edit ? '<p><button class="btn sm ghost" data-act="tp-rm-day" data-d="' + d + '">Remove ' + esc(nm) + '</button></p>' : '');
+}
+function tile(big, small, warn) { return '<div class="tile' + (warn ? ' warn' : '') + '"><b>' + big + '</b><span>' + small + '</span></div>'; }
+function planCalc() {
+  if (ui.page !== 'testplan') return;
+  var P = planP(), tot = { min: 0, sp: 0, ld: 0, ah: 0 }, set = function (id, h) { var e = $('#' + id); if (e) e.innerHTML = h; };
+  pDays().forEach(function (d) {
+    var s = daySum(d, P), e = $('#tp-cs-' + d);
+    tot.min += s.min; tot.sp = Math.max(tot.sp, s.sp); tot.ld = Math.max(tot.ld, s.ld); tot.ah += s.ah;
+    if (e) { e.innerHTML = fx(s.min, 1) + ' min · ' + fx(s.ah, 2) + ' Ah · <b' + (s.low ? ' class="bad"' : '') + '>' + fx(s.left, 0) + ' % left</b>'; e.parentNode.classList.toggle('low', s.low); }
+  });
+  set('tp-tot', tile(fx(tot.min, 1), 'total net work time [min]') + tile(fx(tot.sp, 0), 'max speed [km/h]') + tile(fx(tot.ld, 0), 'max load [kN]') + tile(fx(tot.ah, 2), 'Ah over all days'));
+  if (!ui.day) return;
+  var s = daySum(ui.day, P);
+  pSteps(ui.day).forEach(function (x) { set('tp-ah-' + x, fx(stepAh(x, P), 3)); });
+  set('tp-sum', tile(fx(s.min, 1), 'net time [min]') + tile(fx(s.sp, 0), 'max speed [km/h]') + tile(fx(s.ld, 0), 'load [kN]') +
+    tile(fx(s.ah, 2) + ' Ah', fx(s.used, 0) + ' % of the pack') + tile(fx(s.left, 0) + ' %', 'expected at the end of the day' + (s.low ? ': below ' + fx(P.low, 0) + ' %' : ''), s.low));
+  var m = { min: 0, ah: 0, n: 0 };
+  pRuns(ui.day).forEach(function (r) {
+    var x = runSum(r, P);
+    set('tp-rm-' + r, fx(x.min, 0)); set('tp-ra-' + r, fx(x.ah, 2)); set('tp-rc-' + r, fx(x.a, 2));
+    if (isFinite(x.min) && isFinite(x.ah)) { m.min += x.min; m.ah += x.ah; m.n++; }
+  });
+  set('tp-meas', m.n ? tile(fx(m.ah, 2) + ' Ah', 'drawn in ' + fx(m.min, 0) + ' min of logs') + tile(fx(m.min ? m.ah / (m.min / 60) : NaN, 2) + ' A', 'average current') +
+    tile(fx(s.ah ? m.ah / s.ah * 100 : NaN, 0) + ' %', 'of the planned ' + fx(s.ah, 2) + ' Ah', s.ah && m.ah > s.ah) : '');
+}
+function planCSV() {
+  var P = planP(), q = function (x) { x = String(x == null ? '' : x); return /[",\r\n;]/.test(x) ? '"' + x.split('"').join('""') + '"' : x; };
+  var L = [['Day', 'Date', 'Step', 'Description', 'Type', 'Speed [km/h]', 'Load [kN]', 'Expected time [s]', 'Notes', 'Ah'].join(',')];
+  pDays().forEach(function (d) {
+    pSteps(d).forEach(function (s) {
+      var g = function (f) { return val('step.' + s + '.' + f); };
+      L.push([val('day.' + d + '.name'), val('day.' + d + '.date'), g('name'), g('desc'), g('type') || 'Idle', g('speed'), g('load'), g('sec'), g('notes'), fx(stepAh(s, P), 3)].map(q).join(','));
+    });
+  });
+  var a = document.createElement('a'), dt = new Date();
+  a.href = URL.createObjectURL(new Blob(['﻿' + L.join('\r\n')], { type: 'text/csv' }));
+  a.download = 'Test Plan ' + dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()) + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function planWhat(k, c) {
+  var m = /^(plan|day|step|run)\.([^.]+)(?:\.(.+))?$/.exec(k); if (!m) return k;
+  if (m[1] === 'plan') return 'Test Plan · ' + (PLAN_LBL[m[2]] || m[2]);
+  var f = (m[3] || '').replace('.items', ''), lb = { day: DAY_LBL, step: STEP_LBL, run: RUN_LBL }[m[1]];
+  var who = nameFrom(m[1] + '.' + m[2] + '.name', c) || m[1];
+  return 'Test Plan · ' + who + ' · ' + (lb[f] || f);
+}
+function planOwner(key) {
+  var m = /^(day|step|run)\.([^.]+)\./.exec(key); if (!m) return null;
+  if (m[1] === 'day') return m[2];
+  return pDays().filter(function (d) { return (m[1] === 'step' ? pSteps(d) : pRuns(d)).indexOf(m[2]) >= 0; })[0] || null;
+}
+function dropPrefix(p) { Object.keys(ui.draft).forEach(function (k) { if (k.indexOf(p) === 0) delete ui.draft[k]; }); }
+
+/* ----- version control: drawer, popover, change text ----- */
+function nameFrom(key, c) {
+  if (S.v[key]) return S.v[key];
+  var pools = c ? [c].concat(S.commits) : S.commits;
+  for (var i = pools.length - 1; i >= 0; i--) { var ch = pools[i].ch || []; for (var j = 0; j < ch.length; j++) if (ch[j][0] === key) return ch[j][1] || ch[j][2]; }
+  return '';
+}
+function itemsDiff(f, t, name) {
+  var a = f ? f.split(',') : [], b = t ? t.split(',') : [];
+  var add = b.filter(function (x) { return a.indexOf(x) < 0; }), rem = a.filter(function (x) { return b.indexOf(x) < 0; });
+  var parts = add.map(function (x) { return '<ins>+ ' + esc(name(x) || 'new line') + '</ins>'; }).concat(rem.map(function (x) { return '<del>' + esc(name(x) || 'a line') + '</del>'; }));
+  return parts.length ? parts.join(', ') : 'order changed';
+}
+function describe(ch, c) {
+  var k = ch[0], f = ch[1], t = ch[2], m, what = k;
+  var ft = '<del>' + (f == null ? 'empty' : esc(f)) + '</del> → <ins>' + (t == null ? 'empty' : esc(t)) + '</ins>';
+  if ((m = /^page\.(\w+)\.title$/.exec(k))) what = 'Page title';
+  else if ((m = /^col\.(\w+)\.(\d+)$/.exec(k))) what = 'Column title · ' + pageName(m[1]);
+  else if ((m = /^sec\.(\w+)\.title$/.exec(k))) what = 'Section title';
+  else if ((m = /^sec\.(\w+)\.items$/.exec(k))) {
+    var sd = SC().secs[m[1]] || {}, pre = sd.kind === 'list' ? 'li.' : sd.kind === 'files' ? 'file.' : 'f.';
+    return { what: 'Lines in ' + (S.v['sec.' + m[1] + '.title'] || m[1]), html: itemsDiff(f, t, function (id) { return nameFrom(pre + id + '.label', c); }) };
+  }
+  else if ((m = /^f\.(\w+)\.(label|value|tested|wanted)$/.exec(k))) {
+    var lab = nameFrom('f.' + m[1] + '.label', c) || 'Line';
+    what = m[2] === 'label' ? 'Line name' : lab + (m[2] === 'tested' ? ' · tested' : m[2] === 'wanted' ? ' · wanted' : '');
+  }
+  else if ((m = /^f\.(\w+)\.na$/.exec(k))) return { what: nameFrom('f.' + m[1] + '.label', c) || 'Line', html: t === 'yes' ? 'Not used here' : 'Used again' };
+  else if ((m = /^li\.(\w+)\.(label|on)$/.exec(k))) what = (nameFrom('li.' + m[1] + '.label', c) || 'Item') + (m[2] === 'on' ? ' · yes / no' : ' · name');
+  else if ((m = /^tbl\.(\w+)\.rows$/.exec(k))) {
+    var tt = m[1];
+    return { what: 'Rows in ' + tdef(tt).title, html: itemsDiff(f, t, function (r) { return nameFrom('cell.' + tt + '.' + r + '.0', c) || nameFrom('cell.' + tt + '.' + r + '.1', c); }) };
+  }
+  else if ((m = parseCell(k))) { var td = tdef(m.t); what = td.sheet + ' · ' + (nameFrom('cell.' + m.t + '.' + m.r + '.0', c) || 'row') + ' · ' + (td.cols[m.c] ? td.cols[m.c].h : ''); }
+  else if ((m = /^calc\.(\w+)$/.exec(k))) what = 'Calculators · Energy · ' + (CALC_LBL[m[1]] || m[1]);
+  else if ((m = /^(plan|day|step|run)\./.exec(k))) {
+    what = planWhat(k, c);
+    if (/\.items$/.test(k)) { var pre = k === 'plan.days.items' ? 'day.' : /\.steps\.items$/.test(k) ? 'step.' : 'run.'; return { what: what, html: itemsDiff(f, t, function (id) { return nameFrom(pre + id + '.name', c); }) }; }
+  }
+  else if ((m = /^file\.(\w+)\.(\w+)$/.exec(k))) what = 'File ' + (nameFrom('file.' + m[1] + '.label', c) || m[1]) + ' · ' + ({ url: 'link', asset: 'upload', name: 'file name', label: 'name' }[m[2]] || m[2]);
+  return { what: what, html: ft };
+}
+function renderChange(ch, c, locate) {
+  var d = describe(ch, c), open = locate ? '<button class="ch" data-act="locate" data-key="' + esc(ch[0]) + '">' : '<div class="ch">';
+  return '<li>' + open + '<span class="ch-w">' + esc(d.what) + '</span><span class="ch-v">' + d.html + '</span>' + (locate ? '</button>' : '</div>') + '</li>';
+}
+function dayOf(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+function timeOf(iso) { var d = new Date(iso); return isNaN(d) ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function shortId(id) { return String(id || '').replace(/^c/, '').slice(-7); }
+function fileLi(f) { return '<li><a href="' + esc(fileHref(f.url)) + '" target="_blank" rel="noopener">' + ICON.files + '<span class="nm">' + esc(f.name) + '</span><span class="sz">' + fsize(f.size) + '</span></a></li>'; }
+function renderDrawer() {
+  var cs = S.commits.slice().reverse(), out = '', day = null;
+  cs.forEach(function (c) {
+    var d = dayOf(c.at);
+    if (d !== day) { out += (day !== null ? '</ol></li>' : '') + '<li class="day"><h3 class="day-h"><span class="tl-dot"></span>Commits on ' + esc(d) + '</h3><ol class="cms">'; day = d; }
+    out += renderCommit(c);
+  });
+  if (day !== null) out += '</ol></li>';
+  var n = S.commits.length;
+  return '<aside class="drawer" aria-label="Version history"><div class="dh"><h2>Version history</h2><span class="muted dh-n">' + n + ' commit' + (n === 1 ? '' : 's') + '</span><button class="ib sm" data-act="hist" aria-label="Close history">×</button></div>' +
+    '<p class="hint">Pick a commit to see its details and mark what it changed on the pages. Click any line on a page for its own history.</p>' +
+    (ui.hl ? '<p><button class="btn sm ghost" data-act="clear-hl">Clear the marks</button></p>' : '') + renderUndoBar() +
+    '<ol class="days">' + out + '</ol></aside>';
+}
+function renderCommit(c) {
+  var on = ui.hlC === c.id, n = c.ch.length, st = c.to ? statusOf(c) : null, fs = c.files || [];
+  return '<li class="cm' + (on ? ' on' : '') + '"><button class="cm-b" data-act="sel-c" data-c="' + c.id + '" aria-expanded="' + on + '">' +
+    '<span class="cm-m">' + esc(c.msg) + '</span>' +
+    '<span class="cm-t">' + avatar(c.by) + '<b>' + esc(c.by) + '</b><span class="muted">committed at ' + timeOf(c.at) + '</span></span>' +
+    '<span class="cm-meta"><code class="sha" title="Commit ' + esc(c.id) + '">' + esc(shortId(c.id)) + '</code>' +
+    '<span>' + (n ? n + ' change' + (n > 1 ? 's' : '') : c.ok ? 'Check mark' : 'Starting point') + '</span>' +
+    (fs.length ? '<span class="cm-f">' + ICON.files + fs.length + ' file' + (fs.length > 1 ? 's' : '') + '</span>' : '') +
+    (c.body && !on ? '<span>· details</span>' : '') + '</span></button>' +
+    (c.to ? (st ? '<span class="cm-k' + (st.rej ? ' rej' : '') + '">' + (st.rej ? 'Rejected' : 'Checked') + ' by <b>' + esc(st.by) + '</b> · ' + fdate(st.at) + '</span>'
+      : '<span class="cm-k todo">To check: <b>' + esc(c.to) + '</b></span>' + (c.to === ui.who && canEdit() ? '<div class="cm-acts"><button class="btn sm" data-act="chk-ok" data-c="' + c.id + '">Checked</button><button class="btn sm ghost" data-act="chk-rej" data-c="' + c.id + '">Reject</button></div>' : '')) : '') +
+    (on ? '<div class="cm-x">' + (c.body ? '<p class="cm-d">' + esc(c.body) + '</p>' : '') + (c.src ? '<p class="cm-s">Source: ' + esc(c.src) + '</p>' : '') +
+      (fs.length ? '<ul class="att">' + fs.map(fileLi).join('') + '</ul>' : '') +
+      (n ? '<ul class="chs">' + c.ch.map(function (x) { return renderChange(x, c, true); }).join('') + '</ul>' : '') + '</div>' : '') + '</li>';
+}
+/* Undo (the last save only) and checks (Yuval, 29.11). A save may name who checks it (c.to); the checker marks it
+   Checked (a save with no changes, c.ok = its id) or Rejects it (a save that takes it back, c.rej). Undo is a save
+   that takes the last save back (c.undo). Nothing leaves the history. */
+function checkers() { return ui.dc ? ui.dc.staff || [] : S.people; }   // in the Data Center: its staff list
+function cloudHome() { return S.project && S.project.cloud || ''; }      // set by the tool when the project lives in the Data Center
+function statusOf(c) { for (var i = S.commits.length - 1; i >= 0; i--) { var x = S.commits[i]; if (x.ok === c.id || x.rej === c.id) return { by: x.by, at: x.at, rej: x.rej === c.id }; } return null; }
+function toCheck() { return ui.who ? S.commits.filter(function (c) { return c.to === ui.who && !statusOf(c); }) : []; }
+function lastSave() {
+  for (var i = S.commits.length - 1; i > 0; i--) { var c = S.commits[i]; if (c.by === 'Import') return null; if (c.ch.length) return c; }
+  return null;
+}
+function revertOf(c) {
+  var d = Object.assign({}, S.v), skip = 0;
+  c.ch.forEach(function (x) { if (norm(S.v[x[0]]) !== norm(x[2])) { skip++; return; } if (x[1] == null) delete d[x[0]]; else d[x[0]] = x[1]; });
+  return { d: d, skip: skip };
+}
+function renderUndoBar() {
+  if (!canEdit()) return '';
+  var c = lastSave();
+  if (!c) return '<div class="undo-bar"><button class="btn sm ghost" disabled>Undo last save</button><span class="muted">' + (S.commits[S.commits.length - 1].by === 'Import' ? 'The last change is an import: change the deck or the workbook instead.' : 'Nothing to undo.') + '</span></div>';
+  return '<div class="undo-bar"><button class="btn sm ghost" data-act="undo-last">Undo last save</button><span class="muted">“' + esc(c.msg) + '” · ' + esc(c.by) + '</span></div>';
+}
+function takeBack(c, kind) {
+  if (ui.edit && diff(S.v, ui.draft).length) { toast('Save or discard your edits first.'); return; }
+  var r = revertOf(c);
+  if (!diff(S.v, r.d).length) { toast('Nothing to take back: those values were changed again since.'); return; }
+  ui.draft = r.d; ui.edit = true; ui.meta = { kind: kind, id: c.id, msg: (kind === 'undo' ? 'Undo: ' : 'Rejected: ') + c.msg };
+  ui.modal = true; ui.drawer = false; render();
+  if (r.skip) toast(r.skip + ' value' + (r.skip > 1 ? 's were' : ' was') + ' changed again later, so ' + (r.skip > 1 ? 'they stay' : 'it stays') + ' as now.');
+}
+function closeModal() { ui.modal = false; if (ui.meta) { ui.meta = null; ui.edit = false; ui.draft = null; } render(); }
+function renderPop() {
+  var keys = ui.pop.keys, hits = [];
+  S.commits.forEach(function (c) { c.ch.forEach(function (ch) { if (keys.indexOf(ch[0]) >= 0) hits.push([c, ch]); }); });
+  hits.reverse();
+  var body = hits.length ? '<ol class="ph">' + hits.slice(0, 15).map(function (h) {
+    var c = h[0];
+    return '<li><div class="ph-t">' + fdate(c.at) + ' · <b>' + esc(c.by) + '</b></div><div class="ph-v">' + describe(h[1], c).html + '</div><div class="ph-m">' + esc(c.msg) + (c.src ? ' <span class="muted">· ' + esc(c.src) + '</span>' : '') + '</div></li>';
+  }).join('') + '</ol>' : '<p class="hint">No change since the first version (' + fdate(S.commits[0].at, false) + ').</p>';
+  return '<div class="pop" role="dialog" aria-label="History"><div class="pop-h"><b>' + esc(ui.pop.name || 'History') + '</b><button class="x" data-act="close-pop" aria-label="Close">×</button></div>' + body + '</div>';
+}
+function placePop() {
+  var el = $('.pop'), r = ui.pop.rect; if (!el || !r) return;
+  var w = el.offsetWidth, h = el.offsetHeight, vw = innerWidth, vh = innerHeight;
+  var left = Math.min(Math.max(16, r.l), vw - w - 16), top = r.b + 6;
+  if (top + h > vh - 16) top = Math.max(16, r.t - h - 6);
+  el.style.left = left + 'px'; el.style.top = top + 'px';
+}
+function locate(key) {
+  if (/^calc\./.test(key)) { ui.flash = key; go('calculators'); return; }
+  if (/^(plan|day|step|run)\./.test(key)) { var od = planOwner(key); if (od) ui.day = od; ui.flash = key; go('testplan'); return; }
+  var c = parseCell(key), target = null;
+  var pages = SC().pages;
+  Object.keys(pages).some(function (p) {
+    return pages[p].cols.some(function (secs) {
+      return secs.some(function (sid) {
+        var sd = SC().secs[sid];
+        if (key === 'sec.' + sid + '.title' || key === 'sec.' + sid + '.items') { target = p; return true; }
+        if (sd.table && (key === 'tbl.' + sd.table + '.rows' || (c && c.t === sd.table))) { target = p; return true; }
+        if (sd.kind === 'files' && key.indexOf('file.') === 0) { target = p; return true; }
+        return list('sec.' + sid + '.items').some(function (id) {
+          if (sd.kind === 'list') { if (key.indexOf('li.' + id + '.') === 0) { target = p; return true; } return false; }
+          if (allKeys(id).indexOf(key) >= 0) { target = p; return true; }
+          return false;
+        });
+      });
+    });
+  });
+  if (!target && /^(page|col)\.(\w+)/.test(key)) target = /^(?:page|col)\.(\w+)/.exec(key)[1];
+  if (!target && c) { ui.back = ui.page === 'tables' ? ui.back : ui.page; ui.tab = c.t; target = 'tables'; }
+  if (!target && /^tbl\.(\w+)\.rows$/.test(key)) { ui.tab = /^tbl\.(\w+)/.exec(key)[1]; target = 'tables'; }
+  if (!target) { toast('That line is no longer on any page.'); return; }
+  ui.flash = key; go(target);
+}
+
+/* ----- edit mode ----- */
+function renderEditBar() {
+  var n = diff(S.v, ui.draft).length;
+  return '<div class="ebar" role="region" aria-label="Edit mode"><span>Editing as <b>' + esc(ui.who) + '</b> · <span id="ecount">' + n + ' change' + (n === 1 ? '' : 's') + '</span></span>' +
+    '<button class="btn ghost" data-act="discard">Discard</button><button class="btn" data-act="save" id="esave"' + (n ? '' : ' disabled') + '>Save…</button></div>';
+}
+function updateBar() {
+  var n = diff(S.v, ui.draft).length, c = $('#ecount'), b = $('#esave');
+  if (c) c.textContent = n + ' change' + (n === 1 ? '' : 's');
+  if (b) b.disabled = !n;
+}
+function renderModal() {
+  var ch = diff(S.v, ui.draft), n = ch.length, M = ui.meta;
+  var cd = ui.cm || (ui.cm = { t: M ? M.msg : '', d: '', s: M ? 'Version history' : '', to: '' });
+  var hint = ui.mode === 'server' ? (ui.dc ? 'Everyone who opens the project sees it at once.' : 'Saves into <b>' + esc(serverFile) + '</b>.')
+    : ui.mode !== 'local' ? 'Everyone who has the page open moves to the new version.'
+    : '<b>This page was opened straight from the file, so it can’t save by itself.</b> Open it with <b>' + esc(LAUNCHER) + '</b> (next to it) and Save just saves. ' +
+      (!window.showOpenFilePicker ? 'Here, Save downloads a copy.' : fileHandle ? 'Here, it saves through the file you linked: ' + esc(fileHandle.name) + '.' : 'Here, Save opens a file window: pick ' + esc(PAGE_FILE) + '.');
+  var goLabel = ui.saving ? 'Committing…' : (ui.mode === 'local' && !fileHandle) ? (window.showOpenFilePicker ? 'Commit with a file window' : 'Download a copy') : 'Commit changes';
+  var head = M ? (M.kind === 'undo' ? 'Undo the last commit' : 'Reject this commit') + ': ' + n + ' value' + (n === 1 ? '' : 's') + ' back' : 'Commit ' + n + ' change' + (n === 1 ? '' : 's');
+  var who = checkers().filter(function (x) { return x !== ui.who; });
+  var files = !!ui.dc && !M;
+  return '<div class="overlay" data-act="modal-bg"><form class="modal cmodal" id="commit-form" role="dialog" aria-modal="true" aria-labelledby="mh">' +
+    '<div class="cmh"><h2 id="mh">' + esc(head) + '</h2><span class="cm-who">' + avatar(ui.who, true) + '<span><b>' + esc(ui.who) + '</b><span class="muted">' + fdate(new Date().toISOString()) + '</span></span></span></div>' +
+    '<ul class="chs mini">' + ch.slice(0, 10).map(function (x) { return renderChange(x, { ch: ch }, false); }).join('') + (n > 10 ? '<li class="muted">and ' + (n - 10) + ' more</li>' : '') + '</ul>' +
+    '<label class="fl" for="cm-msg">Title</label><input id="cm-msg" required maxlength="120" autocomplete="off" placeholder="Battery capacity set after the pack supplier call" value="' + esc(cd.t) + '">' +
+    '<label class="fl" for="cm-body">Details <span class="muted">(optional)</span></label><textarea id="cm-body" rows="3" placeholder="What changed and why, for whoever reads this later">' + esc(cd.d) + '</textarea>' +
+    '<div class="cm-2"><div><label class="fl" for="cm-src">Source <span class="muted">(optional)</span></label><input id="cm-src" placeholder="Email from Polaris 10/11 · SoW 2.2" value="' + esc(cd.s) + '"></div>' +
+    '<div><label class="fl" for="cm-to">Who checks this?</label><select id="cm-to"><option value="">Nobody</option>' +
+    who.map(function (x) { return '<option' + (x === cd.to ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div></div>' +
+    (files ? '<span class="fl">Files</span><div class="drop" id="cm-drop" data-act="cm-add" role="button" tabindex="0">' + ICON.files + '<span>Add files <span class="muted">or drop them here · up to 20 MB each</span></span></div><ul class="att" id="cm-files">' + renderAtt() + '</ul>' : '') +
+    '<p class="hint">' + hint + '</p>' +
+    '<div class="mbtns"><button type="button" class="btn ghost" data-act="modal-cancel">' + (M ? 'Cancel' : 'Back to editing') + '</button><button type="submit" class="btn" id="cm-go"' + (ui.saving || busyAtt() ? ' disabled' : '') + '>' + goLabel + '</button></div></form></div>';
+}
+function busyAtt() { return ui.att.some(function (a) { return a.up; }); }
+function renderAtt() {
+  return ui.att.map(function (a, i) {
+    return '<li class="' + (a.up ? 'up' : a.err ? 'err' : '') + '">' + ICON.files + '<span class="nm">' + esc(a.name) + '</span><span class="sz">' + (a.up ? 'uploading…' : a.err ? esc(a.err) : fsize(a.size)) + '</span>' +
+      (a.slot ? '' : '<button type="button" class="x" data-act="att-x" data-i="' + i + '" aria-label="Remove ' + esc(a.name) + '">×</button>') + '</li>';
+  }).join('');
+}
+function paintAtt() { var u = $('#cm-files'); if (u) u.innerHTML = renderAtt(); var b = $('#cm-go'); if (b) b.disabled = ui.saving || busyAtt(); }
+async function sendFile(f, a) {   // into the project's files in the Data Center; a = its line in ui.att
+  try {
+    var r = await fetch('sar/file', { method: 'POST', headers: { 'X-File-Name': encodeURIComponent(f.name), 'Content-Type': f.type || 'application/octet-stream' }, body: f });
+    var j = await r.json().catch(function () { return {}; });
+    if (r.ok) { a.url = j.url; a.name = j.name || a.name; a.size = j.size || a.size; } else a.err = r.status === 415 ? 'this type can’t be added' : r.status === 413 ? 'over 20 MB' : (j.error || 'HTTP ' + r.status);
+  } catch (e) { a.err = 'no connection'; }
+  a.up = false; paintAtt();
+  return !a.err;
+}
+function addFiles(fl) { Array.prototype.forEach.call(fl || [], function (f) { var a = { name: f.name, size: f.size, up: true }; ui.att.push(a); paintAtt(); sendFile(f, a); }); }
+function commitFiles() {   // what this commit added: the dialog's files, and uploads still in a file line
+  return ui.att.filter(function (a) { return a.url && (!a.slot || (ui.draft && ui.draft['file.' + a.slot + '.url'] === a.url)); })
+    .map(function (a) { return { name: a.name, size: a.size, url: a.url }; });
+}
+function usedElsewhere(fid, sid) {
+  var secs = SC().secs;
+  return Object.keys(secs).some(function (s) { return s !== sid && secs[s].kind === 'fields' && list('sec.' + s + '.items').indexOf(fid) >= 0; });
+}
+
+/* ===== saving: the page writes itself ================================================ */
+function safeJSON(o) { var BS = String.fromCharCode(92), LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029); return JSON.stringify(o).split('<').join(BS + 'u003c').split(LS).join(BS + 'u2028').split(PS).join(BS + 'u2029'); }
+function docHTML(st) {
+  return HEAD + '<title>System Architecture Reference</title><meta name="claude:viewport-fit-sides" content="cover">' + $('#sar-font').outerHTML + $('#sar-style').outerHTML +
+    '<div id="app"></div>' + $('#sar-icons').outerHTML + '<script type="application/json" id="sar-state">' + safeJSON(st) + '<\/script>' + $('#sar-app').outerHTML + '</body></html>';
+}
+/* Local file: a browser can't write a file:// page by itself, so the page is linked to its own file once
+   (an Open dialog), the link is kept in IndexedDB, and every later save writes into that same file.
+   Before writing, the file is read back: it must be this page, at the version this view opened. */
+var PAGE_FILE = decodeURIComponent(location.pathname.split('/').pop() || '') || 'System Architecture Reference.html';
+var LINK_KEY = 'link:' + decodeURIComponent(location.pathname);
+function idb() {
+  return new Promise(function (res, rej) {
+    try { var r = indexedDB.open('sar-files', 1); r.onupgradeneeded = function () { r.result.createObjectStore('h'); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }
+    catch (e) { rej(e); }
+  });
+}
+function idbDo(mode, fn) {
+  return idb().then(function (db) { return new Promise(function (res) { var t = db.transaction('h', mode), q = fn(t.objectStore('h')); t.oncomplete = function () { res(q && q.result); }; t.onerror = function () { res(null); }; }); }).catch(function () { return null; });
+}
+function linkGet() { return idbDo('readonly', function (s) { return s.get(LINK_KEY); }); }
+function linkSet(h) { return idbDo('readwrite', function (s) { return h ? s.put(h, LINK_KEY) : s.delete(LINK_KEY); }); }
+function stateIn(text) {
+  var m = /<script type="application\/json" id="sar-state">([\s\S]*?)<\/script>/.exec(text || '');
+  if (!m) return null; try { return JSON.parse(m[1]); } catch (e) { return null; }
+}
+async function saveLocal(html, baseId) {
+  if (!window.showOpenFilePicker) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = PAGE_FILE; document.body.appendChild(a); a.click(); a.remove();
+    return { r: 'download' };
+  }
+  try {
+    if (!fileHandle) {
+      var picked = await window.showOpenFilePicker({ id: 'sar-page', multiple: false, types: [{ description: 'This page', accept: { 'text/html': ['.html', '.htm'] } }] });
+      fileHandle = picked[0];
+    }
+    var perm = await fileHandle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') perm = await fileHandle.requestPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') return { r: 'denied' };
+    var fs = stateIn(await (await fileHandle.getFile()).text());
+    if (!fs || !fs.commits) { fileHandle = null; linkSet(null); return { r: 'notpage' }; }
+    var last = fs.commits[fs.commits.length - 1];
+    if (!last || last.id !== baseId) return { r: 'changed', last: last };
+    var w = await fileHandle.createWritable(); await w.write(html); await w.close();
+    linkSet(fileHandle);
+    return { r: 'file', name: fileHandle.name };
+  } catch (e) {
+    if (e && e.name === 'AbortError') return { r: 'cancel' };
+    if (e && e.name === 'NotFoundError') { fileHandle = null; linkSet(null); return { r: 'gone' }; }
+    return { r: 'error', msg: (e && (e.message || e.name)) || 'unknown' };
+  }
+}
+async function doSave(msg, src, extra) {
+  var ch = diff(S.v, ui.draft); if (!ch.length && !(extra && extra.ok)) return;
+  var baseId = S.commits[S.commits.length - 1].id;
+  var c = Object.assign({ id: uid('c'), at: new Date().toISOString(), by: ui.who, msg: msg, src: src, ch: ch }, extra || {});
+  if (!c.body) delete c.body;
+  if (!(extra && (extra.ok || extra.undo || extra.rej))) { var fs = commitFiles(); if (fs.length) c.files = fs; }
+  var next = Object.assign({}, S, { v: Object.assign({}, ui.draft), commits: S.commits.concat([c]) });
+  if (ui.mode === 'connecting') await ready;
+  var html = docHTML(next);
+  ui.saving = true; render();
+  if (ui.mode === 'artifact') {
+    sSet('s', 'sar.pending', JSON.stringify({ c: c }));
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try { await art.publish(html); return; /* this view reloads to the new version */ }
+      catch (err) {
+        var code = err && err.code;
+        if (code === 'conflict') { toast('Someone else saved first. Loading their version…'); return; }
+        if (code === 'upstream_error' && attempt === 0) { await new Promise(function (r) { setTimeout(r, 900 + Math.random() * 900); }); continue; }
+        sSet('s', 'sar.pending', null); ui.saving = false;
+        if (['not_writer', 'not_granted', 'consent_required', 'capability_disabled', 'capability_removed', 'not_declared'].indexOf(code) >= 0) {
+          ui.mode = 'readonly'; ui.modal = false; render();
+          toast('View only for you: your changes are still on screen, but you can’t save this page. Ask its owner for edit access.'); return;
+        }
+        ui.modal = true; render();
+        toast(code === 'rate_limited' ? 'Saving too often. Wait a minute, then press Save again.' : code === 'too_large' ? 'The page is too big to save. Remove a long text or an upload.' : 'Not saved (' + (code || 'error') + '). Press Save to try again.');
+        return;
+      }
+    }
+    return;
+  }
+  if (ui.mode === 'readonly') { ui.saving = false; ui.modal = false; render(); toast('This view can’t save the page.'); return; }
+  var res = ui.mode === 'server' ? await saveServer(html, baseId) : await saveLocal(html, baseId);
+  ui.saving = false;
+  if (res.r === 'file' || res.r === 'download') {
+    S = next; ui.edit = false; ui.draft = null; ui.modal = false; ui.meta = null; ui.cm = null; ui.att = []; if (ui.dc) ui.dc.fresh = false; render();
+    if (res.r === 'file') saved('Saved', res.name); else toast('This browser can’t write into the file, so a copy was downloaded. Open the page with ' + LAUNCHER + ' to save into the file.');
+    return;
+  }
+  if (res.r === 'changed') {
+    sSet('s', 'sar.pending', JSON.stringify({ c: c }));
+    toast('The file was saved from another window' + (res.last ? ' (' + res.last.by + ', ' + fdate(res.last.at) + ')' : '') + '. Loading it now: your changes come back with a button.');
+    setTimeout(function () { location.reload(); }, 1600);
+    return;
+  }
+  render();
+  toast({
+    cancel: 'Not saved: no file picked.',
+    denied: 'Not saved: the browser was not allowed to write the file. Press Save and choose Allow / Save changes.',
+    notpage: 'That file isn’t this page. Press Save again and pick ' + PAGE_FILE + '.',
+    gone: 'The linked file was moved or deleted. Press Save again and pick ' + PAGE_FILE + '.',
+    offline: ui.dc ? 'Not saved: no connection to the Data Center. Your changes are still here: press Save again.' : 'Not saved: the ' + LAUNCHER + ' window was closed. Open it again (your changes are still here), then press Save.',
+    error: 'Not saved (' + res.msg + '). Press Save to try again.'
+  }[res.r]);
+}
+/* Opened through the launcher: the local helper writes the file (no file window). */
+var LAUNCHER = 'Open System Architecture Reference.bat', serverFile = '';
+async function saveServer(html, baseId) {   // the local helper or the Data Center: same address, relative to the page
+  try {
+    var cs = S.commits.length ? stateIn(html).commits : [], last = cs[cs.length - 1] || {};
+    var r = await fetch('sar/save', { method: 'POST', body: html, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-SAR-Base': encodeURIComponent(baseId),
+      'X-SAR-Head': encodeURIComponent(last.id || ''), 'X-SAR-Msg': encodeURIComponent(String(last.msg || '').slice(0, 200)), 'X-SAR-Commits': String(cs.length) } });
+    var j = await r.json().catch(function () { return {}; });
+    if (r.ok) return { r: 'file', name: j.file || serverFile };
+    if (r.status === 409) return { r: 'changed', last: j.last };
+    return { r: 'error', msg: j.error || ('HTTP ' + r.status) };
+  } catch (e) { return { r: 'offline' }; }
+}
+var savedTimer;
+function saved(title, sub) {
+  var t = $('.saved');
+  if (!t) { t = document.createElement('div'); t.className = 'saved'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.innerHTML = '<span class="saved-i">' + ICON.yes + '</span><span><b>' + esc(title) + '</b><span>' + esc(sub || '') + '</span></span>';
+  t.hidden = false; t.classList.remove('out'); void t.offsetWidth; t.classList.add('in');
+  clearTimeout(savedTimer); savedTimer = setTimeout(function () { t.classList.remove('in'); t.classList.add('out'); setTimeout(function () { t.hidden = true; }, 300); }, 2600);
+}
+function guessType(name) {
+  var e = (name.split('.').pop() || '').toLowerCase();
+  return { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp' }[e] || '';
+}
+function upload(slot) {
+  var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.png,.jpg,.jpeg,.webp,.svg,.txt,.md,.csv,.json' + (ui.dc ? ',.xlsx,.docx,.pptx,.zip' : '');
+  inp.onchange = async function () {
+    var f = inp.files && inp.files[0]; if (!f) return;
+    toast('Uploading ' + f.name + '…');
+    if (ui.dc) {
+      var a = { name: f.name, size: f.size, up: true, slot: slot };
+      if (await sendFile(f, a)) { ui.att.push(a); setv('file.' + slot + '.url', a.url); setv('file.' + slot + '.name', a.name); setv('file.' + slot + '.asset', ''); soft(); toast('Uploaded. Commit to keep it in the history.'); }
+      else toast('Upload failed (' + a.err + ').');
+      return;
+    }
+    try {
+      var type = guessType(f.name) || f.type, res = await assets.upload(f, type ? { type: type } : undefined);
+      setv('file.' + slot + '.asset', res.id); setv('file.' + slot + '.name', f.name); setv('file.' + slot + '.url', '');
+      soft(); toast('Uploaded. Press Save to keep it in the history.');
+    } catch (e) {
+      var code = e && e.code;
+      toast(code === 'unsupported_type' ? 'This file type can’t be stored here. Upload a PDF, or paste a link instead.' : code === 'too_large' ? 'The file is over 20 MB. Paste a link instead.' : 'Upload failed (' + (code || 'error') + ').');
+    }
+  };
+  inp.click();
+}
+
+/* ===== events ======================================================================== */
+var toastTimer;
+function toast(msg) {
+  var t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 4200);
+}
+function go(p) { if (location.hash.slice(1) === p) { ui.pop = null; render(); } else location.hash = p; }
+function fromHash() { var h = location.hash.slice(1); return ROUTES.indexOf(h) >= 0 ? h : 'home'; }
+window.addEventListener('hashchange', function () {
+  var p = fromHash(); if (p === 'tables' && ui.page !== 'tables' && !ui.flash) ui.back = ui.page;
+  ui.page = p; ui.pop = null; ui.menu = false; render(); if (!ui.flash) window.scrollTo(0, 0);
+});
+
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('[data-act]');
+  if (ui.menu && !e.target.closest('.login-wrap')) { ui.menu = false; if (!a) { render(); return; } }
+  if (ui.pop && !e.target.closest('.pop') && !(a && a.dataset.act === 'hist-of')) { ui.pop = null; if (!a) { var pe = $('.pop'); if (pe) pe.remove(); return; } }
+  if (!a) return;
+  if (e.target.closest('a[href]')) return;
+  var D = a.dataset, act = D.act, ik;
+  switch (act) {
+    case 'nav': go(D.to); break;
+    case 'menu': ui.menu = !ui.menu; render(); break;
+    case 'who':
+      ui.who = D.name || null; sSet('l', 'sar.who', ui.who); ui.menu = false;
+      if (!ui.who && ui.edit) { ui.edit = false; ui.draft = null; }
+      render(); toast(ui.who ? 'Logged in as ' + ui.who + '.' : 'Logged out. The page is view only.'); break;
+    case 'edit':
+      if (!ui.who) { ui.menu = true; render(); toast('Log in to edit: pick your name.'); break; }
+      if (ui.mode === 'readonly') { toast('View only: you can read this page and its history, but not save it here.'); break; }
+      if (ui.edit) { if (diff(S.v, ui.draft).length) { toast('Save or discard your changes first.'); break; } ui.edit = false; ui.draft = null; }
+      else { ui.edit = true; ui.draft = Object.assign({}, S.v); ui.hl = null; ui.hlC = null; ui.pop = null; }
+      render();
+      if (ui.edit && ui.mode === 'local') toast('Opened straight from the file, this page can’t save by itself. To save with no file window, open it with ' + LAUNCHER + '.');
+      break;
+    case 'hist': ui.drawer = !ui.drawer; render(); break;
+    case 'table': if (ui.page === 'tables') go(ui.back || 'home'); else { ui.back = ui.page; go('tables'); } break;
+    case 'tab': ui.tab = D.t; render(); break;
+    case 'sel-c':
+      if (ui.hlC === D.c) { ui.hlC = null; ui.hl = null; }
+      else { var cm = S.commits.filter(function (x) { return x.id === D.c; })[0]; ui.hlC = cm.id; ui.hl = new Set(cm.ch.map(function (x) { return x[0]; })); }
+      render(); break;
+    case 'clear-hl': ui.hl = null; ui.hlC = null; render(); break;
+    case 'locate': locate(D.key); break;
+    case 'hist-of':
+      if (ui.edit) break;
+      var r = a.getBoundingClientRect();
+      ui.pop = { keys: D.keys.split(' '), name: D.name, rect: { l: r.left, t: r.top, b: r.bottom } }; render(); break;
+    case 'close-pop': ui.pop = null; render(); break;
+    case 'goto':
+      var gc = parseCell(D.key); ui.back = ui.page; ui.tab = gc.t; ui.flash = D.key; go('tables'); break;
+    case 'add-line':
+      ik = 'sec.' + D.sec + '.items'; var nf = uid('f'); SC().fdef[nf] = { type: 'text' };
+      setv('f.' + nf + '.label', 'New line'); setv(ik, list(ik).concat([nf]).join(',')); ui.focus = 'f.' + nf + '.label'; render(); break;
+    case 'rm-line':
+      ik = 'sec.' + D.sec + '.items'; setv(ik, list(ik).filter(function (x) { return x !== D.f; }).join(','));
+      if (!usedElsewhere(D.f, D.sec)) allKeys(D.f).forEach(function (k) { if (k.indexOf('cell.') !== 0) setv(k, null); });
+      render(); break;
+    case 'add-item':
+      ik = 'sec.' + D.sec + '.items'; var ni = uid('i');
+      setv('li.' + ni + '.label', 'New item'); setv('li.' + ni + '.on', 'yes'); setv(ik, list(ik).concat([ni]).join(',')); ui.focus = 'li.' + ni + '.label'; render(); break;
+    case 'rm-item':
+      ik = 'sec.' + D.sec + '.items'; setv(ik, list(ik).filter(function (x) { return x !== D.id; }).join(','));
+      setv('li.' + D.id + '.label', null); setv('li.' + D.id + '.on', null); render(); break;
+    case 'toggle': setv(D.key, val(D.key) === 'yes' ? 'no' : 'yes'); render(); break;
+    case 'na': setv('f.' + D.f + '.na', na(D.f) ? null : 'yes'); render(); break;
+    case 'add-row':
+      var nr = uid('r'), tk = 'tbl.' + D.t + '.rows'; setv(tk, list(tk).concat([nr]).join(','));
+      if (D.t === 'tp') {
+        var n = rows('tp').reduce(function (m, rr) { var x = num(cell('tp', rr, 0), 0); return Math.max(m, x); }, 0) + 1, d = new Date();
+        setv('cell.tp.' + nr + '.0', 'TP-' + pad(n)); setv('cell.tp.' + nr + '.1', pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2));
+        ui.focus = 'cell.tp.' + nr + '.2';
+      } else ui.focus = 'cell.' + D.t + '.' + nr + '.0';
+      render(); break;
+    case 'rm-row':
+      var rk = 'tbl.' + D.t + '.rows'; setv(rk, list(rk).filter(function (x) { return x !== D.r; }).join(','));
+      tdef(D.t).cols.forEach(function (_, i) { setv('cell.' + D.t + '.' + D.r + '.' + i, null); }); render(); break;
+    case 'discard': ui.edit = false; ui.draft = null; ui.cm = null; ui.att = []; render(); toast('Changes discarded.'); break;
+    case 'save': ui.modal = true; render(); var mm = $('#cm-msg'); if (mm) mm.focus(); break;
+    case 'modal-cancel': closeModal(); break;
+    case 'modal-bg': if (e.target === a) closeModal(); break;
+    case 'setup':   // a project made on the site: its title from there, ready to save as the first change
+      ui.edit = true; ui.draft = Object.assign({}, S.v); ui.focus = 'page.home.title';
+      if (ui.dc.project && ui.dc.project.title) setv('page.home.title', ui.dc.project.title);
+      go('home'); break;
+    case 'undo-last': var lc = lastSave(); if (lc) takeBack(lc, 'undo'); break;
+    case 'chk-rej': var rc = S.commits.filter(function (x) { return x.id === D.c; })[0]; if (rc) takeBack(rc, 'rej'); break;
+    case 'chk-ok':
+      var oc = S.commits.filter(function (x) { return x.id === D.c; })[0];
+      if (!oc) break;
+      if (ui.edit && diff(S.v, ui.draft).length) { toast('Save or discard your edits first.'); break; }
+      ui.draft = Object.assign({}, S.v); doSave('Checked: ' + oc.msg, 'Version history', { ok: oc.id }); break;
+    case 'upload': if (assets || ui.dc) upload(D.slot); break;
+    case 'cm-add': var fi = document.createElement('input'); fi.type = 'file'; fi.multiple = true; fi.onchange = function () { addFiles(fi.files); }; fi.click(); break;
+    case 'att-x': ui.att.splice(+D.i, 1); paintAtt(); break;
+    case 'reapply':
+      ui.draft = Object.assign({}, S.v);
+      ui.pending.c.ch.forEach(function (x) { setv(x[0], x[2]); });
+      if (!ui.who) ui.who = ui.pending.c.by;
+      ui.edit = true; ui.pending = null; sSet('s', 'sar.pending', null); render(); toast('Your changes are back. Check them, then press Save.'); break;
+    case 'tp-day': ui.day = D.d; sSet('s', 'sar.day', D.d); render(); if (innerWidth <= 900) { var tr = $('.tp-r'); if (tr) tr.scrollIntoView({ block: 'start' }); } break;
+    case 'tp-go': var gd = pDays()[+D.i]; if (gd) { ui.day = gd; sSet('s', 'sar.day', gd); render(); } break;
+    case 'tp-csv': planCSV(); break;
+    case 'tp-add-day':
+      var nd = uid('d'); setv('day.' + nd + '.name', 'Day ' + (pDays().length + 1)); setv('plan.days.items', pDays().concat([nd]).join(','));
+      ui.day = nd; ui.focus = 'day.' + nd + '.name'; render(); break;
+    case 'tp-rm-day':
+      pSteps(D.d).forEach(function (x) { dropPrefix('step.' + x + '.'); }); pRuns(D.d).forEach(function (x) { dropPrefix('run.' + x + '.'); });
+      dropPrefix('day.' + D.d + '.'); setv('plan.days.items', pDays().filter(function (x) { return x !== D.d; }).join(',')); ui.day = null; render(); break;
+    case 'tp-add-step':
+      var ns = uid('s'), sk = 'day.' + D.d + '.steps.items'; setv('step.' + ns + '.name', 'New step'); setv('step.' + ns + '.type', 'Idle');
+      setv(sk, list(sk).concat([ns]).join(',')); ui.focus = 'step.' + ns + '.name'; render(); break;
+    case 'tp-rm-step':
+      var sk2 = 'day.' + D.d + '.steps.items'; setv(sk2, list(sk2).filter(function (x) { return x !== D.s; }).join(',')); dropPrefix('step.' + D.s + '.'); render(); break;
+    case 'tp-add-run':
+      var nr2 = uid('l'), rk2 = 'day.' + D.d + '.runs.items'; setv('run.' + nr2 + '.name', 'New log'); setv(rk2, list(rk2).concat([nr2]).join(','));
+      ui.focus = 'run.' + nr2 + '.name'; render(); break;
+    case 'tp-rm-run':
+      var rk3 = 'day.' + D.d + '.runs.items'; setv(rk3, list(rk3).filter(function (x) { return x !== D.r; }).join(',')); dropPrefix('run.' + D.r + '.'); render(); break;
+    case 'drop-pending': ui.pending = null; sSet('s', 'sar.pending', null); render(); break;
+  }
+});
+function onInput(e) {
+  var k = e.target.dataset && e.target.dataset.key;
+  if (k && ui.edit) { setv(k, e.target.value); updateBar(); planCalc(); energyCalc(); }
+}
+document.addEventListener('input', onInput);
+document.addEventListener('input', function (e) {   // the commit being written survives a redraw
+  var t = e.target, m = { 'cm-msg': 't', 'cm-body': 'd', 'cm-src': 's', 'cm-to': 'to' }[t && t.id];
+  if (m && ui.cm) ui.cm[m] = t.value;
+});
+['dragover', 'dragleave', 'drop'].forEach(function (ev) {
+  document.addEventListener(ev, function (e) {
+    var z = e.target.closest && e.target.closest('#cm-drop'); if (!z) return;
+    e.preventDefault(); z.classList.toggle('over', ev === 'dragover');
+    if (ev === 'drop') addFiles(e.dataTransfer && e.dataTransfer.files);
+  });
+});
+document.addEventListener('change', onInput);
+document.addEventListener('submit', function (e) {
+  if (e.target.id !== 'commit-form') return;
+  e.preventDefault();
+  var msg = $('#cm-msg').value.trim(), src = $('#cm-src').value.trim(), body = $('#cm-body') ? $('#cm-body').value.trim() : '';
+  if (!msg) { toast('Give the commit a title.'); return; }
+  if (busyAtt()) { toast('A file is still uploading.'); return; }
+  var extra = {}, to = $('#cm-to') ? $('#cm-to').value : '';
+  if (to) extra.to = to;
+  if (body) extra.body = body;
+  if (ui.meta) extra[ui.meta.kind] = ui.meta.id;
+  doSave(msg, src, extra);
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    if (ui.pop) { ui.pop = null; render(); } else if (ui.modal && !ui.saving) closeModal();
+    else if (ui.menu) { ui.menu = false; render(); } else if (ui.drawer) { ui.drawer = false; render(); }
+    return;
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button' && e.target.dataset.act) { e.preventDefault(); e.target.click(); }
+});
+window.addEventListener('resize', function () { if (ui.pop) placePop(); });
+
+/* ===== start ========================================================================= */
+if (hasClaude) {
+  window.claude.use('artifact').then(function (a) { art = a; ui.mode = a ? 'artifact' : 'readonly'; readyRes(); soft(); }, function () { ui.mode = 'readonly'; readyRes(); soft(); });
+  window.claude.use('assets').then(function (a) { assets = a || null; if (ui.edit) soft(); }, function () {});
+} else if (/^https?:$/.test(location.protocol)) {
+  fetch('sar/ping', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (j && j.ok) { ui.mode = 'server'; serverFile = j.file || PAGE_FILE; }
+    if (j && j.dc) { ui.dc = j; ui.who = j.who || null; }
+    else if (cloudHome()) ui.mode = 'readonly';     // the laptop backup of a project kept in the Data Center
+  }).catch(function () {}).then(function () { readyRes(); soft(); });
+} else { if (cloudHome()) ui.mode = 'readonly'; readyRes(); }
+try {
+  var p0 = JSON.parse(sGet('s', 'sar.pending') || 'null');
+  if (p0 && p0.c) { if (S.commits.some(function (c) { return c.id === p0.c.id; })) sSet('s', 'sar.pending', null); else ui.pending = p0; }
+} catch (e) {}
+if (!hasClaude && window.showOpenFilePicker) linkGet().then(function (h) { if (h && !fileHandle) fileHandle = h; });
+ui.page = fromHash();
+render();
+})();
+</script>

@@ -16,6 +16,7 @@
   <div class="row" style="margin-bottom:6px"><a href="/systems.html">← Systems</a></div>
   <div class="row"><h1 id="t">System</h1><span class="space"></span><span id="kind" class="pill acc"></span></div>
   <p class="sub" id="s"></p>
+  <p class="row" id="proj" style="margin:-6px 0 16px" hidden></p>
   <div class="cols">
     <section class="card"><h2>Customer requirements</h2><div id="reqs"></div></section>
     <section class="card"><h2>Budget</h2><div id="budget"></div></section>
@@ -67,7 +68,15 @@
     await WX.api('/api/systems/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify(Object.assign({ kind: S.kind, vehicle: S.vehicle, reqs: S.reqs, budget: S.budget }, body)) });
     WX.toast('Saved'); load();
   }
-  async function load() { const r = await WX.api('/api/systems/' + encodeURIComponent(id)); S = r.system; draw(r.logs); }
+  async function load() { const r = await WX.api('/api/systems/' + encodeURIComponent(id)); S = r.system; draw(r.logs); projects(); }
+  async function projects() {   // the System Architecture pages on this system (30.11)
+    const { projects } = await WX.api('/api/projects').catch(() => ({ projects: [] }));
+    const mine = projects.filter(p => p.system === id);
+    $('proj').hidden = !mine.length;
+    $('proj').innerHTML = '<span class="muted">Projects on this system:</span>' + mine.map(p => `<a class="pill acc" style="display:inline-flex;align-items:center;gap:6px" href="/projects/${encodeURIComponent(p.id)}/">` +
+      (p.logos || []).slice(0, 3).map(l => `<img src="/projects/${encodeURIComponent(p.id)}/logos/${encodeURIComponent(l.k)}" alt="" style="height:14px;width:auto;background:#fff;border-radius:3px;padding:1px 3px">`).join('') +
+      `${WX.esc(p.title)}</a>`).join('');
+  }
   WX.start('systems').then((me) => { ME = me; WXPerf.mount(document.getElementById('perf'), { me, system: id }); return load(); }).catch(() => { $('t').textContent = 'System not found'; });
 </script>
 </body>

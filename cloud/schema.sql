@@ -46,11 +46,31 @@ CREATE TABLE IF NOT EXISTS systems (
   edited_by TEXT NOT NULL DEFAULT ''
 );
 INSERT OR IGNORE INTO systems (id, kind, vehicle) VALUES
-  ('Hila', 'Private', 'Polaris & Stellantis'),
+  ('Polaris Stellantis', 'Private', 'Polaris & Stellantis'),
   ('Stellantis BD-07x3', 'Private', 'Stellantis'),
   ('Scania', 'Heavy', 'Scania & Egged');
+-- One row a project: its System Architecture page (30.11, the arch-ref merge). The page itself is in R2 at
+-- projects/<id>/page.html (its head = the last commit id inside it), with a copy a day in projects/<id>/old/.
+-- Added 30.11 to the live D1: this CREATE once (migrations/2026-11-30_projects.sql).
+CREATE TABLE IF NOT EXISTS projects (
+  id         TEXT PRIMARY KEY,                    -- polaris
+  title      TEXT NOT NULL,                       -- Polaris WP2
+  system     TEXT NOT NULL DEFAULT '',            -- a systems.id: its logs are the page's Data Center logs
+  created_by TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT '',
+  head       TEXT NOT NULL DEFAULT '',            -- the page's last commit id: a save must start from it
+  head_by    TEXT NOT NULL DEFAULT '',
+  head_at    TEXT NOT NULL DEFAULT '',
+  size       INTEGER NOT NULL DEFAULT 0,
+  fresh      INTEGER NOT NULL DEFAULT 0,          -- made on the site, not saved yet: the page asks for its title
+  head_msg   TEXT NOT NULL DEFAULT '',            -- the last commit's title (the project card shows it)
+  commits    INTEGER NOT NULL DEFAULT 0,          -- how many commits the page holds
+  logos      TEXT NOT NULL DEFAULT '[]',          -- [{k, name, size}]: R2 projects/<id>/logos/<k>
+  files_size INTEGER NOT NULL DEFAULT 0           -- files added with commits (projects/<id>/files/) + logos
+);
 -- 30.11 Stellantis BD-07x2 -> Hila, Egged ARB-Singlex1 -> Scania: run once on the live D1,
---   migrations/2026-11-30_hila_scania.sql (the system pages keep their text; logs, runs and edits follow).
+--   migrations/2026-11-30_hila_scania.sql (the system pages keep their text; logs, runs and edits follow);
+--   then Hila -> Polaris Stellantis ("for now"), migrations/2026-11-30_polaris_stellantis.sql.
 -- 29.11 Scania merged into Egged (one ARB-Single system), run once on the live D1:
 --   DELETE FROM systems WHERE id = 'Scania ARB-Singlex1'; UPDATE systems SET vehicle = 'Egged & Scania' WHERE id = 'Egged ARB-Singlex1';
 --   UPDATE runs SET system = 'Egged ARB-Singlex1' WHERE system = 'Scania ARB-Singlex1';

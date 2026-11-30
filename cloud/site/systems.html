@@ -4,28 +4,193 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Systems · Whilx Data Center</title>
 <link rel="stylesheet" href="/css/wx.css">
+<style>
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--fill-2); }
+  .seg button { border: 0; background: none; font: inherit; font-weight: 700; color: var(--muted); padding: 7px 14px; border-radius: 10px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+  .newp { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 14px; margin-top: 12px; }
+
+  /* project cards (30.11): the customer's logos on top, the last commit, who and when */
+  .pgrid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .pcard { position: relative; display: grid; gap: 12px; align-content: start; transition: transform 200ms var(--ease); }
+  .pcard:hover { transform: translateY(-2px); }
+  .pcard h3 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+  .pcard h3 a { color: inherit; text-decoration: none; }
+  .pcard h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }   /* the whole card opens the project */
+  .pcard h3 a:focus-visible { outline: none; }
+  .pcard:has(h3 a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .logos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 52px; }
+  .lg { height: 52px; min-width: 52px; padding: 8px 12px; border-radius: 12px; background: #fff; display: grid; place-items: center;
+    box-shadow: inset 0 0 0 1px rgba(16, 33, 47, .08); }
+  .lg img { max-height: 36px; max-width: 120px; width: auto; object-fit: contain; display: block; }
+  .mono { height: 52px; width: 52px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 19px; letter-spacing: -.02em;
+    color: var(--on-accent); background: linear-gradient(160deg, var(--accent-hi), var(--accent-lo)); box-shadow: 0 10px 22px -14px var(--glow); }
+  .last { margin: 0; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .av { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 800; flex: none;
+    background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .pfoot { display: flex; align-items: center; gap: 8px; }
+  .pfoot .btn { position: relative; z-index: 1; padding: 5px 11px; font-size: 13px; border-radius: 10px; }   /* above the card's link */
+
+  /* the logo editor and the New project form's logo picker */
+  dialog.lgd { border: 0; padding: 0; border-radius: 18px; background: var(--menu); color: var(--text); width: min(520px, calc(100vw - 32px));
+    box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
+  dialog.lgd::backdrop { background: var(--backdrop, rgba(0, 0, 0, .45)); }
+  dialog.lgd[open] { animation: lgin 220ms var(--ease); }
+  @keyframes lgin { from { opacity: 0; transform: scale(.96); } }
+  .lgd-in { padding: 20px 22px; display: grid; gap: 14px; }
+  .lgd h2 { margin: 0; font-size: 19px; }
+  .lgl { display: flex; flex-wrap: wrap; gap: 10px; }
+  .lgl .lg { position: relative; }
+  .lgl .x { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; border: 0; cursor: pointer;
+    background: var(--bad); color: #fff; font-size: 14px; line-height: 1; display: grid; place-items: center; }
+  .lgl .x:active { transform: scale(.92); }
+  .drop { display: flex; align-items: center; gap: 10px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer;
+    color: var(--accent); font-weight: 700; transition: border-color 150ms var(--ease), background-color 150ms var(--ease); }
+  .drop:hover, .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  .drop .muted { font-weight: 400; }
+  .drop input { display: none; }
+  @media (prefers-reduced-motion: reduce) { .pcard, .pcard:hover { transform: none; transition: none; } dialog.lgd[open] { animation: none; } }
+</style>
 </head>
 <body>
 <main>
-  <h1>Systems</h1>
-  <p class="sub">One page a Whilx system: customer requirements, updates, budget and its logs.</p>
+  <div class="row"><h1>Systems</h1><span class="space"></span>
+    <div class="seg" role="group" aria-label="Show"><button id="vSys" aria-pressed="true">By system</button><button id="vProj" aria-pressed="false">By project</button></div></div>
+  <p class="sub" id="sub"></p>
   <div id="list"></div>
 </main>
+<dialog class="lgd" id="lgd" aria-labelledby="lgdH"><div class="lgd-in">
+  <div class="row"><h2 id="lgdH">Logos</h2><span class="space"></span><button class="btn" id="lgdX">Done</button></div>
+  <p class="muted" style="margin:0;font-size:14px">The customer's logos: on the project's card and at the top of its page, in this order.</p>
+  <div class="lgl" id="lgdL"></div>
+  <label class="drop" id="lgdD"><input type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.gif" multiple>
+    <span>Add logos <span class="muted">or drop them here · PNG, SVG, JPG, WebP · up to 1 MB</span></span></label>
+</div></dialog>
 <script src="/js/wx.js"></script>
 <script>
-  WX.start('systems').then(async (me) => {
-    const { systems } = await WX.api('/api/systems');
+  // By system: one page a Whilx system. By project: the System Architecture pages (30.11), each on one system,
+  // each with its customer's logos (Developers add them here or when making the project).
+  const q = new URLSearchParams(location.search), $ = (x) => document.getElementById(x);
+  let ME, SYS = [], PROJ = [], view = q.get('view') === 'projects' ? 'projects' : 'systems', NEWLOGOS = [];
+  const SUB = { systems: 'One page a Whilx system: customer requirements, updates, budget and its logs.',
+                projects: 'One System Architecture page a project: its pages, its commits and the logs of its system.' };
+  const esc = WX.esc;
+  const initials = (t) => String(t || '?').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const day = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const logoSrc = (p, l) => `/projects/${encodeURIComponent(p.id)}/logos/${encodeURIComponent(l.k)}`;
+
+  function card(href, title, pill, lines) {
+    return `<a class="card" href="${href}" style="color:inherit;text-decoration:none"><div class="row"><b style="font-size:17px">${esc(title)}</b><span class="space"></span>${pill ? `<span class="pill acc">${esc(pill)}</span>` : ''}</div>${lines}</a>`;
+  }
+  function drawSystems() {
     const out = [];
     for (const kind of ['Private', 'Heavy']) {
-      const s = systems.filter(x => x.kind === kind);
+      const s = SYS.filter(x => x.kind === kind);
       out.push(`<h2 style="margin:22px 0 12px">${kind === 'Private' ? 'Private vehicles' : 'Heavy vehicles'}</h2><div class="grid">` +
-        (s.length ? s.map(x => `<a class="card" href="/system.html?id=${encodeURIComponent(x.id)}" style="color:inherit;text-decoration:none">
-          <div class="row"><b style="font-size:17px">${WX.esc(x.id)}</b><span class="space"></span><span class="pill acc">${WX.esc(x.kind)}</span></div>
-          <div class="muted" style="margin-top:6px">${WX.esc(x.vehicle)} · ${x.logs} log${x.logs === 1 ? '' : 's'} · ${x.updates.length} update${x.updates.length === 1 ? '' : 's'}</div>
-          ${x.edited ? `<div class="muted" style="font-size:12px;margin-top:8px">Edited ${WX.esc(x.edited.slice(0, 10))} by ${WX.esc(x.edited_by)}</div>` : ''}</a>`).join('')
-          : '<div class="card empty">None yet.</div>') + '</div>');
+        (s.length ? s.map(x => {
+          const pj = PROJ.filter(p => p.system === x.id);
+          return card(`/system.html?id=${encodeURIComponent(x.id)}`, x.id, x.kind,
+            `<div class="muted" style="margin-top:6px">${esc(x.vehicle)} · ${x.logs} log${x.logs === 1 ? '' : 's'} · ${x.updates.length} update${x.updates.length === 1 ? '' : 's'}</div>
+            ${pj.length ? `<div class="muted" style="font-size:12px;margin-top:6px">Projects: ${pj.map(p => esc(p.title)).join(', ')}</div>` : ''}
+            ${x.edited ? `<div class="muted" style="font-size:12px;margin-top:8px">Edited ${esc(x.edited.slice(0, 10))} by ${esc(x.edited_by)}</div>` : ''}`);
+        }).join('') : '<div class="card empty">None yet.</div>') + '</div>');
     }
-    document.getElementById('list').innerHTML = out.join('');
+    return out.join('');
+  }
+  function projectCard(p, dev) {
+    const logos = p.logos || [], n = p.commits || 0;
+    return `<article class="card pcard">
+      <div class="logos">${logos.length ? logos.map(l => `<span class="lg" title="${esc(l.name)}"><img src="${logoSrc(p, l)}" alt="${esc(l.name)}" loading="lazy"></span>`).join('')
+        : `<span class="mono" aria-hidden="true">${esc(initials(p.title))}</span>`}</div>
+      <div class="row" style="gap:8px"><h3><a href="/projects/${encodeURIComponent(p.id)}/">${esc(p.title)}</a></h3><span class="space"></span>${p.system ? `<span class="pill acc">${esc(p.system)}</span>` : '<span class="pill">no system</span>'}</div>
+      ${p.fresh ? '<p class="last muted">New: open it to set it up.</p>' : p.head_msg ? `<p class="last">${esc(p.head_msg)}</p>` : ''}
+      <div class="pfoot"><span class="meta">${p.head_by ? `<span class="av" aria-hidden="true">${esc(initials(p.head_by))}</span><b style="color:var(--text)">${esc(p.head_by)}</b> · ${esc(day(p.head_at))}` : ''}${n ? ` · ${n} commit${n === 1 ? '' : 's'}` : ''}</span>
+        <span class="space"></span>${dev ? `<button class="btn" data-logos="${esc(p.id)}">${logos.length ? 'Logos' : 'Add logos'}</button>` : ''}</div>
+    </article>`;
+  }
+  function drawProjects() {
+    const dev = ME.mode === 'developer';
+    const cards = PROJ.length ? PROJ.map(p => projectCard(p, dev)).join('') : '<div class="card empty">No projects yet.</div>';
+    const form = dev ? `<section class="card" style="margin-top:16px"><h2>New project</h2><div class="newp">
+        <label class="f"><span>Title</span><input id="nTitle" placeholder="Scania WP1"></label>
+        <label class="f"><span>Id (in its address)</span><input id="nId" placeholder="scania"></label>
+        <label class="f"><span>System</span><select id="nSys"><option value="">None yet</option>${SYS.map(s => `<option>${esc(s.id)}</option>`).join('')}</select></label>
+        <label class="f"><span>Start from</span><select id="nFrom"><option value="blank">A blank page</option>${PROJ.map(p => `<option value="${esc(p.id)}">A copy of ${esc(p.title)}</option>`).join('')}</select></label>
+      </div>
+      <label class="drop" id="nDrop" style="margin-bottom:14px"><input type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.gif" multiple>
+        <span>Customer logos <span class="muted">· optional · pick or drop PNG, SVG, JPG, WebP</span></span></label>
+      <div class="lgl" id="nLogos" style="margin-bottom:14px"></div>
+      <div class="row"><span class="muted" style="font-size:13px">A copy takes the other project's page as it is now, history included; the new page then asks for its own title.</span><span class="space"></span><button class="btn primary" id="nGo">Make it</button></div></section>` : '';
+    return `<div class="grid pgrid" style="margin-top:22px">${cards}</div>${form}`;
+  }
+
+  // ---- logos: a raw upload each (X-File-Name), developers only
+  async function sendLogo(id, f) {
+    return WX.api(`/api/projects/${encodeURIComponent(id)}/logos`, { method: 'POST', body: f,
+      headers: { 'X-File-Name': encodeURIComponent(f.name), 'content-type': f.type || 'application/octet-stream' } });
+  }
+  function dropZone(el, onFiles) {
+    const inp = el.querySelector('input');
+    inp.onchange = () => { onFiles([...inp.files]); inp.value = ''; };
+    el.ondragover = (e) => { e.preventDefault(); el.classList.add('over'); };
+    el.ondragleave = () => el.classList.remove('over');
+    el.ondrop = (e) => { e.preventDefault(); el.classList.remove('over'); onFiles([...e.dataTransfer.files]); };
+  }
+  let LGP = null;   // the project in the editor
+  function drawEditor() {
+    $('lgdH').textContent = 'Logos · ' + LGP.title;
+    $('lgdL').innerHTML = (LGP.logos || []).map(l => `<span class="lg" title="${esc(l.name)}"><img src="${logoSrc(LGP, l)}" alt="${esc(l.name)}">` +
+      `<button class="x" data-del="${esc(l.k)}" aria-label="Remove ${esc(l.name)}">×</button></span>`).join('') || '<span class="muted">None yet.</span>';
+  }
+  function openEditor(id) { LGP = PROJ.find(p => p.id === id); if (!LGP) return; drawEditor(); $('lgd').showModal(); }
+  dropZone($('lgdD'), async (files) => {
+    for (const f of files) {
+      try { LGP.logos = (await sendLogo(LGP.id, f)).logos; drawEditor(); } catch (e) { WX.toast(`${f.name}: ${e.message || e}`); }
+    }
+  });
+  $('lgdL').onclick = async (e) => {
+    const k = e.target.dataset && e.target.dataset.del; if (!k) return;
+    try { LGP.logos = (await WX.api(`/api/projects/${encodeURIComponent(LGP.id)}/logos/${encodeURIComponent(k)}`, { method: 'DELETE' })).logos; drawEditor(); }
+    catch (err) { WX.toast(String(err.message || err)); }
+  };
+  $('lgdX').onclick = () => $('lgd').close();
+  $('lgd').addEventListener('close', () => { if (view === 'projects') draw(); });
+
+  function draw() {
+    $('vSys').setAttribute('aria-pressed', view === 'systems'); $('vProj').setAttribute('aria-pressed', view === 'projects');
+    $('sub').textContent = SUB[view];
+    $('list').innerHTML = view === 'systems' ? drawSystems() : drawProjects();
+    $('list').querySelectorAll('[data-logos]').forEach(b => { b.onclick = () => openEditor(b.dataset.logos); });
+    const go = $('nGo');
+    if (go) {
+      NEWLOGOS = [];
+      const showNew = () => { $('nLogos').innerHTML = NEWLOGOS.map((f, i) => `<span class="lg" title="${esc(f.name)}"><img src="${URL.createObjectURL(f)}" alt="${esc(f.name)}"><button class="x" data-i="${i}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join(''); };
+      dropZone($('nDrop'), (files) => { NEWLOGOS.push(...files.filter(f => /\.(png|jpe?g|webp|svg|gif)$/i.test(f.name))); showNew(); });
+      $('nLogos').onclick = (e) => { const i = e.target.dataset && e.target.dataset.i; if (i != null) { NEWLOGOS.splice(+i, 1); showNew(); } };
+      $('nTitle').oninput = () => { if (!$('nId').dataset.typed) $('nId').value = $('nTitle').value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^[^a-z]+|_+$/g, '').slice(0, 30); };
+      $('nId').oninput = () => { $('nId').dataset.typed = '1'; };
+      go.onclick = async () => {
+        go.disabled = true;
+        try {
+          const b = { title: $('nTitle').value.trim(), id: $('nId').value.trim(), system: $('nSys').value, from: $('nFrom').value };
+          await WX.api('/api/projects', { method: 'POST', body: JSON.stringify(b) });
+          for (const f of NEWLOGOS) { try { await sendLogo(b.id, f); } catch (e) { WX.toast(`${f.name}: ${e.message || e}`); } }
+          location.href = `/projects/${encodeURIComponent(b.id)}/`;
+        } catch (e) { go.disabled = false; WX.toast(String(e.message || e)); }
+      };
+    }
+  }
+  function setView(v) { view = v; history.replaceState(null, '', v === 'projects' ? '?view=projects' : location.pathname); draw(); }
+  $('vSys').onclick = () => setView('systems'); $('vProj').onclick = () => setView('projects');
+
+  WX.start('systems').then(async (me) => {
+    const next = q.get('next');
+    if (next && /^\/projects\/[a-z][a-z0-9_]{1,30}\/?$/.test(next)) { location.replace(next); return; }   // signed in on the way to a project page
+    ME = me;
+    const [s, p] = await Promise.all([WX.api('/api/systems'), WX.api('/api/projects').catch(() => ({ projects: [] }))]);
+    SYS = s.systems; PROJ = p.projects;
+    draw();
   });
 </script>
 </body>

@@ -11,6 +11,7 @@ the earlier history of these files is there).
 | `tools/Hub/` + `TOOLS.bat` | The tool page (port 5070): every tool, a log picker, the checks |
 | `perf_tool.py`, `tools/Perf/` | Inflate / deflate performance: maps in PSI*L/min per system, step times, weekly sync |
 | `tools/TireShape/` | The tire shapes library, its catalog and reports |
+| `tools/ArchRef/` | The System Architecture pages, one a project (Polaris WP2 first): `sar.py` merges the shared deck and each project's SRS into its page; the page lives in the online Data Center (`/projects/<id>/`), saved as commits (title, details, owner, files). Skill `arch-ref` |
 | `log_viewer.py`, `tire_shape.py`, `tire_profiles.py`, `tire_predict.py` | The analysis (log pages, tire shapes, predictions) |
 | `whilx_paths.py` | Where the two repos are (side by side in `Software/`, beside `LOGS/`) |
 | `to_software.py` | Copies the analysis to Whilx_Software |
