@@ -5,7 +5,7 @@
 // and folders (a folder must be empty first). schema.sql: eng_folders, eng_pages, eng_current.
 //
 //   GET    /api/eng                         the tree: sections > folders > pages (a compressor with its test points)
-//   GET    /api/eng/pages/<id>              one page, its folder, its current rows
+//   GET    /api/eng/pages/<id>              one page, its folder, its current rows, and a compressor's current fit
 //   POST   /api/eng/folders                 {section, name, kind: compressors | pages}
 //   PUT    /api/eng/folders/<id>            {name}
 //   DELETE /api/eng/folders/<id>            Developers, an empty folder
@@ -59,6 +59,56 @@ function tableData(d: any): any {
   return { cols, rows };
 }
 
+// ---- the current fit (30.11): a straight-line model of a compressor's current, peak and continuous apart, so it can
+// be read at any pressure and temperature, also past the points measured (extrapolated). The best form the points allow:
+//   psi_temp  A = a + b·PSI + c·°C   3+ points over 2+ temperatures (least squares)
+//   psi       A = a + b·PSI          2+ pressures (one temperature, or the temperatures make no plane)
+//   constant  A = a                  one point
+// r2: how much of the spread the fit explains (1 = all; null when there is nothing to explain).
+export type Fit = { form: "psi_temp" | "psi" | "constant"; a: number; b: number; c: number; n: number; r2: number | null };
+export type CurrentFit = { peak: Fit | null; cont: Fit | null; psi: [number, number] | null; temps: number[] };
+
+function solve3(m: number[][], v: number[]): number[] | null {           // Gaussian elimination, 3x3
+  const A = m.map((r, i) => [...r, v[i]]);
+  for (let i = 0; i < 3; i++) {
+    let p = i;
+    for (let k = i + 1; k < 3; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k;
+    if (Math.abs(A[p][i]) < 1e-9) return null;
+    [A[i], A[p]] = [A[p], A[i]];
+    for (let k = 0; k < 3; k++) if (k !== i) { const f = A[k][i] / A[i][i]; for (let j = i; j < 4; j++) A[k][j] -= f * A[i][j]; }
+  }
+  return [A[0][3] / A[0][0], A[1][3] / A[1][1], A[2][3] / A[2][2]];
+}
+
+function fitOne(pts: { p: number; t: number; y: number }[]): Fit | null {
+  const n = pts.length;
+  if (!n) return null;
+  const my = pts.reduce((s, q) => s + q.y, 0) / n;
+  const r2 = (f: (q: any) => number) => { const st = pts.reduce((s, q) => s + (q.y - my) ** 2, 0);
+    return st < 1e-12 ? null : Math.round((1 - pts.reduce((s, q) => s + (q.y - f(q)) ** 2, 0) / st) * 1000) / 1000; };
+  const R = (x: number) => Math.round(x * 1e5) / 1e5;
+  const temps = new Set(pts.map((q) => q.t)), ps = new Set(pts.map((q) => q.p));
+  if (n >= 3 && temps.size >= 2 && ps.size >= 2) {
+    const S = (f: (q: any) => number) => pts.reduce((s, q) => s + f(q), 0);
+    const m = [[n, S((q) => q.p), S((q) => q.t)], [S((q) => q.p), S((q) => q.p * q.p), S((q) => q.p * q.t)], [S((q) => q.t), S((q) => q.p * q.t), S((q) => q.t * q.t)]];
+    const x = solve3(m, [S((q) => q.y), S((q) => q.p * q.y), S((q) => q.t * q.y)]);
+    if (x) return { form: "psi_temp", a: R(x[0]), b: R(x[1]), c: R(x[2]), n, r2: r2((q) => x[0] + x[1] * q.p + x[2] * q.t) };
+  }
+  if (ps.size >= 2) {
+    const mp = pts.reduce((s, q) => s + q.p, 0) / n;
+    const b = pts.reduce((s, q) => s + (q.p - mp) * (q.y - my), 0) / pts.reduce((s, q) => s + (q.p - mp) ** 2, 0), a = my - b * mp;
+    return { form: "psi", a: R(a), b: R(b), c: 0, n, r2: r2((q) => a + b * q.p) };
+  }
+  return { form: "constant", a: R(my), b: 0, c: 0, n, r2: null };
+}
+
+export function currentFit(rows: any[]): CurrentFit {
+  const pick = (k: string) => rows.filter((r) => r[k] != null && r.psi != null && r.temp_c != null).map((r) => ({ p: +r.psi, t: +r.temp_c, y: +r[k] }));
+  const ps = rows.map((r) => +r.psi).filter((x) => isFinite(x));
+  return { peak: fitOne(pick("peak_a")), cont: fitOne(pick("cont_a")), psi: ps.length ? [Math.min(...ps), Math.max(...ps)] : null,
+    temps: [...new Set(rows.map((r) => +r.temp_c).filter((x) => isFinite(x)))].sort((a, b) => a - b) };
+}
+
 async function tree(db: Db): Promise<Response> {
   const { results: fs } = await db.prepare("SELECT id, section, name, kind, by, at FROM eng_folders ORDER BY name COLLATE NOCASE").all();
   const { results: ps } = await db.prepare(
@@ -75,7 +125,8 @@ async function page(db: Db, id: number): Promise<Response> {
   if (!p) return err(404, "no such page");
   const f: any = await db.prepare("SELECT id, section, name, kind FROM eng_folders WHERE id = ?").bind(p.folder_id).first();
   const { results: cur } = await db.prepare("SELECT * FROM eng_current WHERE page_id = ? ORDER BY temp_c, psi, id").bind(id).all();
-  return json({ page: { ...p, data: p.data ? JSON.parse(p.data) : null }, folder: f, current: cur });
+  return json({ page: { ...p, data: p.data ? JSON.parse(p.data) : null }, folder: f, current: cur,
+    fit: f && f.kind === "compressors" ? currentFit(cur as any[]) : null });
 }
 
 export async function engineering(req: Request, db: Db, p: string, me: EngMe): Promise<Response | null> {

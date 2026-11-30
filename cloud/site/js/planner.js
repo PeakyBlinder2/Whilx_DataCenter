@@ -14,7 +14,7 @@
   // (Ah x V) may not fly, so a multi-day plan abroad must fit a pack at or under it.
   const REFS = [['Stellantis', 3.2], ['Egged', 24]];
   const FLY_WH = 160;
-  let ME, RATES = { systems: {}, labels: {}, sets: {} }, CUR = {}, SYS = [], PRJ = [], P = null, ui = { day: 0, dirty: false, conflict: null };
+  let ME, RATES = { systems: {}, labels: {}, sets: {} }, CUR = {}, FIT = {}, SYS = [], PRJ = [], P = null, ui = { day: 0, dirty: false, conflict: null };
 
   // ---------- numbers shown
   const fx = (x, d = 1) => (isFinite(x) ? Number(x).toFixed(d) : '—');
@@ -31,7 +31,7 @@
   }
   function ctx() {
     const set = setOf(P.system);
-    return { maps: (RATES.systems || {})[P.system] || null, set, points: CUR[set.compressor] || [], settings: P.data.settings };
+    return { maps: (RATES.systems || {})[P.system] || null, set, points: CUR[set.compressor] || [], fit: FIT[set.compressor] || null, settings: P.data.settings };
   }
 
   // ---------- load
@@ -43,7 +43,7 @@
       WX.api('/api/systems').catch(() => ({ systems: [] })),
       WX.api('/api/projects').catch(() => ({ projects: [] }))]);
     if (r) RATES = r;
-    CUR = c.currents || {}; SYS = s.systems || []; PRJ = p.projects || [];
+    CUR = c.currents || {}; FIT = c.fits || {}; SYS = s.systems || []; PRJ = p.projects || [];
     if (q.get('id')) await openPlan(+q.get('id')); else await library();
   }
 
@@ -97,6 +97,13 @@
     ui.day = Math.min(+(sessionStorage.getItem('pl-day-' + id) || 0), P.data.days.length - 1);
     render();
   }
+  // the compressor's fit as Engineering gives it (src/eng.ts currentFit), for the context chip
+  function fitText(fit) {
+    if (!fit || !(fit.cont || fit.peak)) return '';
+    const eq = (f) => f.form === 'constant' ? fx(f.a, 1) + ' A' : `${fx(f.a, 1)} ${f.b < 0 ? '−' : '+'} ${fx(Math.abs(f.b), 3)}·PSI${f.form === 'psi_temp' ? ` ${f.c < 0 ? '−' : '+'} ${fx(Math.abs(f.c), 3)}·°C` : ''}`;
+    return ` · fit: continuous ${fit.cont ? eq(fit.cont) : '—'} · peak ${fit.peak ? eq(fit.peak) : '—'}`;
+  }
+
   const D = () => P.data.days[ui.day];
   function stateText() { return ui.dirty ? 'Unsaved changes' : `Saved by ${esc(P.edited_by)} · ${WX.when(P.edited_at)}`; }
 
@@ -117,7 +124,7 @@
         <select id="sys" aria-label="System"><option value="">No system</option>${SYS.map((x) => `<option${x.id === P.system ? ' selected' : ''}>${esc(x.id)}</option>`).join('')}</select>
         <select id="prj" aria-label="Project"><option value="">No project</option>${PRJ.map((x) => `<option value="${esc(x.id)}"${x.id === P.project ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select>
         ${m ? `<span class="chip">Maps: <b>${esc((RATES.labels || {})[P.system] || P.system)}</b></span>` : `<span class="chip warn">No measured maps for this system: type the times</span>`}
-        ${set.compressor ? (pts.length ? `<span class="chip">Current: <b>${set.count} × ${esc(set.compressor)}</b> · ${pts.length} points at ${temps.map((t) => fx(t, 0) + ' °C').join(', ')}</span>`
+        ${set.compressor ? (pts.length ? `<span class="chip" title="From Engineering › Compressors: a straight-line fit of its points, read at any pressure and temperature (also past the points measured)">Current: <b>${set.count} × ${esc(set.compressor)}</b> · ${pts.length} points at ${temps.map((t) => fx(t, 0) + ' °C').join(', ')}${fitText(c.fit)}</span>`
           : `<span class="chip warn">No current points for ${esc(set.compressor)} (Engineering › Compressors): inflate uses the plan's current</span>`) : ''}
       </div>
       <div class="tiles band" id="tot"></div>
@@ -183,7 +190,7 @@
     const x = all.days[ui.day]; if (!x) return;
     x.steps.forEach((r, i) => {
       set('tm-' + i, `<span class="calc">${dur(r.sec)}</span>${r.how ? `<span class="how ${r.how}">${r.how === 'map' ? 'map' : 'typed'}</span>` : ''}${r.flag ? `<span class="flag">${esc(r.flag)}</span>` : ''}${r.note ? `<span class="flag">${esc(r.note)}</span>` : ''}`);
-      set('ah-' + i, fx(r.ah, 3));
+      set('ah-' + i, fx(r.ah, 3) + (isFinite(r.peak) ? `<div class="how" title="The system's peak current at the step's top pressure (the compressor's fit × count)">peak ${fx(r.peak, 1)} A</div>` : ''));
     });
     set('dsum', tile(dur(x.sec), 'this day') + tile(fx(x.ah, 2) + ' Ah', isFinite(x.used) ? fx(x.used, 0) + ' % of the pack' : 'set the pack capacity') +
       tile(isFinite(x.left) ? fx(x.left, 0) + ' %' : '—', 'charge left at the end' + (x.low ? ': below ' + fx(num(S.low) || 20, 0) + ' %' : ''), x.low) +

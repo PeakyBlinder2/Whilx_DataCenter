@@ -13,6 +13,8 @@
 //   PUT  /api/systems/<id>/compressor        {compressor, count}: Developers
 //   POST /api/perf/backfill?after=&limit=    Developers, once: runs.temp1 from each log's record (in pages)
 
+import { currentFit } from "./eng";
+
 export type ModelMe = { name: string; developer: boolean };
 type Env = { DB: D1Database; STORE: R2Bucket };
 
@@ -94,7 +96,7 @@ async function currentOf(env: Env, compressor: string | null): Promise<{ page_id
     `SELECT p.id FROM eng_pages p JOIN eng_folders f ON f.id = p.folder_id WHERE f.kind = 'compressors' AND p.name = ? COLLATE NOCASE`).bind(compressor).first();
   if (!pg) return { page_id: null, current: [] };
   const { results } = await env.DB.prepare("SELECT psi, temp_c, peak_a, cont_a, note FROM eng_current WHERE page_id = ? ORDER BY temp_c, psi").bind(pg.id).all();
-  return { page_id: pg.id, current: results as any[] };
+  return { page_id: pg.id, current: results as any[] };   // (its fit: currentFit, in the models)
 }
 
 async function systemModel(env: Env, id: string): Promise<Response> {
@@ -104,7 +106,7 @@ async function systemModel(env: Env, id: string): Promise<Response> {
   const cur = await currentOf(env, s.compressor);
   return json({ model_v: MODEL_V, system: s.id, compressor: s.compressor || null, count: s.count || 1, compressor_page: cur.page_id,
     made: new Date().toISOString().slice(0, 19), units: { rate: "PSI*L/min", current: "A (one compressor)", psi: "PSI", temp: "°C" },
-    rates: points, grid: grid(points), current: cur.current, tires, skipped });
+    rates: points, grid: grid(points), current: cur.current, current_fit: currentFit(cur.current), tires, skipped });
 }
 
 async function compressorModel(env: Env, name: string): Promise<Response> {
@@ -114,7 +116,7 @@ async function compressorModel(env: Env, name: string): Promise<Response> {
   const cur = await currentOf(env, name);
   return json({ model_v: MODEL_V, compressor: name, compressor_page: cur.page_id, systems, made: new Date().toISOString().slice(0, 19),
     units: { rate: "PSI*L/min", current: "A (one compressor)", psi: "PSI", temp: "°C" },
-    rates: points, grid: grid(points), current: cur.current, tires, skipped });
+    rates: points, grid: grid(points), current: cur.current, current_fit: currentFit(cur.current), tires, skipped });
 }
 
 // Developers, once: the end temperature of every stored run, from its log's record (R2). In pages, so each call

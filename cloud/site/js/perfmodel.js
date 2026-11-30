@@ -162,6 +162,21 @@
             hovertemplate: `%{x} PSI · %{y} °C<br><b>${name} %{z:.2f} A</b><extra></extra>` });
         }
       });
+      // the fit (src/eng.ts currentFit), as a surface each: past the points measured too (30 PSI and 10 °C each side)
+      const FT = M.current_fit;
+      if (FT && FT.psi) {
+        const ps = [], ts = [], p0 = Math.max(0, FT.psi[0] - 30), p1 = FT.psi[1] + 30;
+        for (let i = 0; i <= 12; i++) ps.push(Math.round(p0 + (p1 - p0) * i / 12));
+        const t0 = Math.min(...temps) - 10, t1 = Math.max(...temps) + 10;
+        for (let i = 0; i <= 6; i++) ts.push(Math.round(t0 + (t1 - t0) * i / 6));
+        for (const [key, name, cs] of [['peak', 'Peak fit', 'Oranges'], ['cont', 'Continuous fit', 'Blues']]) {
+          const f = FT[key];
+          if (!f) continue;
+          traces.push({ type: 'surface', name, x: ps, y: ts, opacity: 0.35, showscale: false, colorscale: cs,
+            z: ts.map(t => ps.map(p => k * Math.max(0, f.a + f.b * p + (f.c || 0) * t))),
+            hovertemplate: `%{x} PSI · %{y} °C<br>${name} %{z:.2f} A<extra></extra>` });
+        }
+      }
       P.react(q('cplot'), traces, {
         margin: { l: 0, r: 0, t: 0, b: 0 }, paper_bgcolor: 'rgba(0,0,0,0)', font: { color: T.text, size: 11 }, showlegend: true,
         legend: { orientation: 'h', y: 1, font: { size: 10 } }, hoverlabel: { bgcolor: T.menu, font: { color: T.text } },

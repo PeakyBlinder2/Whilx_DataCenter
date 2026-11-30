@@ -53,14 +53,19 @@
   const id = +new URLSearchParams(location.search).get('id') || 0;
   const $ = (x) => document.getElementById(x);
   const PAL = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#6250d6', '#008300', '#e34948'];
-  let ME, P, F, CUR = [], ED = false, editing = null;
+  let ME, P, F, CUR = [], FITC = null, ED = false, editing = null;
+  const EXTRA_PSI = 30;                            // the chart draws the fit this far past the points measured, each side
+  // A = a + b·PSI + c·°C (src/eng.ts currentFit), read anywhere, also past the points measured
+  const fitAt = (f, p, temp) => f ? Math.max(0, f.a + f.b * p + (f.c || 0) * temp) : null;
+  const eqText = (f) => !f ? '—' : f.form === 'constant' ? `${fx(f.a, 2)} A`
+    : `${fx(f.a, 2)} ${f.b < 0 ? '−' : '+'} ${fx(Math.abs(f.b), 4)}·PSI${f.form === 'psi_temp' ? ` ${f.c < 0 ? '−' : '+'} ${fx(Math.abs(f.c), 4)}·°C` : ''}`;
   const api = (u, b, m = 'POST') => WX.api(u, { method: m, body: JSON.stringify(b) });
   const fx = (v, d = 1) => v == null || v === '' ? '' : (+v).toFixed(d).replace(/\.0+$/, '');
   const SEC = (s) => (WXEng.SECTIONS.find(x => x.id === s) || {}).name || s;
 
   async function load() {
     const j = await WX.api('/api/eng/pages/' + id);
-    P = j.page; F = j.folder; CUR = j.current || [];
+    P = j.page; F = j.folder; CUR = j.current || []; FITC = j.fit || null;
     draw();
   }
 
@@ -109,7 +114,7 @@
       return;
     }
     $('body').innerHTML = tabs + `<div class="grid2">
-      <section class="card"><h2>Current against pressure</h2><div class="chart" id="chart"></div><div class="legend" id="legend"></div></section>
+      <section class="card"><h2>Current against pressure</h2><div class="chart" id="chart"></div><div class="legend" id="legend"></div><div id="fitbox"></div></section>
       ${notesCard()}</div>
       <section class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">Current</h2><span class="muted" id="cnt"></span><span class="space"></span>
         ${ED ? '<button class="btn" id="impBtn">Import CSV / xlsx</button><input type="file" id="impFile" accept=".csv,.xlsx,.xlsm,.xls" hidden>' : ''}</div>
@@ -171,6 +176,10 @@
     const W = 560, H = 280, L = 44, R = 12, T = 12, B = 34;
     const xs = pts.map(r => +r.psi), ys = pts.flatMap(r => [r.peak_a, r.cont_a]).filter(v => v != null).map(Number);
     let x0 = Math.min(...xs), x1 = Math.max(...xs); if (x0 === x1) { x0 -= 5; x1 += 5; }
+    const FT = FITC && (FITC.peak || FITC.cont) ? FITC : null;
+    if (FT) { x0 = Math.max(0, x0 - EXTRA_PSI); x1 += EXTRA_PSI; }          // room for the extrapolated fit
+    const tempsAll = [...new Set(pts.map(r => +r.temp_c))];
+    if (FT) for (const tt of tempsAll) for (const k of ['peak', 'cont']) for (const pp of [x0, x1]) { const v = fitAt(FT[k], pp, tt); if (v != null) ys.push(v); }
     const y1 = Math.max(...ys) * 1.1 || 1, y0 = 0;
     const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
     const ticks = (a, b, n) => { const s = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const st = [1, 2, 5, 10].map(k => k * s).find(k => (b - a) / k <= n) || s * 10;
@@ -185,6 +194,8 @@
       const set = pts.filter(r => +r.temp_c === t).sort((a, b) => a.psi - b.psi);
       for (const [k, dash] of [['peak_a', ''], ['cont_a', '5 4']]) {
         const s = set.filter(r => r[k] != null);
+        const ff = FT && FT[k === 'peak_a' ? 'peak' : 'cont'];
+        if (ff) g += `<line x1="${X(x0)}" y1="${Y(fitAt(ff, x0, t))}" x2="${X(x1)}" y2="${Y(fitAt(ff, x1, t))}" stroke="${col(t)}" stroke-width="1.4" stroke-dasharray="1.5 4" stroke-linecap="round" opacity=".85"/>`;
         if (s.length > 1) g += `<polyline fill="none" stroke="${col(t)}" stroke-width="2" stroke-dasharray="${dash}" points="${s.map(r => `${X(r.psi)},${Y(r[k])}`).join(' ')}"/>`;
         g += s.map(r => `<circle class="pt" cx="${X(r.psi)}" cy="${Y(r[k])}" r="${k === 'peak_a' ? 4 : 3.2}" fill="${k === 'peak_a' ? col(t) : 'var(--card)'}" stroke="${col(t)}" stroke-width="2"
           data-tip="${fx(r.psi)} PSI · ${fx(r.temp_c)} °C<br><b>${k === 'peak_a' ? 'Peak' : 'Continuous'} ${fx(r[k], 2)} A</b>"/>`).join('');
@@ -192,7 +203,15 @@
     }
     $('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Current against pressure">${g}</svg>`;
     $('legend').innerHTML = temps.map(t => `<span><i style="border-color:${col(t)}"></i>${fx(t)} °C</span>`).join('')
-      + '<span><i style="border-color:var(--muted)"></i>Peak</span><span><i class="d" style="border-color:var(--muted)"></i>Continuous</span>';
+      + '<span><i style="border-color:var(--muted)"></i>Peak</span><span><i class="d" style="border-color:var(--muted)"></i>Continuous</span>'
+      + (FT ? '<span><i style="border-color:var(--muted);border-top-style:dotted"></i>Fit, extrapolated</span>' : '');
+    const range = FITC && FITC.psi ? `${fx(FITC.psi[0])}–${fx(FITC.psi[1])} PSI` : '';
+    const form = (f) => !f ? '' : f.form === 'psi_temp' ? 'pressure and temperature' : f.form === 'psi' ? 'pressure only (one temperature measured)' : 'one point: a constant';
+    $('fitbox').innerHTML = !FT ? '' : `<div class="tablewrap" style="margin-top:12px"><table class="t"><thead><tr><th>Fit</th><th>A =</th><th class="n">R²</th><th class="n">Points</th></tr></thead><tbody>
+        ${[['Peak', FT.peak], ['Continuous', FT.cont]].map(([n, f]) => `<tr><td>${n}</td><td style="font-variant-numeric:tabular-nums">${f ? `<b>${eqText(f)}</b>` : '—'}</td>
+          <td class="n">${f && f.r2 != null ? fx(f.r2, 3) : '—'}</td><td class="n">${f ? f.n : 0}</td></tr>`).join('')}</tbody></table></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">A straight-line fit in ${form(FT.cont || FT.peak)}, measured over ${range}. Read past those points it is an extrapolation.
+        The Test Planner and the Performance analysis read the current from this fit.</div>`;
     $('chart').onmousemove = (e) => { const c = e.target.closest('[data-tip]');
       if (!c) { $('tip').hidden = true; return; }
       $('tip').innerHTML = c.dataset.tip; $('tip').hidden = false; $('tip').style.left = (e.clientX + 12) + 'px'; $('tip').style.top = (e.clientY + 12) + 'px'; };

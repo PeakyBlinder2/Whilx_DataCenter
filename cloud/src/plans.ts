@@ -4,11 +4,14 @@
 // Developers delete them. A save names the edited_at it started from: another save in between -> 409.
 //
 //   GET    /api/plans?system=&project=      the list (no data)
-//   GET    /api/plans/currents              every compressor's current points: {BD-07: [{psi, temp_c, peak_a, cont_a}]}
+//   GET    /api/plans/currents              every compressor's current points and their fit (src/eng.ts currentFit):
+//                                           {currents: {BD-07: [{psi, temp_c, peak_a, cont_a}]}, fits: {BD-07: {peak, cont, psi, temps}}}
 //   GET    /api/plans/<id>                  one plan with its data
 //   POST   /api/plans                       {title, system, project, data} or {from: <id>, title?}: a new plan / a copy
 //   PUT    /api/plans/<id>                  {title?, system?, project?, data?, base_at}
 //   DELETE /api/plans/<id>                  Developers
+
+import { currentFit } from "./eng";
 
 export type PlanMe = { name: string; developer: boolean };
 type Db = D1Database;
@@ -44,7 +47,9 @@ export async function plans(req: Request, db: Db, url: URL, me: PlanMe): Promise
        WHERE f.kind = 'compressors' ORDER BY pg.name, c.temp_c, c.psi`).all();
     const out: Record<string, any[]> = {};
     for (const r of results as any[]) (out[r.name] ||= []).push({ psi: r.psi, temp_c: r.temp_c, peak_a: r.peak_a, cont_a: r.cont_a });
-    return json({ currents: out });
+    const fits: Record<string, any> = {};
+    for (const [k, v] of Object.entries(out)) fits[k] = currentFit(v);
+    return json({ currents: out, fits });
   }
   if (p === "/api/plans" && m === "POST") {
     const b = (await req.json().catch(() => ({}))) as any;

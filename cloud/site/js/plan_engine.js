@@ -44,6 +44,20 @@
   }
   function flowS(m, p0, p1, T, L) { const f = flow(m, p0, p1, T, L); return f && f.reduce((a, x) => a + x.s, 0); }
 
+  // A compressor's current [A] from its fit (Engineering's stats, src/eng.ts currentFit): A = a + b·PSI + c·°C, read at
+  // any pressure and temperature, also past the points measured. kind 'cont' (else 'peak'). null when there is no fit.
+  function fitAt(fit, kind, p, T) {
+    const f = fit && (fit[kind] || (kind === 'cont' ? fit.peak : null));
+    if (!f || !isFinite(p)) return null;
+    const t = isFinite(T) ? T : (fit.temps && fit.temps.length ? fit.temps[0] : 0);
+    return Math.max(0, f.a + f.b * p + (f.c || 0) * t);
+  }
+  // The continuous current at a pressure: the fit when there is one; else the points at the temperature nearest T,
+  // straight between, held past the ends
+  function currentOf(ctx, p, T) {
+    const v = fitAt(ctx.fit, 'cont', p, T);
+    return v != null ? v : currentAt(ctx.points, p, T);
+  }
   // A compressor's current [A] at a pressure: its points at the temperature nearest T, straight between, held past the ends
   function currentAt(points, p, T) {
     const ok = (points || []).filter((x) => (x.cont_a ?? x.peak_a) != null);
@@ -76,16 +90,17 @@
           const flag = Math.min(p0, p1) < sp[0] - 0.5 || Math.max(p0, p1) > sp[1] + 0.5 ? 'outside the measured ' + sp[0].toFixed(1) + '–' + sp[1].toFixed(1) + ' PSI' : '';
           let ah, note = '';
           if (type === 'Inflate') {
-            const n = (ctx.set && ctx.set.count) || 1, I0 = currentAt(ctx.points, p0, T);
-            if (I0 != null) ah = n * ((m.resp_s || 0) * I0 + f.reduce((a, x) => a + x.s * currentAt(ctx.points, (x.pa + x.pb) / 2, T), 0)) / 3600;
+            const n = (ctx.set && ctx.set.count) || 1, I0 = currentOf(ctx, p0, T);
+            if (I0 != null) ah = n * ((m.resp_s || 0) * I0 + f.reduce((a, x) => a + x.s * currentOf(ctx, (x.pa + x.pb) / 2, T), 0)) / 3600;
             else { ah = amp('amp_inf', 6) * sec / 3600; note = 'no current points: the plan\'s inflate current'; }
           } else ah = amp('amp_def', 0.67) * sec / 3600;
-          return { sec, ah, how: 'map', flag, note };
+          const pk = type === 'Inflate' ? fitAt(ctx.fit, 'peak', Math.max(p0, p1), T) : null;   // the system's peak draw, at the top pressure
+          return { sec, ah, how: 'map', flag, note, peak: pk == null ? NaN : ((ctx.set && ctx.set.count) || 1) * pk };
         }
         return { sec: isFinite(typed) ? typed : NaN, ah: NaN, how: isFinite(typed) ? 'typed' : '', flag: 'the map\'s rate reaches 0 on the way' };
       }
       if (!isFinite(typed)) return { sec: NaN, ah: NaN, how: '', flag: !m ? 'no ' + type.toLowerCase() + ' map for this system' : !(L > 0) ? 'set the tire volume' : isFinite(p0) && isFinite(p1) && !dirOk ? 'the pressures go the wrong way' : '' };
-      const n = (ctx.set && ctx.set.count) || 1, I = type === 'Inflate' ? currentAt(ctx.points, isFinite(p1) ? (p0 + p1) / 2 : NaN, T) : null;
+      const n = (ctx.set && ctx.set.count) || 1, I = type === 'Inflate' ? currentOf(ctx, isFinite(p1) ? (p0 + p1) / 2 : NaN, T) : null;
       const a = type === 'Inflate' ? (I != null && isFinite(I) ? n * I : amp('amp_inf', 6)) : amp('amp_def', 0.67);
       return { sec: typed, ah: a * typed / 3600, how: 'typed', flag: '' };
     }
@@ -120,6 +135,6 @@
     return { min, ah, a: min > 0 ? ah / (min / 60) : NaN };
   }
 
-  const api = { rateAt, path, pieceS, flow, flowS, currentAt, step, day, plan, run, num };
+  const api = { rateAt, path, pieceS, flow, flowS, currentAt, fitAt, currentOf, step, day, plan, run, num };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PlanEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
