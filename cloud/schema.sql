@@ -46,9 +46,11 @@ CREATE TABLE IF NOT EXISTS systems (
   edited_by TEXT NOT NULL DEFAULT ''
 );
 INSERT OR IGNORE INTO systems (id, kind, vehicle) VALUES
-  ('Stellantis BD-07x2', 'Private', 'Stellantis'),
+  ('Hila', 'Private', 'Polaris & Stellantis'),
   ('Stellantis BD-07x3', 'Private', 'Stellantis'),
-  ('Egged ARB-Singlex1', 'Heavy', 'Egged & Scania');
+  ('Scania', 'Heavy', 'Scania & Egged');
+-- 30.11 Stellantis BD-07x2 -> Hila, Egged ARB-Singlex1 -> Scania: run once on the live D1,
+--   migrations/2026-11-30_hila_scania.sql (the system pages keep their text; logs, runs and edits follow).
 -- 29.11 Scania merged into Egged (one ARB-Single system), run once on the live D1:
 --   DELETE FROM systems WHERE id = 'Scania ARB-Singlex1'; UPDATE systems SET vehicle = 'Egged & Scania' WHERE id = 'Egged ARB-Singlex1';
 --   UPDATE runs SET system = 'Egged ARB-Singlex1' WHERE system = 'Scania ARB-Singlex1';

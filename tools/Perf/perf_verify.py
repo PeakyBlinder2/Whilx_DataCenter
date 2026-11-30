@@ -37,7 +37,7 @@ import perf_tool as pt  # noqa: E402
 import log_viewer as lv  # noqa: E402
 import perf_systems as psys  # noqa: E402
 
-BUS, PRV = "Egged ARB-Singlex1", "Stellantis BD-07x2"
+BUS, PRV = "Scania", "Hila"   # 30.11 names (were Egged ARB-Singlex1, Stellantis BD-07x2)
 L_BUS, L_PRV = 140.0, 70.0                # the volumes Yuval gave on 25.11
 OLD_VEHICLE = (("bus", BUS), ("car", PRV), ("dyno", PRV))                # the rule before 25.11, for the fixture
 OLD_NAME = (("egged", BUS), ("stlntis", PRV), ("shirley", PRV))
@@ -220,10 +220,10 @@ def main():
     check("John Deere has no system in the fixture: it needs a tire", jd and all(r["why"].startswith("needs a tire") for r in jd), f"{len(jd)} runs")
     check("tpms files are not dashboard logs", any(b["rel"].startswith("tpms/") for b in app.bad))
     egg = [r for r in used if r["rel"].startswith("11.10.26 Egged/")]
-    check("11.10 Egged is Egged ARB-Single", egg and all(r["system"] == BUS for r in egg), f"{len(egg)} runs")
+    check("11.10 Egged is Scania (the ARB-Single system)", egg and all(r["system"] == BUS for r in egg), f"{len(egg)} runs")
     prv = [r for r in used if any(k in r["rel"] for k in ("3.11.26 MW/", "4.11.26 MW/", "05_11_2026", "06_11_2026",
                                                           "11_11_2026", "12_11_2026", "04_11_2026"))]
-    check("03-06.11, 11.11 and 12.11 are Stellantis BD-07x2", prv and all(r["system"] == PRV for r in prv), f"{len(prv)} runs")
+    check("03-06.11, 11.11 and 12.11 are Hila (double BD-07)", prv and all(r["system"] == PRV for r in prv), f"{len(prv)} runs")
     check("every used run is a system of dash/perf_systems.json", all(r["system"] in pt.SYSTEMS for r in used), f"{len(used)} runs")
 
     print("7. quick time (the page's start / finish window)")
