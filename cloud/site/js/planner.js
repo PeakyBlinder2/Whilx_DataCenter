@@ -116,7 +116,7 @@
         <input class="ed-title" id="title" value="${esc(P.title)}" aria-label="Plan title" maxlength="120">
         <span class="ed-state${ui.dirty ? ' dirty' : ''}" id="state">${stateText()}</span>
         <button class="btn" id="csv">CSV</button><button class="btn" id="copy">Copy</button>
-        ${ME.mode === 'developer' ? '<button class="btn" id="del">Delete</button>' : ''}
+        ${ME.mode === 'developer' || P.by === ME.name ? '<button class="btn" id="del">Delete</button>' : ''}
         <input class="ed-note" id="note" placeholder="Note (optional)" aria-label="A note for this save" maxlength="500" value="${esc(ui.note || '')}">
         <button class="btn primary" id="save">Save</button></div>
       ${ui.conflict ? `<div class="card banner" role="alert"><span>${esc(ui.conflict.by)} saved this plan ${WX.when(ui.conflict.at)}, after you opened it.</span><span class="space"></span>

@@ -1,7 +1,7 @@
 // plans.ts - the Test Planner's library (30.11): saved test plans, each on a system and maybe a project. The page
 // (site/planner.html) works out time and Ah itself, from the system's maps (perf/rates.json) and the compressors'
 // current points (Engineering > Compressors); here the plans are only kept. Anyone signed in makes and saves plans;
-// Developers delete them. A save names the edited_at it started from: another save in between -> 409.
+// A plan's owner (who made it) and Developers delete it. A save names the edited_at it started from: another save in between -> 409.
 //
 //   GET    /api/plans?system=&project=      the list (no data)
 //   GET    /api/plans/currents              every compressor's current points and their fit (src/eng.ts currentFit):
@@ -9,7 +9,7 @@
 //   GET    /api/plans/<id>                  one plan with its data
 //   POST   /api/plans                       {title, system, project, data} or {from: <id>, title?}: a new plan / a copy
 //   PUT    /api/plans/<id>                  {title?, system?, project?, data?, base_at}
-//   DELETE /api/plans/<id>                  Developers
+//   DELETE /api/plans/<id>                  its owner (by) or Developers
 
 import { currentFit } from "./eng";
 import { record, planSnap } from "./history";
@@ -77,7 +77,7 @@ export async function plans(req: Request, db: Db, url: URL, me: PlanMe): Promise
   if (!row) return err(404, "no such plan");
   if (m === "GET") return json({ plan: { ...utc(row), data: JSON.parse(row.data || "{}") } });
   if (m === "DELETE") {
-    if (!me.developer) return err(403, "developers only");
+    if (!me.developer && row.by !== me.name) return err(403, "only who made the plan, or a developer");
     await db.prepare("DELETE FROM test_plans WHERE id = ?").bind(id).run();
     return json({ ok: true });
   }
