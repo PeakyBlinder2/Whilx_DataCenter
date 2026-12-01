@@ -12,6 +12,7 @@
 //   DELETE /api/plans/<id>                  Developers
 
 import { currentFit } from "./eng";
+import { record, planSnap } from "./history";
 
 export type PlanMe = { name: string; developer: boolean };
 type Db = D1Database;
@@ -65,6 +66,8 @@ export async function plans(req: Request, db: Db, url: URL, me: PlanMe): Promise
     const t = now();
     const r = await db.prepare(`INSERT INTO test_plans (title, system, project, by, at, edited_by, edited_at, data)
       VALUES (?,?,?,?,?,?,?,?)`).bind(title, system, project, me.name, t, me.name, t, data).run();
+    await record(db, "plan:" + r.meta.last_row_id, null, planSnap({ title, system, project, data }), me.name, b.note, undefined,
+      b.from != null ? `Copied from plan #${Number(b.from)}` : undefined);
     return json({ ok: true, id: r.meta.last_row_id });
   }
   const x = p.match(/^\/api\/plans\/(\d+)$/);
@@ -92,7 +95,9 @@ export async function plans(req: Request, db: Db, url: URL, me: PlanMe): Promise
       const n: any = await db.prepare("SELECT edited_by, edited_at FROM test_plans WHERE id = ?").bind(id).first();
       return json({ error: "changed", last: { by: n?.edited_by, at: n?.edited_at ? n.edited_at + "Z" : "" } }, 409);
     }
-    return json({ ok: true, edited_at: t + "Z", edited_by: me.name });
+    const after: any = await db.prepare("SELECT * FROM test_plans WHERE id = ?").bind(id).first();
+    const commit = await record(db, "plan:" + id, planSnap(row), planSnap(after), me.name, b.note, { by: row.edited_by, at: row.edited_at });
+    return json({ ok: true, edited_at: t + "Z", edited_by: me.name, commit });
   }
   return err(405, "GET, PUT or DELETE");
 }

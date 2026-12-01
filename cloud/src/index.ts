@@ -19,6 +19,7 @@
 import { engineering } from "./eng";
 import { plans } from "./plans";
 import { perfmodel } from "./perfmodel";
+import { history, record, systemSnap } from "./history";
 
 export interface Env {
   ASSETS: Fetcher;
@@ -522,6 +523,8 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
   if (pl) return pl;
   const pmodel = await perfmodel(req, env, url, { name: me.name, developer: me.developer });   // Performance analysis (src/perfmodel.ts)
   if (pmodel) return pmodel;
+  const hist = await history(req, env.DB, url, { name: me.name, developer: dev });   // every page's commits (src/history.ts)
+  if (hist) return hist;
 
   if (p === "/api/me" && req.method === "GET") {
     const { skin, layout, view_as } = me.profile;
@@ -670,7 +673,10 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
           typeof b.vehicle === "string" ? b.vehicle.slice(0, 60) : cur.vehicle,
           typeof b.reqs === "string" ? b.reqs.slice(0, 20000) : cur.reqs, JSON.stringify(ups.slice(0, 200)),
           typeof b.budget === "string" ? b.budget.slice(0, 20000) : cur.budget, now(), me.name).run();
-      return json({ ok: true });
+      const after: any = await env.DB.prepare("SELECT * FROM systems WHERE id = ?").bind(id.slice(0, 80)).first();
+      const commit = await record(env.DB, "system:" + id.slice(0, 80), s ? systemSnap(s) : null, systemSnap(after), me.name, b.note,
+        s ? { by: s.edited_by || "", at: s.edited || "" } : undefined);
+      return json({ ok: true, commit });
     }
     if (!s) return err(404, "no such system");
     const { results } = await env.DB.prepare(`SELECT ${LOG_COLS} WHERE (',' || l.systems || ',') LIKE ? ORDER BY l.id DESC`)

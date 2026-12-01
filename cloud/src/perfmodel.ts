@@ -14,6 +14,7 @@
 //   POST /api/perf/backfill?after=&limit=    Developers, once: runs.temp1 from each log's record (in pages)
 
 import { currentFit } from "./eng";
+import { record, systemSnap } from "./history";
 
 export type ModelMe = { name: string; developer: boolean };
 type Env = { DB: D1Database; STORE: R2Bucket };
@@ -155,7 +156,11 @@ export async function perfmodel(req: Request, env: Env, url: URL, me: ModelMe): 
     const name = String(b.compressor ?? "").replace(/\s+/g, " ").trim().slice(0, 80) || null;
     const count = Math.round(Number(b.count));
     if (name && !(count >= 1 && count <= 12)) return err(400, "the compressor count is 1 to 12");
-    const r = await env.DB.prepare("UPDATE systems SET compressor = ?, count = ? WHERE id = ?").bind(name, name ? count : null, decodeURIComponent(x[1])).run();
+    const sid = decodeURIComponent(x[1]);
+    const was: any = await env.DB.prepare("SELECT * FROM systems WHERE id = ?").bind(sid).first();
+    const r = await env.DB.prepare("UPDATE systems SET compressor = ?, count = ? WHERE id = ?").bind(name, name ? count : null, sid).run();
+    if (r.meta.changes) await record(env.DB, "system:" + sid, systemSnap(was), systemSnap({ ...was, compressor: name, count: name ? count : null }),
+      me.name, b.note, { by: was.edited_by || "", at: was.edited || "" });
     return r.meta.changes ? json({ ok: true, compressor: name, count: name ? count : null }) : err(404, "no such system");
   }
   if (p === "/api/perf/backfill" && m === "POST") return me.developer ? backfill(env, url) : err(403, "developers only");

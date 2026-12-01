@@ -52,6 +52,7 @@
       <span class="space"></span><span class="muted" id="paComp"></span></summary>
     <div id="paBody" style="margin-top:14px"></div>
   </details>
+  <div id="hist" style="margin-bottom:16px"></div>
   <section class="card"><h2>Logs on this system</h2>
     <div class="tablewrap"><table class="t"><thead><tr><th>Date</th><th>Name</th><th>Type</th><th>Units</th><th class="n">Inflate PSI/min</th><th class="n">Deflate PSI/min</th></tr></thead><tbody id="logs"></tbody></table></div>
   </section>
@@ -59,10 +60,11 @@
 <script src="/js/wx.js"></script>
 <script src="/js/perf.js"></script>
 <script src="/js/perfmodel.js"></script>
+<script src="/js/history.js"></script>
 <script>
   const id = new URLSearchParams(location.search).get('id') || '';
   const $ = (x) => document.getElementById(x);
-  let ME, S;
+  let ME, S, H;   // H: the page's History (js/history.js)
 
   function text(el, v, empty) { el.innerHTML = v ? `<div class="txt">${WX.esc(v)}</div>` : `<div class="muted">${empty}</div>`; }
 
@@ -76,8 +78,8 @@
       $('budget').innerHTML = `<textarea id="eBudget" placeholder="Budget lines, spent, left">${WX.esc(S.budget)}</textarea>
         <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="muted">Kind</span>
         <select id="eKind" style="width:auto"><option ${S.kind === 'Private' ? 'selected' : ''}>Private</option><option ${S.kind === 'Heavy' ? 'selected' : ''}>Heavy</option></select></label>
-        <span class="space"></span><button class="btn primary" id="save">Save</button></div>`;
-      $('save').onclick = () => save({ reqs: $('eReqs').value, budget: $('eBudget').value, kind: $('eKind').value });
+        <input id="eNote" placeholder="Note (optional)" style="flex:1;min-width:140px"><button class="btn primary" id="save">Save</button></div>`;
+      $('save').onclick = () => save({ reqs: $('eReqs').value, budget: $('eBudget').value, kind: $('eKind').value, note: $('eNote').value });
     } else {
       text($('reqs'), S.reqs, 'Not filled in yet.'); text($('budget'), S.budget, 'Not filled in yet.');
     }
@@ -94,7 +96,7 @@
 
   async function save(body) {
     await WX.api('/api/systems/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify(Object.assign({ kind: S.kind, vehicle: S.vehicle, reqs: S.reqs, budget: S.budget }, body)) });
-    WX.toast('Saved'); load();
+    WX.toast('Saved'); load(); if (H) H.reload();
   }
   async function load() { const r = await WX.api('/api/systems/' + encodeURIComponent(id)); S = r.system; draw(r.logs); projects(); plans(); }
   async function plans() {   // the Test Planner's plans on this system (30.11)
@@ -141,7 +143,7 @@
       e.preventDefault();
       try {
         await WX.api(`/api/systems/${encodeURIComponent(id)}/compressor`, { method: 'PUT', body: JSON.stringify({ compressor: k('c').value, count: +k('n').value }) });
-        d.close(); $('paBody').innerHTML = ''; mounted = false; await analysis(); if ($('pa').open) openAnalysis();
+        d.close(); $('paBody').innerHTML = ''; mounted = false; await analysis(); if ($('pa').open) openAnalysis(); if (H) H.reload();
       } catch (x) { k('m').textContent = 'Not saved: ' + (x.message || x); }
     };
     d.showModal();
@@ -150,7 +152,9 @@
   function openAnalysis() { if (!mounted) { mounted = true; WXModel.mount($('paBody'), { system: id }); } }
   $('pa').addEventListener('toggle', () => { if ($('pa').open) openAnalysis(); });
 
-  WX.start('systems').then((me) => { ME = me; WXPerf.mount(document.getElementById('perf'), { me, system: id }); analysis(); return load(); }).catch(() => { $('t').textContent = 'System not found'; });
+  WX.start('systems').then((me) => { ME = me; WXPerf.mount(document.getElementById('perf'), { me, system: id }); analysis();
+    H = WXHistory.mount($('hist'), { page: 'system:' + id, dev: me.mode === 'developer', onChange: () => { load(); $('paBody').innerHTML = ''; mounted = false; analysis(); if ($('pa').open) openAnalysis(); } });
+    return load(); }).catch(() => { $('t').textContent = 'System not found'; });
 </script>
 </body>
 </html>

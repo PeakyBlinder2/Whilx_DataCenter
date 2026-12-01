@@ -185,3 +185,15 @@ CREATE TABLE IF NOT EXISTS test_plans (
   data       TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS test_plans_sys ON test_plans (system);
+
+-- Every page's own version control (01.12, src/history.ts): a system page's and a test plan's commits, each with the
+-- page as it stood after it. Added to the live D1 once: migrations/2026-12-01_page_commits.sql.
+CREATE TABLE IF NOT EXISTS page_commits (
+  id    INTEGER PRIMARY KEY AUTOINCREMENT,
+  page  TEXT NOT NULL,                            -- system:<systems.id> | plan:<test_plans.id>
+  at    TEXT NOT NULL, by TEXT NOT NULL DEFAULT '',
+  msg   TEXT NOT NULL DEFAULT '',                 -- written from the change
+  note  TEXT NOT NULL DEFAULT '',                 -- typed with the save (optional)
+  snap  TEXT NOT NULL                             -- JSON: the page as it stood after this commit
+);
+CREATE INDEX IF NOT EXISTS page_commits_page ON page_commits (page, id);

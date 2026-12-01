@@ -117,6 +117,7 @@
         <span class="ed-state${ui.dirty ? ' dirty' : ''}" id="state">${stateText()}</span>
         <button class="btn" id="csv">CSV</button><button class="btn" id="copy">Copy</button>
         ${ME.mode === 'developer' ? '<button class="btn" id="del">Delete</button>' : ''}
+        <input class="ed-note" id="note" placeholder="Note (optional)" aria-label="A note for this save" maxlength="500" value="${esc(ui.note || '')}">
         <button class="btn primary" id="save">Save</button></div>
       ${ui.conflict ? `<div class="card banner" role="alert"><span>${esc(ui.conflict.by)} saved this plan ${WX.when(ui.conflict.at)}, after you opened it.</span><span class="space"></span>
         <button class="btn" id="theirs">Load theirs</button><button class="btn primary" id="mine">Save mine over it</button></div>` : ''}
@@ -139,6 +140,11 @@
         <section class="card" id="day"></section>
       </div>`;
     renderDays(); renderDay(); recalc(); wire();
+    // the plan's History (js/history.js): one card kept across renders, so it stays open
+    if (!ui.hist || ui.histId !== P.id) { ui.histEl = document.createElement('div'); ui.histEl.style.marginTop = '16px'; ui.histId = P.id;
+      ui.hist = WXHistory.mount(ui.histEl, { page: 'plan:' + P.id, dev: ME.mode === 'developer', onChange: () => { ui.dirty = false; ui.conflict = null; openPlan(P.id); } }); }
+    $('#app').appendChild(ui.histEl);
+    $('#note').oninput = (e) => { ui.note = e.target.value; };
   }
 
   function renderDays() {
@@ -277,11 +283,12 @@
     const b = $('#save'); if (b) b.disabled = true;
     try {
       const r = await fetch('/api/plans/' + P.id, { method: 'PUT', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ title: P.title, system: P.system, project: P.project, data: P.data, base_at: base }) });
+        body: JSON.stringify({ title: P.title, system: P.system, project: P.project, data: P.data, base_at: base, note: ui.note || '' }) });
       const j = await r.json().catch(() => ({}));
       if (r.status === 409) { ui.conflict = j.last || {}; render(); return; }
       if (!r.ok) throw new Error(j.error || r.statusText);
       P.edited_at = j.edited_at; P.edited_by = j.edited_by; ui.dirty = false; ui.conflict = null;
+      ui.note = ''; const nt = $('#note'); if (nt) nt.value = ''; if (ui.hist) ui.hist.reload();
       const s = $('#state'); if (s) { s.innerHTML = stateText(); s.classList.remove('dirty'); }
       if ($('.banner')) render();
       WX.toast('Saved');
