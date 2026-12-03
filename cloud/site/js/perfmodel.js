@@ -12,6 +12,9 @@
    The median surface is worked out here from the points shown (same 1 PSI x 5 °C cells as src/perfmodel.ts grid).
    Analysis: the logged runs summed up for the campaigns and logs turned on - by campaign, by pressure (median PSI·L/min,
    whole system and per compressor), the times this gives on the tire picked, the runs over 7 PSI, and the temperature.
+   The shape: the surface closest to the points shown, by least squares - rate = a + b·p, plus p² and T only where the
+   points carry them (each kept when it is over 2 standard errors; T only over 5 °C of spread). One shape per system on a
+   compressor's page. Drawn over the range measured only; the Analysis card gives its equation, fit, and the logs farthest from it.
    Formulas: a closed window with the Test Planner's own formulas (js/plan_engine.js) for time, current and Ah from p1 to
    p2, filled in with this system's map (perf/rates.json) and its compressor's current fit. */
 (function () {
@@ -95,6 +98,52 @@
     return { text: v('--text', '#222'), ax, menu: v('--menu', '#fff') };
   }
 
+  // ---- the shape: least squares on [1, p, p², T] (centred), a term kept only when the points carry it
+  function solve(X, y) {
+    const k = X[0].length, A = Array.from({ length: k }, () => new Array(2 * k).fill(0)), b = new Array(k).fill(0);
+    for (let r = 0; r < X.length; r++) for (let i = 0; i < k; i++) { b[i] += X[r][i] * y[r]; for (let j = 0; j < k; j++) A[i][j] += X[r][i] * X[r][j]; }
+    for (let i = 0; i < k; i++) A[i][k + i] = 1;
+    for (let c = 0; c < k; c++) {                                         // Gauss-Jordan: the inverse of XᵀX
+      let m = c; for (let r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r;
+      [A[c], A[m]] = [A[m], A[c]];
+      const d = A[c][c]; if (Math.abs(d) < 1e-12) return null;
+      for (let j = 0; j < 2 * k; j++) A[c][j] /= d;
+      for (let r = 0; r < k; r++) if (r !== c) { const f = A[r][c]; for (let j = 0; j < 2 * k; j++) A[r][j] -= f * A[c][j]; }
+    }
+    const inv = A.map(r => r.slice(k)), beta = inv.map(r => r.reduce((s, v, j) => s + v * b[j], 0));
+    const rss = X.reduce((s, x, r) => s + (y[r] - x.reduce((t, v, j) => t + v * beta[j], 0)) ** 2, 0);
+    const s2 = rss / Math.max(1, X.length - k);
+    return { beta, se: inv.map((r, i) => Math.sqrt(Math.max(0, r[i] * s2))), rss };
+  }
+  function fitShape(pts) {
+    const P = pts.filter(r => r.temp != null && isFinite(r.pslm));
+    const psis = new Set(P.map(r => r.psi));
+    if (P.length < 6 || psis.size < 2) return null;
+    const n = P.length, p0 = P.reduce((s, r) => s + r.psi, 0) / n, T0 = P.reduce((s, r) => s + r.temp, 0) / n;
+    const Ts = P.map(r => r.temp), tspan = Math.max(...Ts) - Math.min(...Ts), y = P.map(r => r.pslm);
+    const TERM = { p: (r) => r.psi - p0, p2: (r) => (r.psi - p0) ** 2, T: (r) => r.temp - T0 };
+    const run = (terms) => solve(P.map(r => [1, ...terms.map(t => TERM[t](r))]), y);
+    const out = [], terms = ['p'];
+    const tryAdd = (t, why) => { const f = run([...terms, t]); if (!f) return;
+      const i = terms.length + 1, z = Math.abs(f.beta[i]) / (f.se[i] || Infinity);
+      if (z > 2) terms.push(t); else out.push(`${why}: ${fx(z, 1)} standard errors, under 2`); };
+    if (psis.size >= 4) tryAdd('p2', 'p² left out'); else out.push('p² left out: under 4 pressures');
+    if (tspan >= 5) tryAdd('T', 'T left out'); else out.push(`T left out: ${fx(tspan, 1)} °C of spread, under 5`);
+    const f = run(terms);
+    if (!f) return null;
+    const c = { 0: f.beta[0], p: 0, p2: 0, T: 0 }, s = { p: 0, p2: 0, T: 0 };
+    terms.forEach((t, i) => { c[t] = f.beta[i + 1]; s[t] = f.se[i + 1]; });
+    const at = (p, T) => c[0] + c.p * (p - p0) + c.p2 * (p - p0) ** 2 + c.T * ((T ?? T0) - T0);
+    const raw = { a: c[0] - c.p * p0 + c.p2 * p0 * p0 - c.T * T0, b: c.p - 2 * c.p2 * p0, d: c.p2, cT: c.T };   // a + b·p + d·p² + cT·T
+    const my = y.reduce((a, v) => a + v, 0) / n, tss = y.reduce((a, v) => a + (v - my) ** 2, 0);
+    return { terms, out, raw, se: s, at, n, r2: tss ? 1 - f.rss / tss : null, rms: Math.sqrt(f.rss / n), mean: my,
+      psi: [Math.min(...psis), Math.max(...psis)], temp: [Math.min(...Ts), Math.max(...Ts)], T0 };
+  }
+  function shapeEq(f, k = 1) {   // "412 − 14.1·p + 0.72·p² + 0.6·T", divided by k (per compressor)
+    const sg = (v, d, x) => `${v < 0 ? ' − ' : ' + '}${fx(Math.abs(v) / k, d)}${x}`;
+    return `${fx(f.raw.a / k, 0)}${sg(f.raw.b, 2, '·<i>p</i>')}${f.terms.includes('p2') ? sg(f.raw.d, 3, '·<i>p</i>²') : ''}${f.terms.includes('T') ? sg(f.raw.cT, 2, '·<i>T</i>') : ''}`;
+  }
+
   function table(rows, cols, empty) {
     if (!rows.length) return `<div class="muted" style="font-size:13px;margin-top:8px">${empty}</div>`;
     return `<div class="tablewrap"><table class="t"><thead><tr>${cols.map(c => `<th class="${c.n ? 'n' : ''}" data-k="${c.k}">${c.t}</th>`).join('')}</tr></thead>
@@ -112,7 +161,7 @@
     const own = M.tires.filter(t => t.tire_l), seen = new Set(own.map(t => +t.tire_l));
     const choices = [...own.map(t => ({ L: +t.tire_l, label: `${t.size || 'Size not set'} · ${+t.tire_l} L · ${t.runs} run${t.runs === 1 ? '' : 's'}` })),
       ...tireList.filter(t => !seen.has(+t.tire_l) && seen.add(+t.tire_l)).map(t => ({ L: +t.tire_l, label: `${t.size} · ${+t.tire_l} L` }))];
-    const S = { kind: 'inflate', L: choices.length ? choices[0].L : 140, whole: false, sort: { rate: ['psi', 1], cur: ['temp_c', 1] },
+    const S = { kind: 'inflate', L: choices.length ? choices[0].L : 140, whole: false, surf: 'fit', sort: { rate: ['psi', 1], cur: ['temp_c', 1] },
       hidden: new Set(), open: new Set() };                        // logs turned off; campaigns opened to their logs
     const campOf = (r) => r.campaign || '';
     const shown = (r) => !S.hidden.has(r.log_id);
@@ -124,6 +173,7 @@
         <label class="row" style="gap:6px"><span class="muted" style="font-size:13px">On the tire</span>
           <select data-k="tire" aria-label="The tire the rates are shown for">${choices.map((c, i) => `<option value="${c.L}"${i ? '' : ' selected'}>${E(c.label)}</option>`).join('')}<option value="other">Other volume…</option></select></label>
         <input data-k="L" type="number" min="1" max="2000" step="0.5" placeholder="Litres" aria-label="Tire volume in litres" hidden>
+        <div class="wxm-seg" role="group" aria-label="The surface on the rate graph"><button aria-pressed="true" data-surf="fit" title="The shape closest to the points shown (least squares)">Shape</button>${opt.compressor ? '' : '<button aria-pressed="false" data-surf="median" title="The median of each 1 PSI × 5 °C cell">Median</button>'}<button aria-pressed="false" data-surf="off">No surface</button></div>
         <span class="space"></span>${opt.system && comp ? `<div class="wxm-seg" role="group" aria-label="Current of one compressor or the whole system">
           <button aria-pressed="true" data-whole="0">Per compressor</button><button aria-pressed="false" data-whole="1">Whole system ×${count}</button></div>` : ''}</div>
       <div class="wxm-camps" data-k="camps"></div>
@@ -250,7 +300,34 @@
         ${long.length ? `<h4>Runs over 7 PSI · as logged</h4><div class="tablewrap"><table class="t"><thead><tr><th>Log</th><th>Campaign</th><th></th><th class="n">PSI</th><th class="n">Time</th><th class="n">On</th><th class="n">°C</th><th class="n">PSI·L/min</th></tr></thead>
           <tbody>${long.map(r => `<tr><td><a href="/log.html?id=${encodeURIComponent(r.log_id)}">${E(r.title || r.log_id)}</a></td><td>${E(r.campaign || '—')}</td><td>${r.kind === 'inflate' ? 'Inflate' : 'Deflate'}</td>
             <td class="n">${fx(r.p0)} → ${fx(r.p1)}</td><td class="n"><b>${mmss(r.flow)}</b></td><td class="n">${+r.tire_l} L</td><td class="n">${fx(r.temp)}${r.temp1 != null ? `–${fx(r.temp1)}` : ''}</td><td class="n">${fx(pslm(r), 0)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        ${shapes()}
         ${tline}`;
+    }
+    // the shape of each kind (and each system on a compressor), and the logs farthest from it
+    function shapes() {
+      const L = S.L, groups = opt.compressor ? sysNames : [M.system];
+      let h = `<h4>The shape · the surface closest to the points shown</h4>
+        <div class="cap" style="font-size:13px;color:var(--text);max-width:90ch">Least squares on <i>R</i> = <i>a</i> + <i>b</i>·<i>p</i>, with <i>p</i>² and <i>T</i> added only where the points carry them
+          (over 2 standard errors; <i>T</i> only with 5 °C of spread or more). <i>R</i> in PSI·L/min, <i>p</i> in PSI, <i>T</i> the unit °C; PSI/min on a tire = <i>R</i> / its litres.
+          A deflate is close to a straight line rising with pressure (the air leaves through a fixed opening, pushed by the tire);
+          an inflate falls as the pressure the compressors push against rises. Logs that sit off the shape show how much one day differs from the next.</div>`;
+      for (const sys of groups) for (const k of ['inflate', 'deflate']) {
+        const g = M.rates.filter(r => shown(r) && r.kind === k && r.system === sys), f = fitShape(g), n = countOf(sys);
+        if (!f) { h += `<p class="cap">${opt.compressor ? E(sys) + ' · ' : ''}${k === 'inflate' ? 'Inflate' : 'Deflate'}: too few points for a shape.</p>`; continue; }
+        const byLog = {};
+        for (const r of g) if (r.temp != null) (byLog[r.log_id] ||= { r, v: [] }).v.push(r.pslm / f.at(r.psi, r.temp) - 1);
+        const logs = Object.values(byLog).map(x => ({ ...x, m: x.v.reduce((s, v) => s + v, 0) / x.v.length })).sort((a, b) => Math.abs(b.m) - Math.abs(a.m));
+        const within = logs.filter(x => Math.abs(x.m) <= 0.1).length;
+        h += `<div class="wxm-f" style="padding:10px 16px;margin-top:10px"><b>${opt.compressor ? E(sys) + ' · ' : ''}${k === 'inflate' ? 'Inflate' : 'Deflate'}</b>
+          <div class="wxm-eq"><i>R</i> = ${shapeEq(f)} &nbsp;&nbsp;[PSI·L/min, the system]${n > 1 ? `<br><i>R</i><sub>1</sub> = ${shapeEq(f, n)} &nbsp;&nbsp;[one compressor, ÷${n}]` : ''}</div>
+          <div class="cap" style="font-size:12.5px">R² <b>${fx(f.r2, 2)}</b> · typical miss ±${fx(f.rms, 0)} PSI·L/min (${fx(f.rms / f.mean * 100, 0)} % of the mean) · ${f.n} points ·
+            measured ${fx(f.psi[0], 0)}–${fx(f.psi[1], 0)} PSI, ${fx(f.temp[0], 0)}–${fx(f.temp[1], 0)} °C · at ${fx(f.psi[0], 0)} PSI ${fx(f.at(f.psi[0]) / L, 2)}, at ${fx(f.psi[1], 0)} PSI ${fx(f.at(f.psi[1]) / L, 2)} PSI/min on ${L} L
+            ${f.out.length ? `<br>${f.out.join(' · ')}` : ''}<br>${within} of ${logs.length} logs sit within ±10 % of the shape on average.</div>
+          <div class="tablewrap" style="max-height:220px;margin-top:6px"><table class="t"><thead><tr><th>Farthest logs</th><th>Campaign</th><th class="n">Points</th><th class="n">Off the shape</th></tr></thead>
+            <tbody>${logs.slice(0, 5).map(x => `<tr><td><a href="/log.html?id=${encodeURIComponent(x.r.log_id)}">${E(x.r.title || x.r.log_id)}</a></td><td>${E(x.r.campaign || '—')}</td>
+              <td class="n">${x.v.length}</td><td class="n"><b>${x.m >= 0 ? '+' : '−'}${fx(Math.abs(x.m) * 100, 0)} %</b></td></tr>`).join('')}</tbody></table></div></div>`;
+      }
+      return h;
     }
 
     function drawRate() {
@@ -274,12 +351,24 @@
       if (!pts.length) { P.purge(q('rplot')); q('rplot').innerHTML = `<div class="wxm-empty">${kindPts.length ? 'Every campaign is turned off.' : `No ${S.kind} logged on a tire with a volume yet.`}</div>`; return; }
       const T = theme(), traces = [];
       const groups = opt.compressor ? sysNames.map((s, i) => [s, pts.filter(r => r.system === s), PAL[i % PAL.length]]) : [[M.system, pts, null]];
-      for (const [name, g, col] of groups) traces.push({ type: 'scatter3d', mode: 'markers', name,
-        x: g.map(r => r.psi), y: g.map(r => r.temp), z: g.map(r => r.pslm / L),
-        customdata: g.map(r => [fx(r.pslm, 0), `${r.date || ''} · ${r.unit}${r.campaign ? ` · ${r.campaign}` : ''}`, r.log_id, r.system]),
-        hovertemplate: `%{x} PSI · %{y:.1f} °C<br><b>%{z:.2f} PSI/min</b><br>%{customdata[0]} PSI·L/min${opt.compressor ? ' · %{customdata[3]}' : ''}<br>%{customdata[1]}<extra></extra>`,
-        marker: col ? { size: 3, color: col, opacity: 0.85 } : { size: 3, color: g.map(r => r.temp), colorscale: 'Turbo', opacity: 0.85, showscale: false } });
-      const cells = cellsOf(pts);
+      for (const [name, g, col] of groups) {
+        const sh = S.surf === 'fit' ? fitShape(g) : null;
+        traces.push({ type: 'scatter3d', mode: 'markers', name,
+          x: g.map(r => r.psi), y: g.map(r => r.temp), z: g.map(r => r.pslm / L),
+          customdata: g.map(r => [fx(r.pslm, 0), `${r.date || ''} · ${r.unit}${r.campaign ? ` · ${r.campaign}` : ''}`, r.log_id, r.system,
+            sh && r.temp != null ? `<br>shape ${fx(sh.at(r.psi, r.temp) / L, 2)} · off by ${fx((r.pslm / sh.at(r.psi, r.temp) - 1) * 100, 0)} %` : '']),
+          hovertemplate: `%{x} PSI · %{y:.1f} °C<br><b>%{z:.2f} PSI/min</b>%{customdata[4]}<br>%{customdata[0]} PSI·L/min${opt.compressor ? ' · %{customdata[3]}' : ''}<br>%{customdata[1]}<extra></extra>`,
+          marker: col ? { size: 3, color: col, opacity: 0.85 } : { size: 3, color: g.map(r => r.temp), colorscale: 'Turbo', opacity: 0.85, showscale: false } });
+        if (sh) {                                                           // over the range measured only
+          const xs = [], ys = [];
+          for (let i = 0; i <= 16; i++) xs.push(+(sh.psi[0] + (sh.psi[1] - sh.psi[0]) * i / 16).toFixed(2));
+          for (let i = 0; i <= 6; i++) ys.push(+(sh.temp[0] + (sh.temp[1] - sh.temp[0]) * i / 6).toFixed(1));
+          traces.push({ type: 'surface', name: `Shape${opt.compressor ? ' · ' + name : ''}`, x: xs, y: ys, z: ys.map(t => xs.map(p => Math.max(0, sh.at(p, t)) / L)),
+            opacity: 0.5, showscale: false, colorscale: col ? [[0, col], [1, col]] : 'Teal',
+            hovertemplate: `%{x:.1f} PSI · %{y:.1f} °C<br>shape %{z:.2f} PSI/min<extra></extra>` });
+        }
+      }
+      const cells = S.surf === 'median' ? cellsOf(pts) : [];
       const xs = [...new Set(cells.map(c => c.psi))].sort((a, b) => a - b), ys = [...new Set(cells.map(c => c.temp))].sort((a, b) => a - b);
       if (!opt.compressor && xs.length > 1 && ys.length > 1) {
         const z = ys.map(t => xs.map(p => { const c = cells.find(c => c.psi === p && c.temp === t); return c ? c.pslm / L : null; }));
@@ -358,8 +447,9 @@
       drawCamps();
     });
     el.addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-kind],button[data-whole],th[data-k]');
+      const b = e.target.closest('button[data-kind],button[data-whole],button[data-surf],th[data-k]');
       if (!b) return;
+      if (b.dataset.surf) { S.surf = b.dataset.surf; el.querySelectorAll('[data-surf]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawRate(); return; }
       if (b.dataset.kind) { S.kind = b.dataset.kind; el.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawRate(); }
       else if (b.dataset.whole) { S.whole = b.dataset.whole === '1'; el.querySelectorAll('[data-whole]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawCurrent(); }
       else {
