@@ -10,6 +10,8 @@
    Compressors; on a system, "Whole system" multiplies them by its compressor count.
    Campaigns: a chip per campaign turns its logs' points on and off; "Logs" opens each campaign's logs to toggle one by one.
    The median surface is worked out here from the points shown (same 1 PSI x 5 °C cells as src/perfmodel.ts grid).
+   Analysis: the logged runs summed up for the campaigns and logs turned on - by campaign, by pressure (median PSI·L/min,
+   whole system and per compressor), the times this gives on the tire picked, the runs over 7 PSI, and the temperature.
    Formulas: a closed window with the Test Planner's own formulas (js/plan_engine.js) for time, current and Ah from p1 to
    p2, filled in with this system's map (perf/rates.json) and its compressor's current fit. */
 (function () {
@@ -63,6 +65,15 @@
 .wxm-camp ul { list-style: none; margin: 6px 0 2px; padding: 6px 0 0; border-top: 1px solid var(--line); max-height: 220px; overflow: auto; }
 .wxm-camp li { padding: 2px 4px 2px 0; }
 .wxm-camp li label { font-size: 12px; }
+.wxm-a { margin-top: 16px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); padding: 14px 16px; }
+.wxm-a h3 { margin: 0 0 2px; font-size: 15px; letter-spacing: -0.01em; } .wxm-a h4 { margin: 16px 0 6px; font-size: 13px; }
+.wxm-a .cap { color: var(--muted); font-size: 12px; }
+.wxm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+.wxm-tile { border-radius: 12px; background: var(--fill-2); padding: 10px 12px; }
+.wxm-tile .k { color: var(--muted); font-size: 12px; } .wxm-tile .v { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.wxm-tile .s { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.wxm-a table.t { font-size: 12.5px; } .wxm-a table.t td, .wxm-a table.t th { font-variant-numeric: tabular-nums; padding: 5px 10px; }
+.wxm-a .tablewrap { max-height: 420px; overflow: auto; }
 .wxm-f { margin-top: 16px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); padding: 4px 16px; }
 .wxm-f > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 10px 0; }
 .wxm-f > summary .muted { font-weight: 500; font-size: 13px; }
@@ -122,6 +133,7 @@
         <div class="wxm-p"><h3>Current · A</h3><div class="cap" data-k="ccap"></div><div class="wxm-plot" data-k="cplot"></div>
           <details><summary data-k="csum">Data</summary><div data-k="ctab"></div></details></div>
       </div>
+      <div class="wxm-a" data-k="an"></div>
       <div class="wxm-note">One point at each whole PSI a logged run passed, at the unit temperature of that moment; kept in PSI·L/min and shown
         for the tire picked. The surface is the median of each 1 PSI × 5 °C cell, of the points shown.${M.skipped ? ` ${M.skipped} run(s) have no tire volume and are left out: set it with ✎ in Logs.` : ''}
         Model v${M.model_v} · <a href="${opt.system ? `/api/systems/${encodeURIComponent(opt.system)}/model` : `/api/compressors/${encodeURIComponent(opt.compressor)}/model`}" target="_blank" rel="noopener">its data (JSON)</a></div>
@@ -162,8 +174,87 @@
       });
     }
 
+    // ---- the analysis of the logged runs turned on (both kinds)
+    const countOf = (sys) => opt.system ? count : ((M.systems || []).find(s => s.id === sys) || {}).count || 1;
+    const med = (v) => { if (!v.length) return null; const s = v.slice().sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+    const mmss = (s) => s == null || !isFinite(s) ? '—' : s < 90 ? `${fx(s, 0)} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`;
+    function drawAnalysis() {
+      const L = S.L, runs = (M.runs || []).filter(r => shown(r) && r.tire_l > 0 && r.flow > 0);
+      const real = runs.filter(r => Math.abs(r.p1 - r.p0) >= 1);                 // under 1 PSI: too short to time
+      const pslm = (r) => Math.abs(r.p1 - r.p0) / r.flow * 60 * r.tire_l;
+      const pts = M.rates.filter(shown);
+      if (!real.length) { q('an').innerHTML = '<h3>Analysis</h3><div class="cap">No logged run over 1 PSI in the campaigns turned on.</div>'; return; }
+      const per = (v, sys) => v == null ? null : v / countOf(sys);
+      const one = new Set(real.map(r => countOf(r.system))).size === 1 ? countOf(real[0].system) : null;   // one compressor count: per compressor shown
+      // by pressure: the median of the points at each whole PSI
+      const by = {};
+      for (const k of ['inflate', 'deflate']) {
+        const m = {};
+        for (const p of pts) if (p.kind === k) (m[p.psi] ||= []).push(p.pslm);
+        by[k] = Object.keys(m).map(Number).sort((a, b) => a - b).map(psi => ({ psi, v: med(m[psi]), n: m[psi].length }));
+      }
+      // the time on the tire picked over the span measured: a 1 PSI step at a time, at that step's median
+      const span = (k) => { const b = by[k].filter(x => x.n >= 2); if (b.length < 2) return null;
+        const t = b.slice(1).reduce((s, x, i) => s + 60 * L / ((x.v + b[i].v) / 2) * (x.psi - b[i].psi), 0);
+        return { from: k === 'inflate' ? b[0].psi : b[b.length - 1].psi, to: k === 'inflate' ? b[b.length - 1].psi : b[0].psi, t }; };
+      const tile = (k, v, s) => `<div class="wxm-tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+      const inf = real.filter(r => r.kind === 'inflate'), def = real.filter(r => r.kind === 'deflate');
+      const mi = med(inf.map(pslm)), md = med(def.map(pslm)), si = span('inflate'), sd = span('deflate');
+      const temps = real.map(r => r.temp).filter(t => t != null);
+      // temperature: inflate PSI·L/min against °C at the same pressures (a straight line through the points, with its standard error)
+      const tp = pts.filter(p => p.kind === 'inflate' && p.temp != null);
+      let tline = '';
+      if (tp.length > 5) {
+        const byP = {}; for (const p of tp) (byP[p.psi] ||= []).push(p);
+        const xs = [], ys = [];                                                    // each point against its pressure's mean: pressure out of it
+        for (const g of Object.values(byP)) if (g.length > 1) { const mx = g.reduce((s, p) => s + p.temp, 0) / g.length, my = g.reduce((s, p) => s + p.pslm, 0) / g.length;
+          for (const p of g) { xs.push(p.temp - mx); ys.push(p.pslm - my); } }
+        const sxx = xs.reduce((s, x) => s + x * x, 0);
+        if (xs.length > 5 && sxx > 0) {
+          const b = xs.reduce((s, x, i) => s + x * ys[i], 0) / sxx, res = ys.reduce((s, y, i) => s + (y - b * xs[i]) ** 2, 0), se = Math.sqrt(res / (xs.length - 1) / sxx);
+          tline = `<h4>Temperature</h4><div class="cap" style="font-size:13px;color:var(--text)">Inflate: <b>${b >= 0 ? '+' : '−'}${fx(Math.abs(b), 1)} ± ${fx(se, 1)} PSI·L/min per °C</b>
+            (${xs.length} points at the same pressures, ${fx(Math.min(...temps), 0)}–${fx(Math.max(...temps), 0)} °C) ·
+            ${Math.abs(b) >= 2 * se ? `real: ${fx(Math.abs(b) * 10 / (mi || 1) * 100, 0)} % ${b > 0 ? 'faster' : 'slower'} per 10 °C at the median rate` : 'within its noise: no clear effect yet'}.</div>`;
+        }
+      }
+      const camps = [...new Set(real.map(r => r.campaign))].sort();
+      const row = (name, R) => { const a = R.filter(r => r.kind === 'inflate'), d = R.filter(r => r.kind === 'deflate'), T = R.map(r => r.temp).filter(t => t != null);
+        const ma = med(a.map(pslm)), mdd = med(d.map(pslm));
+        return `<tr><td>${name}</td><td class="n">${new Set(R.map(r => r.log_id)).size}</td><td class="n">${a.length}</td><td class="n">${d.length}</td>
+          <td class="n">${T.length ? `${fx(Math.min(...T), 0)}–${fx(Math.max(...T), 0)}` : '—'}</td>
+          <td class="n"><b>${fx(ma, 0)}</b></td><td class="n">${one ? fx(per(ma, R[0].system), 0) : ''}</td><td class="n">${fx(ma / L, 2)}</td>
+          <td class="n"><b>${fx(mdd, 0)}</b></td><td class="n">${one ? fx(per(mdd, R[0].system), 0) : ''}</td><td class="n">${fx(mdd / L, 1)}</td></tr>`; };
+      const psis = [...new Set([...by.inflate, ...by.deflate].map(x => x.psi))].sort((a, b) => a - b);
+      const cell = (k, p) => { const x = by[k].find(x => x.psi === p); return !x ? '<td class="n">—</td><td class="n"></td><td class="n"></td><td class="n"></td>'
+        : `<td class="n"><b>${fx(x.v, 0)}</b></td><td class="n">${one ? fx(x.v / one, 0) : ''}</td><td class="n">${fx(x.v / L, 2)}</td><td class="n muted">${x.n}</td>`; };
+      const long = real.filter(r => Math.abs(r.p1 - r.p0) >= 7).sort((a, b) => a.kind.localeCompare(b.kind) || a.log_id.localeCompare(b.log_id));
+      const pc = one ? `per compressor (÷${one})` : '';
+      q('an').innerHTML = `<h3>Analysis · the logged runs turned on</h3>
+        <div class="cap">${real.length} runs over 1 PSI (${inf.length} inflates, ${def.length} deflates) in ${new Set(real.map(r => r.log_id)).size} logs · ${camps.length} campaign${camps.length === 1 ? '' : 's'}
+          · logged on ${[...new Set(real.map(r => +r.tire_l))].join(', ')} L · times and PSI/min on the ${L} L tire picked${runs.length > real.length ? ` · ${runs.length - real.length} runs under 1 PSI left out` : ''}</div>
+        <div class="wxm-tiles">
+          ${tile('Inflate · median', `${fx(mi, 0)} <small style="font-size:13px">PSI·L/min</small>`, `${one ? `${fx(mi / one, 0)} per compressor · ` : ''}${fx(mi / L, 2)} PSI/min on ${L} L`)}
+          ${tile('Deflate · median', `${fx(md, 0)} <small style="font-size:13px">PSI·L/min</small>`, `${fx(md / L, 1)} PSI/min on ${L} L`)}
+          ${si ? tile(`Inflate ${si.from} → ${si.to} PSI`, mmss(si.t), `on ${L} L, from the medians by pressure`) : ''}
+          ${sd ? tile(`Deflate ${sd.from} → ${sd.to} PSI`, mmss(sd.t), `on ${L} L, from the medians by pressure`) : ''}
+        </div>
+        <h4>By campaign</h4>
+        <div class="tablewrap"><table class="t"><thead><tr><th>Campaign</th><th class="n">Logs</th><th class="n">Inflates</th><th class="n">Deflates</th><th class="n">°C</th>
+          <th class="n">Inflate PSI·L/min</th><th class="n">${pc}</th><th class="n">PSI/min on ${L} L</th><th class="n">Deflate PSI·L/min</th><th class="n">${pc}</th><th class="n">PSI/min on ${L} L</th></tr></thead>
+          <tbody>${camps.map(c => row(c ? E(c) : '<i>No campaign</i>', real.filter(r => r.campaign === c))).join('')}${camps.length > 1 ? row('<b>All turned on</b>', real) : ''}</tbody></table></div>
+        <div class="cap">A run's rate: its pressure change over its flow time × the volume it was logged on; the median of the runs.</div>
+        <h4>By pressure · median of the points at each PSI</h4>
+        <div class="tablewrap"><table class="t"><thead><tr><th class="n">PSI</th><th class="n">Inflate PSI·L/min</th><th class="n">${pc}</th><th class="n">PSI/min on ${L} L</th><th class="n">n</th>
+          <th class="n">Deflate PSI·L/min</th><th class="n">${pc}</th><th class="n">PSI/min on ${L} L</th><th class="n">n</th></tr></thead>
+          <tbody>${psis.map(p => `<tr><td class="n">${p}</td>${cell('inflate', p)}${cell('deflate', p)}</tr>`).join('')}</tbody></table></div>
+        ${long.length ? `<h4>Runs over 7 PSI · as logged</h4><div class="tablewrap"><table class="t"><thead><tr><th>Log</th><th>Campaign</th><th></th><th class="n">PSI</th><th class="n">Time</th><th class="n">On</th><th class="n">°C</th><th class="n">PSI·L/min</th></tr></thead>
+          <tbody>${long.map(r => `<tr><td><a href="/log.html?id=${encodeURIComponent(r.log_id)}">${E(r.title || r.log_id)}</a></td><td>${E(r.campaign || '—')}</td><td>${r.kind === 'inflate' ? 'Inflate' : 'Deflate'}</td>
+            <td class="n">${fx(r.p0)} → ${fx(r.p1)}</td><td class="n"><b>${mmss(r.flow)}</b></td><td class="n">${+r.tire_l} L</td><td class="n">${fx(r.temp)}${r.temp1 != null ? `–${fx(r.temp1)}` : ''}</td><td class="n">${fx(pslm(r), 0)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        ${tline}`;
+    }
+
     function drawRate() {
-      drawCamps();
+      drawCamps(); drawAnalysis();
       const kindPts = M.rates.filter(r => r.kind === S.kind && r.temp != null), pts = kindPts.filter(shown);
       const L = S.L;
       q('rcap').textContent = `${pts.length} points from ${new Set(pts.map(r => r.log_id + r.unit + r.n)).size} runs · on a ${L} L tire`

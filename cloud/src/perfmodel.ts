@@ -71,13 +71,13 @@ function grid(points: any[]): Record<string, any[]> {
   return out;
 }
 
-async function ratePoints(env: Env, systems: string[]): Promise<{ points: any[]; skipped: number; tires: any[] }> {
-  if (!systems.length) return { points: [], skipped: 0, tires: [] };
+async function ratePoints(env: Env, systems: string[]): Promise<{ points: any[]; skipped: number; tires: any[]; runs: any[] }> {
+  if (!systems.length) return { points: [], skipped: 0, tires: [], runs: [] };
   const { results } = await env.DB.prepare(
-    `SELECT r.log_id, r.unit, r.n, r.system, r.kind, r.date, r.tire, r.tire_l, r.temp, r.temp1, r.curve, l.campaign, l.title
+    `SELECT r.log_id, r.unit, r.n, r.system, r.kind, r.date, r.tire, r.tire_l, r.temp, r.temp1, r.p0, r.p1, r.flow, r.curve, l.campaign, l.title
        FROM runs r LEFT JOIN logs l ON l.id = r.log_id WHERE r.system IN (${systems.map(() => "?").join(",")})`)
     .bind(...systems).all();
-  const points: any[] = [], tires: Record<string, any> = {};
+  const points: any[] = [], runs: any[] = [], tires: Record<string, any> = {};
   let skipped = 0;
   for (const r of results as any[]) {
     if (!(r.tire_l > 0)) { skipped++; continue; }
@@ -85,12 +85,14 @@ async function ratePoints(env: Env, systems: string[]): Promise<{ points: any[];
     (tires[t] ||= { size: r.tire || "", tire_l: r.tire_l, runs: 0 }).runs++;
     let c: number[][];
     try { c = JSON.parse(r.curve); } catch { continue; }
+    runs.push({ log_id: r.log_id, unit: r.unit, n: r.n, system: r.system, kind: r.kind, date: r.date, tire: r.tire || "", tire_l: r.tire_l,
+      p0: r.p0, p1: r.p1, flow: r.flow, temp: r.temp, temp1: r.temp1, campaign: r.campaign || "", title: r.title || "" });
     for (const q of runPoints(c, r.temp, r.temp1))
       points.push({ kind: r.kind, psi: q.psi, temp: q.temp, pslm: r2(q.psi_min * r.tire_l, 1), tire_l: r.tire_l, psi_min: q.psi_min,
         system: r.system, log_id: r.log_id, unit: r.unit, n: r.n, date: r.date, tire: r.tire || "",
         campaign: r.campaign || "", title: r.title || "" });
   }
-  return { points, skipped, tires: Object.values(tires).sort((a: any, b: any) => b.runs - a.runs) };
+  return { points, skipped, runs, tires: Object.values(tires).sort((a: any, b: any) => b.runs - a.runs) };
 }
 
 async function currentOf(env: Env, compressor: string | null): Promise<{ page_id: number | null; current: any[] }> {
@@ -105,21 +107,21 @@ async function currentOf(env: Env, compressor: string | null): Promise<{ page_id
 async function systemModel(env: Env, id: string): Promise<Response> {
   const s: any = await env.DB.prepare("SELECT id, compressor, count FROM systems WHERE id = ?").bind(id).first();
   if (!s) return err(404, "no such system");
-  const { points, skipped, tires } = await ratePoints(env, [s.id]);
+  const { points, skipped, tires, runs } = await ratePoints(env, [s.id]);
   const cur = await currentOf(env, s.compressor);
   return json({ model_v: MODEL_V, system: s.id, compressor: s.compressor || null, count: s.count || 1, compressor_page: cur.page_id,
     made: new Date().toISOString().slice(0, 19), units: { rate: "PSI*L/min", current: "A (one compressor)", psi: "PSI", temp: "°C" },
-    rates: points, grid: grid(points), current: cur.current, current_fit: currentFit(cur.current), tires, skipped });
+    rates: points, grid: grid(points), current: cur.current, current_fit: currentFit(cur.current), tires, skipped, runs });
 }
 
 async function compressorModel(env: Env, name: string): Promise<Response> {
   const { results } = await env.DB.prepare("SELECT id, count FROM systems WHERE compressor = ? COLLATE NOCASE ORDER BY id").bind(name).all();
   const systems = (results as any[]).map((s) => ({ id: s.id, count: s.count || 1 }));
-  const { points, skipped, tires } = await ratePoints(env, systems.map((s) => s.id));
+  const { points, skipped, tires, runs } = await ratePoints(env, systems.map((s) => s.id));
   const cur = await currentOf(env, name);
   return json({ model_v: MODEL_V, compressor: name, compressor_page: cur.page_id, systems, made: new Date().toISOString().slice(0, 19),
     units: { rate: "PSI*L/min", current: "A (one compressor)", psi: "PSI", temp: "°C" },
-    rates: points, grid: grid(points), current: cur.current, current_fit: currentFit(cur.current), tires, skipped });
+    rates: points, grid: grid(points), current: cur.current, current_fit: currentFit(cur.current), tires, skipped, runs });
 }
 
 // Developers, once: the end temperature of every stored run, from its log's record (R2). In pages, so each call
