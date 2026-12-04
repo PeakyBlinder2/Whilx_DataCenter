@@ -197,3 +197,17 @@ CREATE TABLE IF NOT EXISTS page_commits (
   snap  TEXT NOT NULL                             -- JSON: the page as it stood after this commit
 );
 CREATE INDEX IF NOT EXISTS page_commits_page ON page_commits (page, id);
+
+-- Reports (03.12): an analysis across several logs, its page in R2 reports/<id>.html.
+-- Added to the live D1 once: migrations/2026-12-03_reports.sql.
+CREATE TABLE IF NOT EXISTS reports (
+  id       TEXT PRIMARY KEY,                     -- yymmdd_<words>, as the laptop names it
+  title    TEXT NOT NULL,
+  campaign TEXT NOT NULL DEFAULT '',
+  system   TEXT NOT NULL DEFAULT '',
+  summary  TEXT NOT NULL DEFAULT '',
+  logs     TEXT NOT NULL DEFAULT '[]',           -- JSON: the log ids it read
+  made     TEXT NOT NULL DEFAULT '',             -- when the laptop made it
+  uploaded TEXT NOT NULL,
+  size     INTEGER NOT NULL DEFAULT 0
+);

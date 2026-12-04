@@ -15,6 +15,7 @@
  *   R2  also shapes/<id>.json and perf/rates.json (blobs)
  *   R2  projects/<id>/page.html: a project's System Architecture page (D1 projects), templates/blank.html (30.11)
  *   D1  eng_folders, eng_pages, eng_current: the Engineering database (src/eng.ts, 30.11)
+ *   R2  reports/<id>.html + D1 reports: an analysis across logs, sent by a laptop (tools/Reports, 03.12)
  */
 import { engineering } from "./eng";
 import { plans } from "./plans";
@@ -39,7 +40,8 @@ async function storeBytes(env: Env): Promise<number> {
   const b: any = await env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS b FROM downloads").first();
   const c: any = await env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS b FROM blobs").first();
   const d: any = await env.DB.prepare("SELECT COALESCE(SUM(size + files_size), 0) AS b FROM projects").first();
-  return Number(a?.b || 0) + Number(b?.b || 0) + Number(c?.b || 0) + Number(d?.b || 0);
+  const e: any = await env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS b FROM reports").first();
+  return Number(a?.b || 0) + Number(b?.b || 0) + Number(c?.b || 0) + Number(d?.b || 0) + Number(e?.b || 0);
 }
 const limits = (env: Env) => ({ warn: Number(env.STORE_WARN_GB || 6) * GB, max: Number(env.STORE_MAX_GB || 7) * GB });
 async function roomFor(env: Env, add: number, replaces: number): Promise<Response | null> {
@@ -55,6 +57,7 @@ const KINDS = ["dashboard", "full"];
 const KEEP_PACKAGES = 3;                         // per kind; ~50 MB a pair, so pushes never fill the store
 const GITHUB_REPO = "https://github.com/PeakyBlinder2/Whilx_Software";
 const ID_RE = /^[0-9]{6}_[0-9]{6}_[a-z0-9]{1,40}$/;
+const RID_RE = /^[0-9]{6}_[a-z0-9_]{1,60}$/;      // a report: yymmdd_<words>
 
 type Me = { name: string; developer: boolean; mode: "developer" | "viewer"; grp: string; profile: any; isNew: boolean };
 
@@ -508,6 +511,29 @@ async function putPackage(req: Request, env: Env, url: URL): Promise<Response> {
   return json({ ok: true, id, size: len, removed: (old as any[]).map((o) => o.id) });
 }
 
+// ------------------------------------------------------------------ laptops: a report in (03.12)
+// A report is one self-contained HTML page (tools/Reports/*.py): body = the page, raw, streamed into R2; its row
+// (title, campaign, system, summary, logs, made) travels URI-encoded JSON in X-Report. Sending it again replaces it.
+async function putReport(req: Request, env: Env, id: string): Promise<Response> {
+  if (!RID_RE.test(id)) return err(400, "bad report id");
+  const len = Number(req.headers.get("content-length") || "-1");
+  if (!(len > 0) || !req.body) return err(411, "content-length needed");
+  if (len > PAGE_MAX) return err(413, "page too big");
+  let m: any = {};
+  try { m = JSON.parse(hdr(req, "x-report") || "{}"); } catch { return err(400, "X-Report: not JSON"); }
+  const prev: any = await env.DB.prepare("SELECT size FROM reports WHERE id = ?").bind(id).first();
+  const full = await roomFor(env, len, Number(prev?.size || 0));
+  if (full) return full;
+  await env.STORE.put(`reports/${id}.html`, req.body, { httpMetadata: { contentType: "text/html; charset=utf-8" } });
+  const s = (v: any, n: number) => String(v ?? "").slice(0, n);
+  const logs = Array.isArray(m.logs) ? m.logs.filter((x: any) => ID_RE.test(String(x))).slice(0, 500) : [];
+  await env.DB.prepare(`INSERT INTO reports (id, title, campaign, system, summary, logs, made, uploaded, size) VALUES (?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(id) DO UPDATE SET title=excluded.title, campaign=excluded.campaign, system=excluded.system, summary=excluded.summary,
+      logs=excluded.logs, made=excluded.made, uploaded=excluded.uploaded, size=excluded.size`)
+    .bind(id, s(m.title, 160) || id, s(m.campaign, 160), s(m.system, 80), s(m.summary, 2000), JSON.stringify(logs), s(m.made, 25), now(), len).run();
+  return json({ ok: true, id, size: len });
+}
+
 // ------------------------------------------------------------------ people: the site's API
 // A log as the site shows it: its row, its files, when it came and who sent it, who last edited its specs.
 const rowOf = (x: any) => ({ ...JSON.parse(x.row), files: JSON.parse(x.files), uploaded_cloud: x.uploaded,
@@ -686,6 +712,11 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
 
   const pulled = req.method === "GET" ? await pull(env, p) : null;   // the shapes and maps, for a signed-in person too
   if (pulled) return pulled;
+
+  if (p === "/api/reports" && req.method === "GET") {
+    const { results } = await env.DB.prepare("SELECT * FROM reports ORDER BY id DESC").all();
+    return json({ reports: (results as any[]).map((r) => ({ ...r, logs: JSON.parse(r.logs || "[]") })) });
+  }
 
   if (p === "/api/downloads") {
     const { results } = await env.DB.prepare("SELECT * FROM downloads ORDER BY made DESC").all();
@@ -923,6 +954,8 @@ export default {
         await env.STORE.put("templates/blank.html", req.body, { httpMetadata: { contentType: "text/html; charset=utf-8" }, customMetadata: { head: hdr(req, "x-sar-head") } });
         return json({ ok: true });
       }
+      const rp = p.match(/^\/api\/ingest-report\/([^/]+)$/);
+      if (rp && req.method === "PUT") return tokenOk(req, env) ? putReport(req, env, rp[1]) : err(401, "bad token");
       const fm = p.match(/^\/api\/ingest\/([^/]+)\/([^/]+)$/);
       if (fm && req.method === "PUT") return tokenOk(req, env) ? ingestFile(req, env, fm[1], fm[2]) : err(401, "bad token");
       if (p === "/api/package" && req.method === "PUT") return tokenOk(req, env) ? putPackage(req, env, url) : err(401, "bad token");
@@ -950,7 +983,7 @@ export default {
         if (r) return r;
       }
 
-      const isDyn = p.startsWith("/api/") || p.startsWith("/logs/") || p.startsWith("/dl/") || p.startsWith("/projects/");
+      const isDyn = p.startsWith("/api/") || p.startsWith("/logs/") || p.startsWith("/dl/") || p.startsWith("/projects/") || p.startsWith("/reports/");
       if (!isDyn) return env.ASSETS.fetch(req);
       const open = await people(req, env, p);          // the sign-in list, sign in, sign out: no sign-in needed
       if (open) return open;
@@ -971,7 +1004,9 @@ export default {
       }
       if (p.startsWith("/api/")) return await api(req, env, url, me);
 
-      let m = p.match(/^\/logs\/([^/]+)\/view$/);
+      let m = p.match(/^\/reports\/([^/]+)$/);
+      if (m && RID_RE.test(m[1])) return file(env, `reports/${m[1]}.html`, `${m[1]}.html`, true);
+      m = p.match(/^\/logs\/([^/]+)\/view$/);
       if (m && ID_RE.test(m[1])) return file(env, `logs/${m[1]}/view.html`, "view.html", true);
       m = p.match(/^\/logs\/([^/]+)\/file$/);
       if (m && ID_RE.test(m[1])) {

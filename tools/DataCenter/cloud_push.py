@@ -20,6 +20,7 @@ import ssl
 import sys
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -140,6 +141,33 @@ def push(lid, url=None, token=None, timeout=120.0, record_only=False):
             sent.setdefault(url, {})[lid] = row.get("uploaded")   # per site: a test copy never counts for the live one
             SENT.write_text(json.dumps(sent, indent=0), encoding="utf-8")
     return ok
+
+
+# ============================================================================ reports
+REPORTS = HERE / "reports"     # reports/<id>/page.html + report.json (tools/Reports/*.py)
+
+
+def push_report(rid, url=None, token=None, timeout=120.0):
+    """Send one report: its page raw (PUT /api/ingest-report/<id>), its row in the X-Report header. True when taken."""
+    if url is None or token is None:
+        url, token = settings()
+    if not url or not token:
+        LOG.info("[cloud] report %s: the cloud copy is off (no cloud_url or token)", rid)
+        return False
+    d = REPORTS / rid
+    if not (d / "page.html").is_file() or not (d / "report.json").is_file():
+        LOG.info("[cloud] report %s: not in %s", rid, REPORTS)
+        return False
+    meta = json.loads((d / "report.json").read_text(encoding="utf-8"))
+    req = urllib.request.Request(f"{url}/api/ingest-report/{rid}", data=(d / "page.html").read_bytes(), method="PUT",
+                                 headers={"Content-Type": "text/html; charset=utf-8", "Authorization": f"Bearer {token}",
+                                          "User-Agent": UA, "X-Report": urllib.parse.quote(json.dumps(meta, ensure_ascii=False))})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as r:
+            return r.status == 200
+    except (urllib.error.URLError, OSError) as e:
+        LOG.info("[cloud] report %s: not sent (%s)", rid, e)
+        return False
 
 
 # ============================================================================ tire shapes and performance maps

@@ -40,6 +40,7 @@ REPO = HERE.parents[1]
 LOGS = REPO.parent / "LOGS"
 STORE = HERE / "store"
 INDEX = STORE / "index.json"
+REPORTS = HERE / "reports"    # reports/<id>/page.html + report.json: an analysis across logs (tools/Reports/*.py)
 PORT = 5080
 APP = "data-center"
 FILES = ("log.xlsx", "log.xlsm", "log.csv", "view.html")
@@ -548,10 +549,37 @@ $('ty').onchange = draw; $('ti').onchange = draw; draw();
 """
 
 
+def reports():
+    """Every report (reports/<id>/report.json), newest first."""
+    out = []
+    for f in sorted(REPORTS.glob("*/report.json"), reverse=True):
+        try:
+            r = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if (f.parent / "page.html").is_file():
+            out.append(dict(r, id=f.parent.name))
+    return out
+
+
+def reports_card():
+    rs = reports()
+    if not rs:
+        return ""
+    rows = "".join(f'<tr><td class="l">{html.escape((r.get("made") or "")[:10])}</td>'
+                   f'<td class="l"><a href="/reports/{html.escape(r["id"])}" target="_blank">{html.escape(r.get("title") or r["id"])}</a>'
+                   f'<span class="s" style="max-width:none;white-space:normal">{html.escape(r.get("summary") or "")}</span></td>'
+                   f'<td class="l">{html.escape(r.get("campaign") or "")}</td><td>{len(r.get("logs") or [])}</td></tr>' for r in rs)
+    return ('<h2 style="margin:28px 0 10px">Reports</h2><p class="sub">Analyses across several logs, with their graphs and '
+            'conclusions. Click one to open it.</p><div class="card tw" style="margin-bottom:28px"><table><thead><tr>'
+            '<th class="l">Made</th><th class="l">Report</th><th class="l">Campaign</th><th>Logs</th></tr></thead>'
+            f'<tbody>{rows}</tbody></table></div>')
+
+
 def logs_page():
     idx = load_index()
     body = ('<h1>Logs</h1><p class="sub">Every log the dashboard sent, with its analysis: rates, heat, tire shapes, noise, and the '
-            'IMU\'s speed against the speeds the log says. Click a log for all of it.</p>'
+            'IMU\'s speed against the speeds the log says. Click a log for all of it.</p>' + reports_card() +
             '<div class="bar"><input type="search" id="q" placeholder="Search name, purpose, system ID or name, campaign…" aria-label="Search the logs">'
             '<select id="ty" aria-label="Kind of test"><option value="">Every kind of test</option><option>Performance</option>'
             '<option>Tire shape</option><option>Other</option><option value="none">Not given</option></select>'
@@ -815,6 +843,11 @@ def serve(port=PORT, open_browser=True):
                     return self._send(performance_page())
                 if u.path == "/api/log_tires":
                     return self._json(tires_state())
+                m = re.fullmatch(r"/reports/([a-z0-9_]+)", u.path)
+                if m and (REPORTS / m.group(1) / "page.html").is_file():
+                    return self._send((REPORTS / m.group(1) / "page.html").read_bytes())
+                if u.path == "/api/reports":
+                    return self._json(dict(reports=reports()))
                 m = re.fullmatch(r"/log/([a-z0-9_\-]+)", u.path)
                 if m:
                     _fresh(m.group(1))

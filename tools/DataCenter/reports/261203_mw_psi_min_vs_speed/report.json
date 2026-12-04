@@ -1,0 +1,18 @@
+{
+ "id": "261203_mw_psi_min_vs_speed",
+ "title": "MW dyno: PSI/min vs speed and tire pressure",
+ "made": "2026-12-03T17:38:03",
+ "campaign": "03.11 MW dyno, 04.11 MW dyno",
+ "system": "Stellantis BD-07x2",
+ "summary": "PSI/min at 34 PSI falls ~0.4 % per km/h: 3 kN 2.72 → 2.06, 5 kN 3.60 → 2.58 (30 → 90 km/h). Full inflates: Y = 8.09 − 0.180·P.",
+ "logs": [
+  "261103_140545_6553f4",
+  "261103_145419_6553f4",
+  "261103_150932_6553f4",
+  "261103_183400_6553f4",
+  "261104_101915_6553f4",
+  "261104_103224_6553f4",
+  "261104_104849_6553f4",
+  "261104_161200_6553f4"
+ ]
+}

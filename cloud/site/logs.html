@@ -52,6 +52,11 @@
       <button class="btn" id="tAdd">Add tire</button><span class="muted" id="tMsg"></span>
     </div>
   </details>
+  <section class="card" id="repCard" hidden style="margin-bottom:16px"><h2>Reports</h2>
+    <p class="muted" style="margin-top:-6px">Analyses across several logs, with their graphs and conclusions. Click one to open it.</p>
+    <div class="tablewrap"><table class="t"><thead><tr><th>Made</th><th>Report</th><th>Campaign</th><th class="n">Logs</th></tr></thead>
+      <tbody id="repRows"></tbody></table></div>
+  </section>
   <section class="card" style="margin-bottom:16px"><h2>Performance · how long did it take?</h2>
     <div id="perf"></div>
   </section>
@@ -313,6 +318,14 @@
     $('upFile').onchange = () => { pick = { log: null, page: null, rec: null, look: null }; picked([...$('upFile').files]); };
     $('upPage').onchange = () => picked([...$('upPage').files]);
     $('upGo').onclick = upload;
+    WX.api('/api/reports').then(({ reports }) => {
+      if (!reports.length) return;
+      $('repRows').innerHTML = reports.map(r => `<tr class="go" onclick="window.open('/reports/${encodeURIComponent(r.id)}', '_blank')">
+        <td style="white-space:nowrap">${WX.esc((r.made || r.uploaded || '').slice(0, 10))}</td>
+        <td><b>${WX.esc(r.title)}</b>${r.summary ? `<div class="muted">${WX.esc(r.summary)}</div>` : ''}</td>
+        <td class="muted">${WX.esc(r.campaign)}</td><td class="n">${(r.logs || []).length}</td></tr>`).join('');
+      $('repCard').hidden = false;
+    }).catch(() => {});
     ALL = (await WX.api('/api/logs')).logs;
     fillCamps();
     for (const s of [...new Set(ALL.flatMap(sysOf))].sort()) $('sys').insertAdjacentHTML('beforeend', `<option>${WX.esc(s)}</option>`);
