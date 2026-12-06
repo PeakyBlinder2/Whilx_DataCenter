@@ -68,7 +68,8 @@ export function message(kind: "system" | "plan", a: Snap | null, b: Snap): strin
   if (kind === "system") {
     if (!same(a.updates, b.updates)) {
       const added = (b.updates || []).length - (a.updates || []).length;
-      out.push(added > 0 ? `Update added: ${cut(b.updates[0]?.text)}` : "Updates edited");
+      const gone = added < 0 ? (a.updates || []).find((u: any) => !(b.updates || []).some((v: any) => v.at === u.at && v.by === u.by)) : null;
+      out.push(added > 0 ? `Update added: ${cut(b.updates[0]?.text)}` : gone ? `Update removed: ${cut(gone.text)}` : "Updates edited");
     }
     for (const k of ["reqs", "budget", "kind", "vehicle"]) if (!same(a[k], b[k])) out.push(`${SYS_LABEL[k]} edited`);
     if (!same(a.compressor, b.compressor) || !same(a.count, b.count))

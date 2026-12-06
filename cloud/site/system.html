@@ -5,7 +5,6 @@
 <title>System · Whilx Data Center</title><link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
 <link rel="stylesheet" href="/css/wx.css">
 <style>
-  .cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; margin-bottom: 16px; }
   .txt { white-space: pre-wrap; }
   details#pa > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   details#pa > summary::-webkit-details-marker { display: none; }
@@ -15,7 +14,13 @@
   .pen { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px 6px; border-radius: 7px; }
   .pen:hover { background: var(--fill-2); color: var(--text); }
   .up { padding: 10px 0; border-bottom: 1px solid var(--line); } .up:last-child { border: 0; }
-  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  .uprow { display: flex; gap: 10px; align-items: flex-start; } .uprow > div { flex: 1; min-width: 0; }
+  .updel { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; width: 30px; height: 30px; border-radius: 8px;
+    display: grid; place-items: center; flex: none; transition: background-color 120ms var(--ease), color 120ms var(--ease); }
+  .updel:hover { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
+  .updel:active { transform: scale(.92); }
+  .updel svg { width: 16px; height: 16px; }
+  #kindSel { width: auto; padding: 5px 9px; font-size: 13px; }
   /* projects on this system (30.11, Yuval: bigger, text and button) */
   .projs { margin: 0 0 18px; }
   .projs h2 { margin: 0 0 10px; font-size: 20px; }
@@ -33,14 +38,10 @@
 </head>
 <body>
 <main>
-  <div class="row" style="margin-bottom:6px"><a href="/systems.html">← Systems</a></div>
-  <div class="row"><h1 id="t">System</h1><span class="space"></span><span id="kind" class="pill acc"></span></div>
+  <div class="row" style="margin-bottom:6px"><a href="/systems.html?view=systems">← Systems</a></div>
+  <div class="row"><h1 id="t">System</h1><span class="space"></span><span id="kind" class="pill acc"></span><span id="kindEd"></span></div>
   <p class="sub" id="s"></p>
   <section class="projs" id="proj" hidden></section>
-  <div class="cols">
-    <section class="card"><h2>Customer requirements</h2><div id="reqs"></div></section>
-    <section class="card"><h2>Budget</h2><div id="budget"></div></section>
-  </div>
   <section class="card" style="margin-bottom:16px"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">Test plans</h2><span class="space"></span>
     <a class="btn" id="plAll" href="/planner.html">All plans</a><a class="btn primary" id="plNew" href="/planner.html">+ New plan</a></div><div id="plans"></div></section>
   <section class="card" style="margin-bottom:16px"><h2>Updates</h2><div id="ups"></div></section>
@@ -66,6 +67,7 @@
   const $ = (x) => document.getElementById(x);
   let ME, S, H;   // H: the page's History (js/history.js)
 
+  const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
   function text(el, v, empty) { el.innerHTML = v ? `<div class="txt">${WX.esc(v)}</div>` : `<div class="muted">${empty}</div>`; }
 
   function draw(logs) {
@@ -73,20 +75,23 @@
     $('t').textContent = S.id; $('kind').textContent = S.kind;
     $('s').textContent = [S.vehicle, S.edited ? `edited ${S.edited.slice(0, 10)} by ${S.edited_by}` : ''].filter(Boolean).join(' · ');
     const dev = ME.mode === 'developer';
-    if (dev) {
-      $('reqs').innerHTML = `<textarea id="eReqs" placeholder="From the SoW: what the customer asks for">${WX.esc(S.reqs)}</textarea>`;
-      $('budget').innerHTML = `<textarea id="eBudget" placeholder="Budget lines, spent, left">${WX.esc(S.budget)}</textarea>
-        <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><span class="muted">Kind</span>
-        <select id="eKind" style="width:auto"><option ${S.kind === 'Private' ? 'selected' : ''}>Private</option><option ${S.kind === 'Heavy' ? 'selected' : ''}>Heavy</option></select></label>
-        <input id="eNote" placeholder="Note (optional)" style="flex:1;min-width:140px"><button class="btn primary" id="save">Save</button></div>`;
-      $('save').onclick = () => save({ reqs: $('eReqs').value, budget: $('eBudget').value, kind: $('eKind').value, note: $('eNote').value });
-    } else {
-      text($('reqs'), S.reqs, 'Not filled in yet.'); text($('budget'), S.budget, 'Not filled in yet.');
-    }
+    // Customer requirements and budget live on the project pages since 06.12; the kind stays here, beside its pill
+    $('kind').hidden = dev;
+    $('kindEd').innerHTML = dev ? `<select id="kindSel" aria-label="Kind"><option ${S.kind === 'Private' ? 'selected' : ''}>Private</option><option ${S.kind === 'Heavy' ? 'selected' : ''}>Heavy</option></select>` : '';
+    if (dev) $('kindSel').onchange = () => save({ kind: $('kindSel').value, note: 'Kind: ' + $('kindSel').value });
     $('ups').innerHTML = (dev ? `<div class="row" style="margin-bottom:12px"><input id="eUp" placeholder="Add an update…"><button class="btn primary" id="addUp">Add</button></div>` : '') +
-      (S.updates.length ? S.updates.map(u => `<div class="up"><div class="muted" style="font-size:12px">${WX.esc(u.at.slice(0, 16).replace('T', ' '))} · ${WX.esc(u.by)}</div><div class="txt">${WX.esc(u.text)}</div></div>`).join('')
+      (S.updates.length ? S.updates.map((u, i) => `<div class="up uprow"><div><div class="muted" style="font-size:12px">${WX.esc(u.at.slice(0, 16).replace('T', ' '))} · ${WX.esc(u.by)}</div><div class="txt">${WX.esc(u.text)}</div></div>` +
+        (dev ? `<button class="updel" data-up="${i}" title="Remove this update" aria-label="Remove this update">${TRASH}</button>` : '') + '</div>').join('')
         : '<div class="muted">No updates yet.</div>');
-    if (dev) $('addUp').onclick = () => $('eUp').value.trim() && save({ update: $('eUp').value });
+    if (dev) {
+      $('addUp').onclick = () => $('eUp').value.trim() && save({ update: $('eUp').value });
+      $('ups').querySelectorAll('[data-up]').forEach(b => { b.onclick = () => {
+        const u = S.updates[+b.dataset.up];
+        if (u && confirm(`Remove this update by ${u.by}?
+
+${u.text.slice(0, 200)}`)) save({ remove_update: { at: u.at, by: u.by }, note: 'Removed an update' });
+      }; });
+    }
     $('logs').innerHTML = logs.length ? logs.map(l => `<tr class="go" onclick="location.href='/log.html?id=${encodeURIComponent(l.id)}'">
       <td style="white-space:nowrap">${WX.esc(l.date)} ${WX.esc((l.start || '').slice(0, 5))}</td><td>${WX.esc(l.name || l.title)}</td><td>${WX.esc(l.type)}</td>
       <td>${(l.units || []).map(u => `<span class="pill">${WX.esc(u.name || u.id)}</span>`).join('')}</td>

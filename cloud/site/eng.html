@@ -103,13 +103,13 @@
   }
 
   // ---------------------------------------------------------------- a compressor: current at each pressure and temperature
-  // a compressor has two tabs: its Current (the test points) and Performance (its systems' rates, js/perfmodel.js)
+  // a compressor has two tabs: its Electric tab (the current test points) and Pneumatic (its systems' rates, js/perfmodel.js)
   let tab = 'current';
   function drawCompressor() {
-    const tabs = `<div class="tabs" role="tablist" style="margin:0 0 16px"><button role="tab" aria-selected="${tab === 'current'}" data-tab="current">Current</button>
-      <button role="tab" aria-selected="${tab === 'perf'}" data-tab="perf">Performance</button></div>`;
+    const tabs = `<div class="tabs" role="tablist" style="margin:0 0 16px"><button role="tab" aria-selected="${tab === 'current'}" data-tab="current">Electric</button>
+      <button role="tab" aria-selected="${tab === 'perf'}" data-tab="perf">Pneumatic</button></div>`;
     if (tab === 'perf') {
-      $('body').innerHTML = tabs + `<section class="card"><h2>Performance · its systems</h2><p class="muted" style="margin:-6px 0 12px;font-size:13px">The inflate and deflate rates of every system built on this compressor, from their logs, seen through one tire; and its current.</p><div id="pm"></div></section>`;
+      $('body').innerHTML = tabs + `<section class="card"><h2>Pneumatic · its systems</h2><p class="muted" style="margin:-6px 0 12px;font-size:13px">The inflate and deflate rates of every system built on this compressor, from their logs, seen through one tire; and its current.</p><div id="pm"></div></section>`;
       WXModel.mount($('pm'), { compressor: P.name });
       return;
     }

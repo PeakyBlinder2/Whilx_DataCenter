@@ -72,7 +72,9 @@ CREATE TABLE IF NOT EXISTS projects (
   head_msg   TEXT NOT NULL DEFAULT '',            -- the last commit's title (the project card shows it)
   commits    INTEGER NOT NULL DEFAULT 0,          -- how many commits the page holds
   logos      TEXT NOT NULL DEFAULT '[]',          -- [{k, name, size}]: R2 projects/<id>/logos/<k>
-  files_size INTEGER NOT NULL DEFAULT 0           -- files added with commits (projects/<id>/files/) + logos
+  files_size INTEGER NOT NULL DEFAULT 0,          -- files added with commits (projects/<id>/files/) + logos
+  reqs       TEXT NOT NULL DEFAULT '',            -- 06.12: customer requirements (from the SoW), moved here from systems
+  budget     TEXT NOT NULL DEFAULT ''             -- 06.12: budget lines, spent, left
 );
 -- 30.11 Stellantis BD-07x2 -> Hila, Egged ARB-Singlex1 -> Scania: run once on the live D1,
 --   migrations/2026-11-30_hila_scania.sql (the system pages keep their text; logs, runs and edits follow);

@@ -21,12 +21,14 @@ import { engineering } from "./eng";
 import { plans } from "./plans";
 import { perfmodel } from "./perfmodel";
 import { history, record, systemSnap } from "./history";
+import { ask } from "./ask";
 
 export interface Env {
   ASSETS: Fetcher;
   STORE: R2Bucket;
   DB: D1Database;
   UPLOAD_TOKEN?: string;
+  ANTHROPIC_API_KEY?: string;      // the home page assistant (src/ask.ts), a Worker secret
   STORE_WARN_GB?: string;
   STORE_MAX_GB?: string;
 }
@@ -552,6 +554,7 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
   const hist = await history(req, env.DB, url, { name: me.name, developer: dev });   // every page's commits (src/history.ts)
   if (hist) return hist;
 
+  if (p === "/api/ask" && req.method === "POST") return ask(req, env.DB, env.ANTHROPIC_API_KEY, me.name);   // 06.12: the home page assistant
   if (p === "/api/me" && req.method === "GET") {
     const { skin, layout, view_as } = me.profile;
     const store = dev ? { bytes: await storeBytes(env), ...limits(env) } : null;   // the size alert, developers only
@@ -691,6 +694,11 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
       const ups = JSON.parse(cur.updates || "[]");
       if (typeof b.update === "string" && b.update.trim())
         ups.unshift({ at: now(), by: me.name, text: b.update.trim().slice(0, 4000) });
+      if (b.remove_update && typeof b.remove_update.at === "string") {   // 06.12: an update taken off (the history keeps it)
+        const i = ups.findIndex((u: any) => u.at === b.remove_update.at && u.by === String(b.remove_update.by ?? ""));
+        if (i < 0) return err(404, "no such update (changed since the page opened?)");
+        ups.splice(i, 1);
+      }
       await env.DB.prepare(
         `INSERT INTO systems (id, kind, vehicle, reqs, updates, budget, edited, edited_by) VALUES (?,?,?,?,?,?,?,?)
          ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, vehicle=excluded.vehicle, reqs=excluded.reqs, updates=excluded.updates,
@@ -855,6 +863,11 @@ async function projectsApi(req: Request, env: Env, p: string, me: Me): Promise<R
     await env.DB.prepare("UPDATE projects SET logos = ? WHERE id = ?").bind(JSON.stringify(logos), lg[1]).run();
     return json({ ok: true, logos });
   }
+  const inf = p.match(/^\/api\/projects\/([^/]+)\/info$/);      // 06.12: the customer requirements and budget (project_info.js)
+  if (inf && req.method === "GET") {
+    const row: any = await env.DB.prepare("SELECT reqs, budget FROM projects WHERE id = ?").bind(inf[1]).first();
+    return row ? json({ reqs: row.reqs || "", budget: row.budget || "", developer: me.mode === "developer" }) : err(404, "no such project");
+  }
   const m = p.match(/^\/api\/projects\/([^/]+)$/);
   if (m && req.method === "PUT") {
     if (me.mode !== "developer") return err(403, "developers only");
@@ -863,9 +876,14 @@ async function projectsApi(req: Request, env: Env, p: string, me: Me): Promise<R
     if (!row) return err(404, "no such project");
     const system = typeof b.system === "string" ? b.system.trim().slice(0, 80) : row.system;
     if (system && !(await env.DB.prepare("SELECT id FROM systems WHERE id = ?").bind(system).first())) return err(400, "no such system");
-    await env.DB.prepare("UPDATE projects SET title = ?, system = ? WHERE id = ?")
-      .bind(typeof b.title === "string" && b.title.trim() ? b.title.trim().slice(0, 80) : row.title, system, m[1]).run();
-    return json({ ok: true });
+    const reqs = typeof b.reqs === "string" ? b.reqs.slice(0, 20000) : row.reqs || "";
+    const budget = typeof b.budget === "string" ? b.budget.slice(0, 20000) : row.budget || "";
+    await env.DB.prepare("UPDATE projects SET title = ?, system = ?, reqs = ?, budget = ? WHERE id = ?")
+      .bind(typeof b.title === "string" && b.title.trim() ? b.title.trim().slice(0, 80) : row.title, system, reqs, budget, m[1]).run();
+    // the requirements and budget keep their commits like a system page (page_commits, page project:<id>)
+    const commit = await record(env.DB, "project:" + m[1], { reqs: row.reqs || "", budget: row.budget || "" }, { reqs, budget }, me.name, b.note,
+      { by: row.head_by || "", at: row.head_at || now() });
+    return json({ ok: true, commit });
   }
   return null;
 }
@@ -881,7 +899,9 @@ async function projectPage(req: Request, env: Env, url: URL, me: Me): Promise<Re
   if (rest === "/" && req.method === "GET") {
     const o = await env.STORE.get(pageKey(id));
     if (!o) return new Response("No page yet", { status: 404 });
-    return new Response(o.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    const page = new Response(o.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    // 06.12: the customer requirements and budget, on every project page without touching the saved page
+    return new HTMLRewriter().on("body", { element(e) { e.append('<script src="/js/project_info.js" defer></script>', { html: true }); } }).transform(page);
   }
   if (rest === "/sar/ping" && req.method === "GET") {
     const { results: staff } = await env.DB.prepare("SELECT name FROM people ORDER BY name").all();
@@ -889,7 +909,7 @@ async function projectPage(req: Request, env: Env, url: URL, me: Me): Promise<Re
       "SELECT id, date, start, title, type, campaign, units FROM logs WHERE (',' || systems || ',') LIKE ? ORDER BY id DESC LIMIT 300")
       .bind(`%,${row.system},%`).all() : { results: [] as any[] };
     return json({ ok: true, dc: true, file: row.title, who: me.name, staff: (staff as any[]).map((x) => x.name),
-      project: { id, title: row.title, system: row.system, logos: JSON.parse(row.logos || "[]") }, fresh: !!row.fresh, logs,
+      project: { id, title: row.title, system: row.system, logos: JSON.parse(row.logos || "[]"), reqs: row.reqs || "", budget: row.budget || "" }, fresh: !!row.fresh, logs,
       developer: me.mode === "developer", home: "/systems.html?view=projects" });
   }
   if (rest === "/sar/file" && req.method === "POST") {      // a file added with a commit (the save that names it follows)

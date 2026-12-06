@@ -30,4 +30,5 @@ STORE_WARN_GB = "6"
 STORE_MAX_GB = "7"
 
 # Secrets (wrangler secret put <NAME> -c datacenter/wrangler.toml), never in git:
+#   ANTHROPIC_API_KEY  the home page assistant (src/ask.ts); without it the box says it is off
 #   UPLOAD_TOKEN  the laptops' token for /api/ingest and /api/downloads (tools/DataCenter/cloud_token.txt there)

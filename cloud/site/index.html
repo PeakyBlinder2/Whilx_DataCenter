@@ -37,6 +37,31 @@
   @media (max-width: 1100px) { #stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .plan-cta { grid-column: 1 / -1; } }
   @media (max-width: 820px) { #stats { grid-template-columns: 1fr; } .plan-cta .wxpl { width: 68px; height: 68px; } .plan-cta b { font-size: 24px; } }
   @media (prefers-reduced-motion: reduce) { .plan-cta, .plan-cta:hover, .plan-cta .go { transform: none; } }
+  /* the assistant (06.12, Yuval: free text, the AI guides: logs, a system or project, what changed lately) */
+  .ask { margin-bottom: 18px; padding: 22px 26px; }
+  .ask-h { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .ask-h h2 { margin: 0; }
+  .ask-h .spark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: var(--on-accent);
+    background: linear-gradient(160deg, var(--accent-hi), var(--accent-lo)); box-shadow: 0 10px 22px -12px var(--glow); }
+  .ask-h .spark svg { width: 19px; height: 19px; }
+  .ask-in { display: flex; gap: 10px; align-items: flex-end; }
+  .ask-in textarea { flex: 1; min-height: 52px; max-height: 220px; resize: vertical; font-size: 16px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { font: inherit; font-size: 13px; font-weight: 600; border: 0; cursor: pointer; padding: 7px 12px; border-radius: 999px;
+    color: var(--muted); background: var(--fill-2); transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+  .chip:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .chip:active { transform: scale(.97); }
+  .thread { display: grid; gap: 14px; margin-top: 16px; }
+  .thread:empty { display: none; }
+  .qa .q { font-weight: 700; margin-bottom: 6px; }
+  .qa .a { padding: 14px 16px; border-radius: 14px; background: var(--fill); line-height: 1.55; overflow-x: auto; }
+  .qa .a p { margin: 0 0 8px; } .qa .a p:last-child { margin: 0; }
+  .qa .a ul, .qa .a ol { margin: 4px 0 8px; padding-left: 22px; }
+  .qa .a table { border-collapse: collapse; margin: 6px 0; font-size: 14px; }
+  .qa .a th, .qa .a td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--line); }
+  .qa .a code { font-size: 13px; padding: 1px 5px; border-radius: 6px; background: var(--fill-2); }
+  .qa .a.wait { color: var(--muted); }
+  .qa .a.err { color: var(--bad); }
   @media (max-width: 820px) { .hero { grid-template-columns: 1fr; padding: 24px; } .wheel { width: 220px; height: 220px; margin: 0 auto; } .word { font-size: 56px; } }
 </style>
 </head>
@@ -70,6 +95,19 @@
     </div>
   </section>
 
+  <section class="card ask" aria-labelledby="askH">
+    <div class="ask-h"><span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>
+      <h2 id="askH">Ask the Data Center</h2><span class="space"></span><button class="btn" id="askClear" hidden>New chat</button></div>
+    <div class="ask-in"><textarea id="askQ" placeholder="Ask about logs, a system or a project, or what changed lately…" aria-label="Your question"></textarea>
+      <button class="btn primary" id="askGo">Ask</button></div>
+    <div class="chips">
+      <button class="chip" data-q="Compare the inflate and deflate rates of this week's logs, system by system, and point out anything unusual.">Logs analysis</button>
+      <button class="chip" data-q="Give me a short status of each project: its system, its last change, and its requirements.">System or project</button>
+      <button class="chip" data-q="What changed in the Data Center in the last few days? New logs, system updates, plans and project changes.">Last updates</button>
+    </div>
+    <div class="thread" id="askT" aria-live="polite"></div>
+  </section>
+
   <div class="grid" id="stats" style="margin-bottom:18px"></div>
 
   <section class="card">
@@ -82,6 +120,50 @@
   // The wordmark rises letter by letter; the 'x' carries the accent
   const w = document.querySelector('.word');
   w.innerHTML = [...'Whilx'].map((c, i) => `<span class="${c === 'x' ? 'a' : ''}" style="animation-delay:${80 + i * 70}ms">${c}</span>`).join('');
+
+  // ---- the assistant: POST /api/ask; the last 6 exchanges go back with each question
+  const HIST = [], esc = WX.esc;
+  function md(t) {   // a small markdown: escaped first, links only to this site's own paths
+    const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, '<a href="$2">$1</a>');
+    const out = [], lines = String(t).replace(/\r/g, '').split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (/^\s*\|.*\|\s*$/.test(l)) {   // a table
+        const rows = []; while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]); i--;
+        const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+        const body = rows.filter((r) => !/^\s*\|[\s:|-]+\|\s*$/.test(r));
+        out.push('<table>' + body.map((r, k) => '<tr>' + cells(r).map((c) => k ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`).join('') + '</tr>').join('') + '</table>');
+      } else if (/^\s*([-*]|\d+\.)\s+/.test(l)) {   // a list
+        const ol = /^\s*\d+\./.test(l), items = [];
+        while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, '')); i--;
+        out.push(`<${ol ? 'ol' : 'ul'}>${items.map((x) => `<li>${inline(x)}</li>`).join('')}</${ol ? 'ol' : 'ul'}>`);
+      } else if (/^#{1,4}\s+/.test(l)) out.push(`<p><b>${inline(l.replace(/^#+\s+/, ''))}</b></p>`);
+      else if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+    }
+    return out.join('');
+  }
+  async function askIt() {
+    const box = document.getElementById('askQ'), go = document.getElementById('askGo'), q = box.value.trim();
+    if (!q || go.disabled) return;
+    const el = document.createElement('div'); el.className = 'qa';
+    el.innerHTML = `<div class="q">${esc(q)}</div><div class="a wait">Thinking…</div>`;
+    document.getElementById('askT').prepend(el);
+    box.value = ''; go.disabled = true;
+    const a = el.querySelector('.a');
+    try {
+      const r = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: q, history: HIST.slice(-6) }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || r.statusText);
+      a.className = 'a'; a.innerHTML = md(j.answer); HIST.push({ q, a: j.answer });
+      document.getElementById('askClear').hidden = false;
+    } catch (e) { a.className = 'a err'; a.textContent = String(e.message || e); box.value = box.value || q; }
+    finally { go.disabled = false; box.focus(); }
+  }
+  document.getElementById('askGo').onclick = askIt;
+  document.getElementById('askQ').onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); askIt(); } };
+  document.querySelectorAll('.chip[data-q]').forEach((c) => { c.onclick = () => { const b = document.getElementById('askQ'); b.value = c.dataset.q; b.focus(); }; });
+  document.getElementById('askClear').onclick = () => { HIST.length = 0; document.getElementById('askT').innerHTML = ''; document.getElementById('askClear').hidden = true; };
 
   WX.start('home').then(async (me) => {
     const L = await WX.api('/api/logs');

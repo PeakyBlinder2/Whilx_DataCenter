@@ -14,13 +14,15 @@
   // (Ah x V) may not fly, so a multi-day plan abroad must fit a pack at or under it.
   const REFS = [['Stellantis', 3.2], ['Egged', 24]];
   const FLY_WH = 160;
-  let ME, RATES = { systems: {}, labels: {}, sets: {} }, CUR = {}, FIT = {}, SYS = [], PRJ = [], P = null, ui = { day: 0, dirty: false, conflict: null };
+  let ME, RATES = { systems: {}, labels: {}, sets: {} }, CUR = {}, FIT = {}, SYS = [], PRJ = [], P = null, ui = { day: 0, dirty: false, conflict: null, edit: q.get('edit') === '1' };   // edit: false = the clean read view (06.12)
 
   // ---------- numbers shown
   const fx = (x, d = 1) => (isFinite(x) ? Number(x).toFixed(d) : '—');
   const dur = (s) => { if (!isFinite(s)) return '—'; s = Math.round(s); if (s < 90) return s + ' s';
     const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
     return h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m}:${String(r).padStart(2, '0')} min`; };
+  const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
+  const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
   const tile = (big, small, warn) => `<div class="card tile${warn ? ' warn' : ''}"><b>${big}</b><span>${small}</span></div>`;
 
   // ---------- the model of the plan's system
@@ -82,7 +84,7 @@
       if ($('#ndFrom').value) b.from = +$('#ndFrom').value;
       else { const m = (RATES.systems[b.system] || {}).inflate || {};
         b.data = { settings: Object.fromEntries(SET.map(([k, , v]) => [k, k === 'tire_l' ? (m.tire_l_med || '') : v])), days: [{ name: 'Day 1', steps: [], runs: [] }] }; }
-      try { const r = await WX.api('/api/plans', { method: 'POST', body: JSON.stringify(b) }); location.href = '/planner.html?id=' + r.id; }
+      try { const r = await WX.api('/api/plans', { method: 'POST', body: JSON.stringify(b) }); location.href = '/planner.html?edit=1&id=' + r.id; }
       catch (err) { WX.toast(String(err.message || err)); }
     };
     d.showModal(); $('#ndTitle').focus();
@@ -95,6 +97,7 @@
     P.data.days.forEach((d) => { d.steps = d.steps || []; d.runs = d.runs || []; });
     if (!P.data.days.length) P.data.days.push({ name: 'Day 1', steps: [], runs: [] });
     ui.day = Math.min(+(sessionStorage.getItem('pl-day-' + id) || 0), P.data.days.length - 1);
+    if (q.get('edit')) { q.delete('edit'); history.replaceState(null, '', '?' + q.toString()); }   // a reload opens the read view
     render();
   }
   // the compressor's fit as Engineering gives it (src/eng.ts currentFit), for the context chip
@@ -115,10 +118,11 @@
       <div class="ed-top"><a href="/planner.html${P.system ? '?system=' + encodeURIComponent(P.system) : ''}">← All plans</a>
         <input class="ed-title" id="title" value="${esc(P.title)}" aria-label="Plan title" maxlength="120">
         <span class="ed-state${ui.dirty ? ' dirty' : ''}" id="state">${stateText()}</span>
+        ${ui.edit ? '' : `<button class="btn ico" id="edit" title="Edit this plan">${PEN}Edit</button>`}
         <button class="btn" id="csv">CSV</button><button class="btn" id="copy">Copy</button>
-        ${ME.mode === 'developer' || P.by === ME.name ? '<button class="btn" id="del">Delete</button>' : ''}
-        <input class="ed-note" id="note" placeholder="Note (optional)" aria-label="A note for this save" maxlength="500" value="${esc(ui.note || '')}">
-        <button class="btn primary" id="save">Save</button></div>
+        ${ui.edit && (ME.mode === 'developer' || P.by === ME.name) ? `<button class="btn ico danger" id="del">${TRASH}Delete</button>` : ''}
+        ${ui.edit ? `<input class="ed-note" id="note" placeholder="Note (optional)" aria-label="A note for this save" maxlength="500" value="${esc(ui.note || '')}">
+        <button class="btn primary" id="save">Save</button><button class="btn" id="done" title="Save if needed, then back to the clean view">Done</button>` : ''}</div>
       ${ui.conflict ? `<div class="card banner" role="alert"><span>${esc(ui.conflict.by)} saved this plan ${WX.when(ui.conflict.at)}, after you opened it.</span><span class="space"></span>
         <button class="btn" id="theirs">Load theirs</button><button class="btn primary" id="mine">Save mine over it</button></div>` : ''}
       <div class="ed-ctx">
@@ -139,12 +143,19 @@
         </aside>
         <section class="card" id="day"></section>
       </div>`;
-    renderDays(); renderDay(); recalc(); wire();
+    $('#app').classList.toggle('ro', !ui.edit);
+    renderDays(); renderDay(); recalc(); wire(); lock($('#app'));
     // the plan's History (js/history.js): one card kept across renders, so it stays open
     if (!ui.hist || ui.histId !== P.id) { ui.histEl = document.createElement('div'); ui.histEl.style.marginTop = '16px'; ui.histId = P.id;
       ui.hist = WXHistory.mount(ui.histEl, { page: 'plan:' + P.id, dev: ME.mode === 'developer', onChange: () => { ui.dirty = false; ui.conflict = null; openPlan(P.id); } }); }
     $('#app').appendChild(ui.histEl);
-    $('#note').oninput = (e) => { ui.note = e.target.value; };
+    if ($('#note')) $('#note').oninput = (e) => { ui.note = e.target.value; };
+  }
+  // The read view: every field shows its value as text (CSS #app.ro), none can be typed in
+  function lock(el) {
+    if (ui.edit || !el) return;
+    el.querySelectorAll('input, select, textarea').forEach((x) => { if (x.closest('.hist, [data-hist]')) return;
+      if (x.tagName === 'SELECT') x.disabled = true; else x.readOnly = true; x.tabIndex = -1; });
   }
 
   function renderDays() {
@@ -169,7 +180,7 @@
         <label>Tire &amp; wheel size<input data-dk="tire" value="${esc(d.tire || '')}"></label><label>Charge at day start (%)<input data-dk="soc" value="${esc(d.soc ?? '')}" placeholder="100" inputmode="decimal"></label>
         <label class="wide">Main events<textarea data-dk="events">${esc(d.events || '')}</textarea></label></div>
       <div class="twrap"><table class="st"><thead><tr><th></th><th>Step</th><th>Type</th><th>From</th><th>To</th><th>Speed</th><th>Load</th><th>Time</th><th>Typed s</th><th>Ah</th><th>Notes</th><th></th></tr></thead>
-        <tbody>${d.steps.map(stepRow).join('') || '<tr><td colspan="12" class="empty">No steps yet: add one below.</td></tr>'}</tbody></table></div>
+        <tbody>${d.steps.map(stepRow).join('') || `<tr><td colspan="12" class="empty">No steps yet${ui.edit ? ': add one below' : ''}.</td></tr>`}</tbody></table></div>
       <div class="addrow">${TYPES.map((t) => `<button class="btn" data-add="${t}">+ ${t}</button>`).join('')}</div>
       <div class="tiles" id="dsum"></div>
       <div class="sec2"><h3>Measured from the logs</h3><span>SoC at the start and end of each log, with its times: minutes, Ah drawn and the average current</span></div>
@@ -178,6 +189,7 @@
           <td class="n" id="rm-${j}"></td><td class="n" id="ra-${j}"></td><td class="n" id="rc-${j}"></td><td class="acts"><button class="ib x" data-rmrun="${j}" aria-label="Remove log">×</button></td></tr>`).join('')
           || '<tr><td colspan="10" class="empty">No logs yet.</td></tr>'}</tbody></table></div>
       <div class="addrow"><button class="btn" id="addRun">+ Log</button></div><div class="tiles" id="msum"></div>`;
+    lock($('#day'));
   }
 
   // Every number on the page, from the model, in place (inputs keep their focus)
@@ -270,10 +282,12 @@
         case 'addDay': P.data.days.push({ name: 'Day ' + (P.data.days.length + 1), steps: [], runs: [] }); ui.day = P.data.days.length - 1; dirty(); render(); break;
         case 'rmDay': if (confirm(`Remove ${d.name || 'this day'} and its ${d.steps.length} steps?`)) { P.data.days.splice(ui.day, 1); ui.day = Math.max(0, ui.day - 1); dirty(); render(); } break;
         case 'save': save(P.edited_at); break;
+        case 'edit': ui.edit = true; render(); break;
+        case 'done': if (ui.dirty && !(await save(P.edited_at))) break; ui.edit = false; render(); break;
         case 'mine': save(ui.conflict.at); break;
         case 'theirs': ui.dirty = false; ui.conflict = null; openPlan(P.id); break;
         case 'csv': csv(); break;
-        case 'copy': try { const r = await WX.api('/api/plans', { method: 'POST', body: JSON.stringify({ from: P.id }) }); location.href = '/planner.html?id=' + r.id; } catch (err) { WX.toast(String(err.message || err)); } break;
+        case 'copy': try { const r = await WX.api('/api/plans', { method: 'POST', body: JSON.stringify({ from: P.id }) }); location.href = '/planner.html?edit=1&id=' + r.id; } catch (err) { WX.toast(String(err.message || err)); } break;
         case 'del': if (confirm(`Delete the plan "${P.title}"? This can't be undone.`)) { await WX.api('/api/plans/' + P.id, { method: 'DELETE' }); ui.dirty = false; location.href = '/planner.html'; } break;
       }
     };
@@ -285,14 +299,15 @@
       const r = await fetch('/api/plans/' + P.id, { method: 'PUT', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ title: P.title, system: P.system, project: P.project, data: P.data, base_at: base, note: ui.note || '' }) });
       const j = await r.json().catch(() => ({}));
-      if (r.status === 409) { ui.conflict = j.last || {}; render(); return; }
+      if (r.status === 409) { ui.conflict = j.last || {}; render(); return false; }
       if (!r.ok) throw new Error(j.error || r.statusText);
       P.edited_at = j.edited_at; P.edited_by = j.edited_by; ui.dirty = false; ui.conflict = null;
       ui.note = ''; const nt = $('#note'); if (nt) nt.value = ''; if (ui.hist) ui.hist.reload();
       const s = $('#state'); if (s) { s.innerHTML = stateText(); s.classList.remove('dirty'); }
       if ($('.banner')) render();
       WX.toast('Saved');
-    } catch (err) { WX.toast('Not saved: ' + (err.message || err)); }
+      return true;
+    } catch (err) { WX.toast('Not saved: ' + (err.message || err)); return false; }
     finally { const b2 = $('#save'); if (b2) b2.disabled = false; }
   }
 

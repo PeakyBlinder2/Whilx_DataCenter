@@ -11,5 +11,8 @@
     "@cloudflare/workers-types": "^4.20240208.0",
     "typescript": "^5.3.3",
     "wrangler": "^3.28.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
   }
 }

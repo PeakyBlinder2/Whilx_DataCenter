@@ -8,6 +8,7 @@
   .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--fill-2); }
   .seg button { border: 0; background: none; font: inherit; font-weight: 700; color: var(--muted); padding: 7px 14px; border-radius: 10px; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+  .seg[hidden], .row[hidden] { display: none; }
   .newp { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 14px; margin-top: 12px; }
 
   /* project cards (30.11): the customer's logos on top, the last commit, who and when */
@@ -50,13 +51,30 @@
   .drop:hover, .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
   .drop .muted { font-weight: 400; }
   .drop input { display: none; }
+  /* the picker (06.12, Yuval: pick by system or by project first, like a main window) */
+  .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 22px; }
+  .pk { display: grid; gap: 14px; align-content: start; padding: 30px 30px 26px; color: var(--text); text-decoration: none; cursor: pointer;
+    font: inherit; text-align: left; border: 0; transition: transform 200ms var(--ease); }
+  .pk:hover { transform: translateY(-3px); }
+  .pk:active { transform: scale(.985); }
+  .pk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pk .ic { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; color: var(--on-accent);
+    background: linear-gradient(160deg, var(--accent-hi), var(--accent-lo)); box-shadow: 0 12px 26px -14px var(--glow); }
+  .pk .ic svg { width: 34px; height: 34px; }
+  .pk b { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+  .pk .n { color: var(--accent); font-weight: 800; }
+  .pk p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .pk .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pk .go { color: var(--accent); font-weight: 700; font-size: 15px; }
+  @media (prefers-reduced-motion: reduce) { .pk, .pk:hover { transform: none; transition: none; } }
   @media (prefers-reduced-motion: reduce) { .pcard, .pcard:hover { transform: none; transition: none; } dialog.lgd[open] { animation: none; } }
 </style>
 </head>
 <body>
 <main>
+  <div class="row" style="margin-bottom:6px" id="backRow" hidden><a href="/systems.html" id="back">← Systems</a></div>
   <div class="row"><h1>Systems</h1><span class="space"></span>
-    <div class="seg" role="group" aria-label="Show"><button id="vSys" aria-pressed="true">By system</button><button id="vProj" aria-pressed="false">By project</button></div></div>
+    <div class="seg" role="group" aria-label="Show" id="seg"><button id="vSys" aria-pressed="true">By system</button><button id="vProj" aria-pressed="false">By project</button></div></div>
   <p class="sub" id="sub"></p>
   <div id="list"></div>
 </main>
@@ -72,8 +90,9 @@
   // By system: one page a Whilx system. By project: the System Architecture pages (30.11), each on one system,
   // each with its customer's logos (Developers add them here or when making the project).
   const q = new URLSearchParams(location.search), $ = (x) => document.getElementById(x);
-  let ME, SYS = [], PROJ = [], PLANS = [], view = q.get('view') === 'projects' ? 'projects' : 'systems', NEWLOGOS = [];
-  const SUB = { systems: 'One page a Whilx system: customer requirements, updates, budget and its logs.',
+  let ME, SYS = [], PROJ = [], PLANS = [], view = ['systems', 'projects'].includes(q.get('view')) ? q.get('view') : '', NEWLOGOS = [];   // '': the picker
+  const SUB = { '': 'Pick how to look: one page a Whilx system, or one page a customer project.',
+                systems: 'One page a Whilx system: its updates, test plans, performance and its logs.',
                 projects: 'One System Architecture page a project: its pages, its commits and the logs of its system.' };
   const esc = WX.esc;
   const initials = (t) => String(t || '?').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
@@ -157,10 +176,25 @@
   $('lgdX').onclick = () => $('lgd').close();
   $('lgd').addEventListener('close', () => { if (view === 'projects') draw(); });
 
+  const ICON = {
+    systems: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>',
+    projects: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>' };
+  function drawPicker() {
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    return `<div class="pick">
+      <button class="card pk" data-pick="systems"><span class="ic">${ICON.systems}</span><b>By system</b>
+        <p><span class="n">${plural(SYS.length, 'system')}</span> · each with its updates, test plans, performance and logs.</p>
+        <div class="chips">${SYS.map(x => `<span class="pill">${esc(x.id)}</span>`).join('')}</div><span class="go">Open →</span></button>
+      <button class="card pk" data-pick="projects"><span class="ic">${ICON.projects}</span><b>By project</b>
+        <p><span class="n">${plural(PROJ.length, 'project')}</span> · each with its System Architecture page, requirements, budget and commits.</p>
+        <div class="chips">${PROJ.map(p => `<span class="pill">${esc(p.title)}</span>`).join('')}</div><span class="go">Open →</span></button></div>`;
+  }
   function draw() {
     $('vSys').setAttribute('aria-pressed', view === 'systems'); $('vProj').setAttribute('aria-pressed', view === 'projects');
+    $('seg').hidden = !view; $('backRow').hidden = !view;
     $('sub').textContent = SUB[view];
-    $('list').innerHTML = view === 'systems' ? drawSystems() : drawProjects();
+    $('list').innerHTML = !view ? drawPicker() : view === 'systems' ? drawSystems() : drawProjects();
+    $('list').querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => setView(b.dataset.pick); });
     $('list').querySelectorAll('[data-logos]').forEach(b => { b.onclick = () => openEditor(b.dataset.logos); });
     const go = $('nGo');
     if (go) {
@@ -181,7 +215,9 @@
       };
     }
   }
-  function setView(v) { view = v; history.replaceState(null, '', v === 'projects' ? '?view=projects' : location.pathname); draw(); }
+  function setView(v) { view = v; history.pushState(null, '', v ? '?view=' + v : location.pathname); draw(); window.scrollTo(0, 0); }
+  window.addEventListener('popstate', () => { const v = new URLSearchParams(location.search).get('view'); view = ['systems', 'projects'].includes(v) ? v : ''; draw(); });
+  $('back').onclick = (e) => { e.preventDefault(); setView(''); };
   $('vSys').onclick = () => setView('systems'); $('vProj').onclick = () => setView('projects');
 
   WX.start('systems').then(async (me) => {

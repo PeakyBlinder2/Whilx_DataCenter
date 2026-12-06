@@ -115,6 +115,17 @@
   dialog.nd[open] { animation: ndin 200ms var(--ease); }
   @keyframes ndin { from { opacity: 0; transform: scale(.96); } }
   .nd form { padding: 20px 22px; display: grid; gap: 4px; }
+  /* 06.12 (Yuval): a plan opens clean, ✎ Edit turns the fields on; Delete is red with a trash can */
+  .btn.ico { display: inline-flex; align-items: center; gap: 6px; }
+  .btn.ico svg { width: 15px; height: 15px; flex: none; }
+  .btn.danger { background: var(--bad); color: #fff; box-shadow: 0 8px 18px -12px var(--bad); }
+  .btn.danger:hover { background: color-mix(in srgb, var(--bad) 86%, #000); color: #fff; }
+  #app.ro :is(.ed-top, .ed-ctx, .ed-grid) :is(input, select, textarea) { background: transparent; box-shadow: none; border-color: transparent; resize: none; cursor: default; }
+  #app.ro :is(.ed-ctx, .ed-grid) select { -webkit-appearance: none; appearance: none; padding-right: 7px; color: var(--text); opacity: 1; background-image: none; }
+  #app.ro :is(.ed-top, .ed-ctx, .ed-grid) ::placeholder { color: transparent; }
+  #app.ro .ed-title:hover { box-shadow: none; }
+  #app.ro .addrow, #app.ro .st .acts, #app.ro .st th:last-child, #app.ro #addDay, #app.ro #rmDay { display: none; }
+  #app.ro .twrap { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
   @media (max-width: 900px) { .ed-grid { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { .plcard, .plcard:hover { transform: none; } dialog.nd[open] { animation: none; } }
 </style>
