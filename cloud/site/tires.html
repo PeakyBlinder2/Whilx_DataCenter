@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-theme="whilx">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tire list · Engineering · Whilx Data Center</title><link rel="icon" href="/favicon.ico?v=2" type="image/x-icon">
+<link rel="stylesheet" href="/css/wx.css">
+<style>
+  .crumb { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  .crumb a { color: var(--muted); } .crumb a:hover { color: var(--text); }
+  table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .t td .btn { padding: 4px 10px; font-size: 12px; }
+  .miss { color: #d13b52; font-weight: 700; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <!-- tires.html (06.12): the tire list, moved here from the Logs page (Engineering > Mechanical). Every tire picker
+       (the Data Center, the dashboard, the log viewer, the Performance window) offers these. -->
+  <div class="crumb"><a href="/engineering.html">Engineering</a> › Mechanical › Tire list</div>
+  <div class="row"><h1 style="margin:0">Tire list</h1></div>
+  <p class="sub" style="margin-top:6px" id="lead">The tires listed so far, each with its volume. Every tire picker offers these.</p>
+  <section class="card">
+    <div class="tablewrap"><table class="t"><thead><tr><th>Size</th><th class="n">Volume</th><th class="n">Logs</th><th>Added</th><th></th></tr></thead>
+      <tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
+    <div class="row" style="margin-top:12px;align-items:flex-end">
+      <label class="f" style="flex:1;min-width:200px;margin:0"><span>New tire's size</span><input id="nSize" maxlength="60" placeholder="e.g. 315/80 R22.5"></label>
+      <label class="f" style="flex:0 0 8em;margin:0"><span>Volume, L</span><input id="nL" type="number" min="1" max="2000" step="0.5" inputmode="decimal"></label>
+      <button class="btn" id="add">Add tire</button><span class="muted" id="msg"></span>
+    </div>
+  </section>
+</main>
+<script src="/js/wx.js"></script>
+<script src="/js/eng.js"></script>
+<script>
+  const $ = (x) => document.getElementById(x);
+  const post = (u, b) => WX.api(u, { method: 'POST', body: JSON.stringify(b) });
+  let ME = {}, T = [];
+
+  async function load() {
+    T = (await WX.api('/api/tires')).tires || [];
+    const dev = !!ME.developer;
+    $('lead').textContent = 'The tires listed so far, each with its volume. Every tire picker offers these. '
+      + (dev ? 'Rename a tire, change its volume, or merge a duplicate into another: every log with it follows.'
+             : 'Anyone adds a tire; developers rename, change or merge them.');
+    $('rows').innerHTML = T.length ? T.map((t, i) => `<tr><td><b>${WX.esc(t.size)}</b></td>
+      <td class="n">${WX.num(t.tire_l, 1)} L</td><td class="n">${t.logs || 0}</td>
+      <td class="muted">${t.by ? WX.esc(t.by) + (t.at ? ' · ' + WX.when(t.at) : '') : 'from the logs'}</td>
+      <td style="white-space:nowrap;text-align:right">${dev ? `<button class="btn" data-edit="${i}">Edit</button> <button class="btn" data-merge="${i}"${T.length < 2 ? ' disabled' : ''}>Merge into…</button>` : ''}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="empty">No tire listed yet.</td></tr>';
+  }
+
+  $('rows').onclick = (e) => {                    // developers: rename / volume, or merge into another
+    const b = e.target.closest('[data-edit],[data-merge]');
+    if (!b) return;
+    const merge = b.dataset.merge !== undefined, t = T[+(merge ? b.dataset.merge : b.dataset.edit)];
+    const done = (r) => { WX.toast(`${merge ? 'Merged' : 'Saved'} · ${r.logs} log(s) now on ${r.size}`); return load(); };
+    if (merge) WXEng.ask(`Merge ${t.size} into…`, [{ k: 'into', label: `Its ${t.logs || 0} log(s) take this tire; ${t.size} leaves the list`,
+        value: '', options: T.filter(o => o.size !== t.size).map(o => [o.size, `${o.size} · ${+o.tire_l} L`]) }],
+      async (v) => done(await post('/api/tires/merge', { from: t.size, into: v.into })));
+    else WXEng.ask(`Edit ${t.size}`, [{ k: 'size', label: 'Size', value: t.size }, { k: 'L', label: 'Volume, L', value: +t.tire_l, type: 'number' }],
+      async (v) => done(await post('/api/tires/edit', { size: t.size, new_size: v.size, tire_l: v.L })));
+  };
+
+  $('add').onclick = async () => {
+    try {
+      const r = await post('/api/tires', { size: $('nSize').value, tire_l: $('nL').value });
+      $('msg').textContent = r.added ? `${r.size} · ${r.tire_l} L added.` : `${r.size} is already listed.`;
+      $('nSize').value = ''; $('nL').value = '';
+      await load();
+    } catch (x) { $('msg').innerHTML = `<span class="miss">${WX.esc(x.message || x)}</span>`; }
+  };
+
+  WX.start('engineering').then(async (me) => { ME = me; await load(); })
+    .catch(e => { $('rows').innerHTML = `<tr><td colspan="5" class="empty">${WX.esc(e.message || e)}</td></tr>`; });
+</script>
+</body>
+</html>

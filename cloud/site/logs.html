@@ -10,11 +10,6 @@
   .pen { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 2px 6px; margin-left: 4px; border-radius: 7px; }
   .pen:hover { background: var(--fill-2); color: var(--text); } .pen:active { transform: scale(0.94); }
   .cmp { display: inline-flex; align-items: center; white-space: nowrap; }
-  details.tires > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; }
-  details.tires > summary::-webkit-details-marker { display: none; }
-  details.tires > summary::after { content: '⌄'; margin-left: auto; color: var(--muted); transition: transform 160ms ease; }
-  details.tires[open] > summary::after { transform: rotate(180deg); }
-  .tires td .btn { padding: 4px 10px; font-size: 12px; }
   .cmp .pen { opacity: 0; transition: opacity 120ms ease; } tr:hover .cmp .pen, .cmp .pen:focus-visible { opacity: 1; }
   @media (hover: none) { .cmp .pen { opacity: 1; } }
 </style>
@@ -40,18 +35,6 @@
     <div id="upPrev" style="margin-top:12px"></div>
     <div class="muted" id="upMsg" style="margin-top:10px"></div>
   </section>
-  <details class="card tires" id="tiresCard" style="margin-bottom:16px">
-    <summary><h2 style="display:inline;margin:0">Tires</h2> <span class="muted" id="tiresCount"></span></summary>
-    <p class="muted" style="margin:10px 0 12px">The tires listed so far, each with its volume: every tire picker (here, the dashboard, the log viewer) offers these.
-      <span id="tiresWho"></span></p>
-    <div class="tablewrap"><table class="t"><thead><tr><th>Size</th><th class="n">Volume</th><th class="n">Logs</th><th>Added</th><th></th></tr></thead>
-      <tbody id="tiresRows"></tbody></table></div>
-    <div class="row" style="margin-top:12px;align-items:flex-end">
-      <label class="f" style="flex:1;min-width:200px;margin:0"><span>New tire's size</span><input id="tNewSize" maxlength="60" placeholder="e.g. 315/80 R22.5"></label>
-      <label class="f" style="flex:0 0 8em;margin:0"><span>Volume, L</span><input id="tNewL" type="number" min="1" max="2000" step="0.5" inputmode="decimal"></label>
-      <button class="btn" id="tAdd">Add tire</button><span class="muted" id="tMsg"></span>
-    </div>
-  </details>
   <section class="card" id="repCard" hidden style="margin-bottom:16px"><h2>Reports</h2>
     <p class="muted" style="margin-top:-6px">Analyses across several logs, with their graphs and conclusions. Click one to open it.</p>
     <div class="tablewrap"><table class="t"><thead><tr><th>Made</th><th>Report</th><th>Campaign</th><th class="n">Logs</th></tr></thead>
@@ -233,55 +216,11 @@
     } catch (e) { $('upMsg').textContent = 'Not uploaded: ' + e.message; $('upGo').disabled = false; }
   }
 
-  // ---------------------------------------------------------------- tires: the list (developers rename and merge)
+  // ---------------------------------------------------------------- tires: the upload's picker (the list itself: Engineering > Mechanical, tires.html)
   let upTire = null, TIRES = [], ME = {};
   async function loadTires() {
     TIRES = await WXPerf.tires();
-    $('tiresCount').textContent = `${TIRES.length} listed`;
-    const dev = ME.mode === 'developer';
-    $('tiresWho').textContent = dev ? 'Rename a tire, change its volume, or merge a duplicate into another: every log with it follows.'
-      : 'Anyone adds a tire; developers rename, change or merge them.';
-    $('tiresRows').innerHTML = TIRES.length ? TIRES.map((t, i) => `<tr><td><b>${WX.esc(t.size)}</b></td>
-      <td class="n">${WX.num(t.tire_l, 1)} L</td><td class="n">${t.logs || 0}</td>
-      <td class="muted">${t.by ? WX.esc(t.by) + (t.at ? ' · ' + WX.when(t.at) : '') : 'from the logs'}</td>
-      <td style="white-space:nowrap;text-align:right">${dev ? `<button class="btn" data-tedit="${i}">Edit</button> <button class="btn" data-tmerge="${i}"${TIRES.length < 2 ? ' disabled' : ''}>Merge into…</button>` : ''}</td></tr>`).join('')
-      : '<tr><td colspan="5" class="empty">No tire listed yet.</td></tr>';
     upTire = WXPerf.tireField($('upTire'), {}, TIRES);
-  }
-  function tireDialog(t, merge) {                         // developers: rename / volume, or merge into another
-    const d = document.createElement('dialog');
-    d.className = 'wxp-dlg';
-    d.innerHTML = `<form><h3>${merge ? 'Merge' : 'Edit'} ${WX.esc(t.size)}</h3>
-      <p>${merge ? `Its ${t.logs || 0} log(s) take the tire you pick; ${WX.esc(t.size)} leaves the list (a laptop sending it again reads as the new one).`
-                 : `Its ${t.logs || 0} log(s) follow the new size and volume.`}</p>
-      ${merge ? `<label>Into<select data-k="into">${TIRES.filter(o => o.size !== t.size).map(o => `<option value="${WX.esc(o.size)}">${WX.esc(o.size)} · ${+o.tire_l} L</option>`).join('')}</select></label>`
-              : `<label>Size<input data-k="size" maxlength="60" value="${WX.esc(t.size)}" required></label>
-                 <label>Volume, L<input data-k="L" type="number" min="1" max="2000" step="0.5" inputmode="decimal" value="${+t.tire_l}" required></label>`}
-      <div class="wxp-miss" data-k="err" style="font-size:12px;min-height:1em"></div>
-      <div class="row"><button class="btn" type="button" data-k="no">Cancel</button><button class="btn primary" type="submit">${merge ? 'Merge' : 'Save'}</button></div></form>`;
-    document.body.appendChild(d);
-    const k = (n) => d.querySelector(`[data-k="${n}"]`);
-    d.addEventListener('close', () => d.remove());
-    k('no').onclick = () => d.close();
-    d.querySelector('form').onsubmit = async (e) => {
-      e.preventDefault();
-      try {
-        const r = merge ? await WX.api('/api/tires/merge', { method: 'POST', body: JSON.stringify({ from: t.size, into: k('into').value }) })
-          : await WX.api('/api/tires/edit', { method: 'POST', body: JSON.stringify({ size: t.size, new_size: k('size').value, tire_l: k('L').value }) });
-        d.close();
-        WX.toast(`${merge ? 'Merged' : 'Saved'} · ${r.logs} log(s) now on ${r.size}`);
-        await loadTires(); await reload();
-      } catch (x) { k('err').textContent = (merge ? 'Not merged: ' : 'Not saved: ') + (x.message || x); }
-    };
-    d.showModal();
-  }
-  async function addTire() {
-    try {
-      const r = await WX.api('/api/tires', { method: 'POST', body: JSON.stringify({ size: $('tNewSize').value, tire_l: $('tNewL').value }) });
-      $('tMsg').textContent = r.added ? `${r.size} · ${r.tire_l} L added.` : `${r.size} is already listed.`;
-      $('tNewSize').value = ''; $('tNewL').value = '';
-      await loadTires();
-    } catch (x) { $('tMsg').innerHTML = `<span class="miss">${WX.esc(x.message || x)}</span>`; }
   }
 
   // ---------------------------------------------------------------- campaigns: the filter, the upload's picker
@@ -299,11 +238,6 @@
   WX.start('logs').then(async (me) => {
     ME = me;
     loadTires();
-    $('tAdd').onclick = addTire;
-    $('tiresRows').onclick = (e) => {
-      const b = e.target.closest('[data-tedit],[data-tmerge]');
-      if (b) tireDialog(TIRES[+(b.dataset.tedit ?? b.dataset.tmerge)], b.dataset.tmerge !== undefined);
-    };
     WX.api('/api/systems').then(({ systems }) => {
       WXPerf.mount($('perf'), { me, systems });
       for (const s of systems) $('upSys').insertAdjacentHTML('beforeend', `<option>${WX.esc(s.id)}</option>`);

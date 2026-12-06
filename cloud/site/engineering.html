@@ -41,7 +41,7 @@
 <script src="/js/eng.js"></script>
 <script>
   const $ = (x) => document.getElementById(x);
-  let ME, TREE;
+  let ME, TREE, TIRES = null;                       // TIRES: how many tires are listed (the Mechanical tile)
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
   function draw() {
@@ -50,9 +50,12 @@
       + (ed ? '' : ' Developers and Engineering edit it.');
     $('secs').innerHTML = WXEng.SECTIONS.map(S => {
       const sec = TREE.sections.find(s => s.id === S.id) || { folders: [] };
+      const tires = S.id === 'mechanical'            // the tire list lives here (tires.html), always first in Mechanical
+        ? `<div class="fold"><h3>Tires</h3><div class="tiles"><a class="tile" href="/tires.html"><b>Tire list</b>
+            <span>${TIRES == null ? 'Sizes and volumes' : plural(TIRES, 'tire') + ' listed'}</span></a></div></div>` : '';
       return `<section class="card sec"><div class="sechead"><div><h2><span class="ic" aria-hidden="true">${S.icon}</span>${S.name}</h2>
         <div class="about">${WX.esc(S.about)}</div></div><span class="space"></span>
-        ${ed ? `<button class="btn small" data-newf="${S.id}">+ Folder</button>` : ''}</div>
+        ${ed ? `<button class="btn small" data-newf="${S.id}">+ Folder</button>` : ''}</div>${tires}
         ${sec.folders.length ? sec.folders.map(f => `<div class="fold"><h3>${f.kind === 'compressors' ? '⚡ ' : ''}${WX.esc(f.name)}
             <span class="n">${plural(f.pages.length, 'page')}</span>
             ${ed ? `<button class="link" data-renf="${f.id}" title="Rename the folder">Rename</button>` : ''}
@@ -60,11 +63,14 @@
           <div class="tiles">${f.pages.map(p => `<a class="tile" href="/eng.html?id=${p.id}"><b>${WX.esc(p.name)}</b>
               <span>${f.kind === 'compressors' ? (p.points ? plural(p.points, 'test point') : 'No current measured yet') : (p.edited_at ? 'Edited ' + WX.when(p.edited_at) : '')}</span></a>`).join('')}
             ${ed ? `<button class="tile add" data-newp="${f.id}" data-kind="${f.kind}">+ ${f.kind === 'compressors' ? 'Compressor' : 'Page'}</button>` : ''}</div></div>`).join('')
-          : '<div class="empty2">Nothing here yet.</div>'}</section>`;
+          : tires ? '' : '<div class="empty2">Nothing here yet.</div>'}</section>`;
     }).join('');
   }
 
-  async function load() { TREE = await WX.api('/api/eng'); draw(); }
+  async function load() {
+    TREE = await WX.api('/api/eng'); draw();
+    WX.api('/api/tires').then(j => { TIRES = (j.tires || []).length; draw(); }).catch(() => {});
+  }
   const post = (u, b, m = 'POST') => WX.api(u, { method: m, body: JSON.stringify(b) });
 
   $('secs').onclick = (e) => {

@@ -9,7 +9,7 @@
 (function () {
   const SECTIONS = [
     { id: 'electrical', name: 'Electrical', icon: '⚡', about: 'Compressors, boards, wiring, power' },
-    { id: 'mechanical', name: 'Mechanical', icon: '⚙', about: 'Housings, mounts, parts' },
+    { id: 'mechanical', name: 'Mechanical', icon: '⚙', about: 'Tires, housings, mounts, parts' },
     { id: 'pneumatics', name: 'Pneumatics', icon: '◎', about: 'Valves, lines, fittings' },
   ];
   const canEdit = (me) => !!me && (me.developer || me.grp === 'Engineering');
