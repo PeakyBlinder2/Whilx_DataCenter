@@ -5,7 +5,7 @@
 // ANTHROPIC_API_KEY (wrangler secret put ANTHROPIC_API_KEY); without it the box says so.
 import Anthropic from "@anthropic-ai/sdk";
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-haiku-5-5";   // Yuval 06.12: Haiku, low effort only
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const cut = (s: any, n: number) => { s = String(s ?? "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
@@ -79,12 +79,10 @@ export async function ask(req: Request, db: D1Database, key: string | undefined,
   const index = await context(db);
   const client = new Anthropic({ apiKey: key });
   try {
-    const r = await client.beta.messages.create({
+    const r = await client.messages.create({
       model: MODEL,
       max_tokens: 4000,
-      output_config: { effort: "low" },           // index lookups and short analyses: quick answers
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",                        // a declined request is re-run on a fallback model
+      output_config: { effort: "low" },           // always low (Yuval)
       system: [
         { type: "text", text: SYSTEM },
         { type: "text", text: "# Data Center index\n" + index, cache_control: { type: "ephemeral" } },   // follow-ups read it from the cache
