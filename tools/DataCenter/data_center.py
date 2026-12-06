@@ -413,7 +413,7 @@ def _shell(title, active, body, data, script):
                                   ("perf", "/performance", "Performance")))
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>{html.escape(title)}</title><style>{CSS}</style></head><body>'
+            f'<title>{html.escape(title)}</title><link rel="icon" href="/favicon.ico?v=2" type="image/x-icon"><style>{CSS}</style></head><body>'
             f'<nav class="top"><div class="wrap"><b>Whilx Data Center</b>{nav}</div></nav><main class="wrap">{body}</main>'
             f'<footer>Whilx Inc. · Data Center · {dt.date.today():%d.%m.%Y}</footer>'
             f'<script>const D = {blob};</script><script>{_ts_js()}</script><script>{COMMON_JS}{script}</script></body></html>')
@@ -825,6 +825,8 @@ def serve(port=PORT, open_browser=True):
             try:
                 if u.path == "/api/hello":
                     return self._json(dict(app=APP))
+                if u.path == "/favicon.ico":              # the Whilx mark, on every page's tab
+                    return self._send((HERE / "favicon.ico").read_bytes(), "image/x-icon")
                 if u.path == "/api/logs":
                     return self._json(load_index())
                 if u.path == "/api/scan":
