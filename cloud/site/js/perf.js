@@ -25,6 +25,7 @@
   padding: 7px 14px; border-radius: 9px; cursor: pointer; transition: background-color 160ms var(--wxp-ease), color 160ms var(--wxp-ease); }
 .wxp-seg button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .wxp-psi { position: relative; display: inline-flex; align-items: center; }
+.wxp-psi[hidden] { display: none; }
 .wxp-psi input { width: 6.6em; padding-right: 38px; font-variant-numeric: tabular-nums; font-weight: 600; }
 .wxp-psi span { position: absolute; right: 11px; font-size: 11px; font-weight: 700; color: var(--text-3); pointer-events: none; }
 .wxp-arrow { color: var(--text-3); font-weight: 700; }
@@ -101,6 +102,19 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
     return `${m}:${String(v % 60).padStart(2, '0')}<small>min</small>`;
   }
   const plain = (s) => time(s).replace(/<[^>]+>/g, ' ').trim();
+  const CUSTOM = '__custom_l__';
+  const median = (xs) => { const s = xs.slice().sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+  // A run's time made comparable: for the whole asked range (span, PSI), at the run's own average rate over the part it
+  // was read on, and, when a tire T {L} is asked, on that tire: the rate in PSI*L/min holds, so the time scales with the
+  // volume. -> {t [s], rate [PSI/min], part, scaled}, or null (no volume to scale from).
+  function comparable(r, span, T) {
+    const read = Math.abs(r.to - r.from);
+    if (!(read > 0) || !(r.secs > 0)) return null;
+    let t = r.secs * span / read, rate = read / r.secs * 60;
+    const scaled = !!T && !(Math.abs(T.L - r.tire_l) < 0.05);
+    if (T) { if (!(r.tire_l > 0)) return null; t *= T.L / r.tire_l; rate *= r.tire_l / T.L; }
+    return { t, rate, part: Math.abs(read - span) > 0.01, scaled };
+  }
 
   function mount(el, opt) {
     if (!styled) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); styled = true; }
@@ -115,10 +129,36 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
         <label class="wxp-psi"><input data-k="from" type="number" step="0.5" inputmode="decimal" placeholder="From" aria-label="From, PSI" required><span>PSI</span></label>
         <span class="wxp-arrow">→</span>
         <label class="wxp-psi"><input data-k="to" type="number" step="0.5" inputmode="decimal" placeholder="To" aria-label="To, PSI" required><span>PSI</span></label>
+        <select data-k="tire" aria-label="Tire" title="The tire the times are for: each run's own, or one tire (time scales with the volume)"><option value="">Tire as logged</option></select>
+        <label class="wxp-psi" data-k="cl" hidden><input data-k="custom" type="number" min="1" max="2000" step="0.5" inputmode="decimal" placeholder="Volume" aria-label="Custom tire volume, litres"><span>L</span></label>
         <button class="btn primary" type="submit">Find</button></form><div data-k="out"></div>`;
     const q = (k) => el.querySelector(`[data-k="${k}"]`), out = q('out');
     if (saved.from != null) q('from').value = saved.from;
     if (saved.to != null) q('to').value = saved.to;
+    // the tire the times are for: '' = each run's own, a tire of the list, or a custom volume (CUSTOM)
+    let tires = [];
+    if (saved.tl) q('custom').value = saved.tl;
+    function fillTires() {
+      const s = q('tire'), want = saved.tire || '';
+      s.innerHTML = '<option value="">Tire as logged</option>'
+        + tires.map(t => `<option value="${E(t.size)}">${E(t.size)} · ${+t.tire_l} L</option>`).join('')
+        + `<option value="${CUSTOM}">Custom volume…</option>`;
+      s.value = want === CUSTOM || tires.some(t => t.size === want) ? want : '';
+      q('cl').hidden = s.value !== CUSTOM;
+    }
+    function asked() {                         // -> {L, label} or null (each run's own tire)
+      const v = q('tire').value;
+      if (v === CUSTOM) { const L = Number(q('custom').value); return L >= 1 && L <= 2000 ? { L, label: `${L} L` } : null; }
+      const t = tires.find(x => x.size === v);
+      return t ? { L: +t.tire_l, label: `${t.size} · ${+t.tire_l} L` } : null;
+    }
+    function keep() {
+      try { localStorage.setItem('wx_perf_ask', JSON.stringify(saved = { ...saved, kind, from: q('from').value, to: q('to').value,
+        sys: systems ? q('sys').value : saved.sys, tire: q('tire').value, tl: q('custom').value })); } catch (e) { /* not kept */ }
+    }
+    q('tire').onchange = () => { q('cl').hidden = q('tire').value !== CUSTOM; if (q('tire').value === CUSTOM) q('custom').focus(); keep(); if (last) draw(); };
+    q('custom').oninput = () => { keep(); if (last) draw(); };
+    if (!opt.editOnly) tireNames().then(t => { tires = t.filter(x => x.size && x.tire_l > 0); fillTires(); if (last) draw(); });
     if (systems && saved.sys && systems.some(s => s.id === saved.sys)) q('sys').value = saved.sys;
     const seg = () => el.querySelectorAll('.wxp-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
     seg();
@@ -134,17 +174,19 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
 
     // One run a row, one detail a column: its time (bold, a bar against the slowest), when, which log, unit, tire,
     // the unit's temperature, what it really performed and in how long, the part it was read on, its rate.
-    function table(rows, a, b, part) {
-      const top = part ? 0 : Math.max(0, ...rows.map(x => x.secs));
-      const read = (r) => part || Math.abs(r.from - a) > 0.01 || Math.abs(r.to - b) > 0.01;
-      const anyRead = rows.some(read);
+    // rows carry .c (comparable(): the time for the asked range on the asked tire); top: the slowest of both tables
+    function table(rows, a, b, T, top) {
+      const measured = (r) => { const w = [];
+        if (!r.c || r.c.part) w.push(`over ${psi(r.from)} → ${psi(r.to)}`);
+        if (r.c && r.c.scaled) w.push(`on ${Math.round(r.tire_l)} L`);
+        return w.length ? `<span class="wxp-sub">measured ${plain(r.secs)} ${w.join(' ')}</span>` : ''; };
       return `<div class="wxp-wrap"><table class="wxp-t"><thead><tr>
-          <th>${part ? 'Time for its part' : `Time ${psi(a)} → ${psi(b)}`}</th>${anyRead ? '<th>Part read</th>' : ''}
+          <th>Time ${psi(a)} → ${psi(b)}${T ? ` · ${E(T.label)}` : ''}</th>
           <th>Date</th><th>Start</th><th>Log</th><th>Unit</th><th>Tire</th><th class="n">Volume</th><th class="n">Unit °C</th>
-          <th>Performed</th><th class="n">Run time</th><th class="n">PSI/min</th>${canEdit ? '<th></th>' : ''}</tr></thead><tbody>
+          <th>Performed</th><th class="n">Run time</th><th class="n" title="Average rate over the part read${T ? ', on the asked tire' : ''}">PSI/min here</th>${canEdit ? '<th></th>' : ''}</tr></thead><tbody>
         ${rows.map(r => `<tr data-log="${E(r.log_id)}" title="Open the log">
-          <td><span class="wxp-time">${time(r.secs)}</span>${top ? `<div class="wxp-bar"><i style="width:${Math.max(4, Math.round(r.secs / top * 100))}%"></i></div>` : ''}</td>
-          ${anyRead ? `<td>${read(r) ? `${psi(r.from)} → ${psi(r.to)}` : ''}</td>` : ''}
+          ${r.c ? `<td><span class="wxp-time">${time(r.c.t)}</span>${top ? `<div class="wxp-bar"><i style="width:${Math.max(4, Math.round(r.c.t / top * 100))}%"></i></div>` : ''}${measured(r)}</td>`
+            : `<td class="wxp-misscell"><span class="wxp-miss">volume missing</span>${measured(r)}</td>`}
           <td>${E(r.date)}</td><td>${E((r.at || '').slice(0, 5))}</td>
           <td class="log">${E(r.log)}</td>
           <td>${E(r.unit_name || r.unit)}${r.unit_name && r.unit_name !== r.unit ? `<span class="wxp-sub">${E(r.unit)}</span>` : ''}</td>
@@ -152,7 +194,7 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
           ${r.tire_l ? `<td class="n">${Math.round(r.tire_l)} L</td>` : `<td class="n wxp-misscell"><span class="wxp-miss">missing</span></td>`}
           <td class="n">${WX.num(r.temp, 1)}</td>
           <td>${psi(r.p0)} → ${psi(r.p1)} PSI</td><td class="n">${plain(r.flow)}</td>
-          <td class="n"><b>${WX.num(r.psi_min, 1)}</b></td>
+          <td class="n"><b>${WX.num(r.c ? r.c.rate : r.psi_min, 1)}</b></td>
           ${canEdit ? `<td class="n"><button class="wxp-edit" type="button" data-edit="${E(r.log_id)}" title="Edit the log's name, purpose and tire" aria-label="Edit log specs">✎</button></td>` : ''}
         </tr>`).join('')}</tbody></table></div>`;
     }
@@ -160,7 +202,7 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
     async function find() {
       const sys = systems ? q('sys').value : opt.system, from = q('from').value, to = q('to').value;
       if (!sys || from === '' || to === '') return;
-      try { localStorage.setItem('wx_perf_ask', JSON.stringify({ kind, from, to, sys })); } catch (e) { /* not kept */ }
+      keep();
       let r;
       try { r = await WX.api(`/api/systems/${encodeURIComponent(sys)}/runs?kind=${kind}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`); }
       catch (x) { out.innerHTML = `<div class="wxp-empty">${E(x.message || x)}</div>`; return; }
@@ -169,16 +211,29 @@ dialog.wxp-dlg::backdrop { background: rgba(0,0,0,.28); }
     }
 
     function draw() {
-      const r = last, s = r.summary;
-      let h = s.runs
-        ? `<div class="wxp-head"><span class="wxp-big">${time(s.median_s)}</span>
-             <span class="muted">${s.runs > 1 ? 'median' : 'took'} for ${psi(r.from)} → ${psi(r.to)} PSI · ${plural(s.runs, 'run')} in ${plural(s.logs, 'log')}${s.runs > 1 ? ` · fastest ${plain(s.min_s)}, slowest ${plain(s.max_s)}` : ''}</span></div>
-           <div class="wxp-sec"><h3>Went all the way</h3><span>${plural(s.runs, 'run')}</span></div>${table(r.full, r.from, r.to, false)}`
-        : `<div class="wxp-empty">No logged ${r.kind} of ${E(r.system)} went all the way from ${psi(r.from)} to ${psi(r.to)} PSI.</div>`;
-      if (r.partial.length)
-        h += `<div class="wxp-part"><div class="wxp-sec"><h3>Covers part of it</h3><span>${plural(r.partial.length, 'run')} · the time is for the part each one covers</span></div>
-          ${table(r.partial, r.from, r.to, true)}</div>`;
-      h += `<p class="wxp-note">Read off each run's own pressure curve. A run counts as going all the way when it stopped within ${r.slack_psi} PSI of a level; a partial run covers at least ${r.partial_min.psi} PSI or ${Math.round(r.partial_min.frac * 100)} % of the range (first guesses). Only units whose system is set are here.</p>`;
+      const r = last, T = asked(), span = Math.abs(r.to - r.from), on = T ? ` on ${E(T.label)}` : '';
+      const withC = (x) => ({ ...x, c: comparable(x, span, T) });
+      const full = r.full.map(withC), part = r.partial.map(withC);
+      const ft = full.filter(x => x.c).map(x => x.c.t), pt = part.filter(x => x.c).map(x => x.c.t), all = [...ft, ...pt];
+      const top = Math.max(0, ...all), lo = Math.min(...all), hi = Math.max(...all);
+      const spread = (xs) => xs.length > 1 ? ` · fastest ${plain(Math.min(...xs))}, slowest ${plain(Math.max(...xs))}` : '';
+      let h;
+      if (ft.length) {
+        const logs = new Set(full.filter(x => x.c).map(x => x.log_id)).size;
+        h = `<div class="wxp-head"><span class="wxp-big">${time(median(ft))}</span>
+             <span class="muted">${ft.length > 1 ? 'median' : 'took'} for ${psi(r.from)} → ${psi(r.to)} PSI${on} · ${plural(ft.length, 'run')} in ${plural(logs, 'log')}${spread(ft)}</span>
+             ${pt.length ? `<span class="muted">· all ${all.length} runs, ${pt.length} extrapolated: median ${plain(median(all))}, ${plain(lo)} to ${plain(hi)}</span>` : ''}</div>`;
+      } else if (pt.length) {
+        h = `<div class="wxp-head"><span class="wxp-big">${time(median(pt))}</span>
+             <span class="muted">extrapolated ${pt.length > 1 ? 'median ' : ''}for ${psi(r.from)} → ${psi(r.to)} PSI${on} · ${plural(pt.length, 'run')} that covered part of it${spread(pt)}</span></div>`;
+      } else h = `<div class="wxp-empty">${full.length || part.length ? `No run here has a tire volume to scale to ${E(T ? T.label : '')}: fill it in with ✎.`
+        : `No logged ${r.kind} of ${E(r.system)} went from ${psi(r.from)} to ${psi(r.to)} PSI.`}</div>`;
+      if (full.length)
+        h += `<div class="wxp-sec"><h3>Went all the way</h3><span>${plural(full.length, 'run')}</span></div>${table(full, r.from, r.to, T, top)}`;
+      if (part.length)
+        h += `<div class="wxp-part"><div class="wxp-sec"><h3>Covers part of it</h3><span>${plural(part.length, 'run')} · extrapolated to ${psi(r.from)} → ${psi(r.to)} at each run's own rate over the part it covers</span></div>
+          ${table(part, r.from, r.to, T, top)}</div>`;
+      h += `<p class="wxp-note">Read off each run's own pressure curve. A run counts as going all the way when it stopped within ${r.slack_psi} PSI of a level; a partial run covers at least ${r.partial_min.psi} PSI or ${Math.round(r.partial_min.frac * 100)} % of the range (first guesses), and its time is extrapolated at its average rate over that part. A tire other than the logged one scales the time by its volume (the rate in PSI·L/min holds). Only units whose system is set are here.</p>`;
       out.innerHTML = `<div class="wxp-out">${h}</div>`;
       out.querySelectorAll('tr[data-log]').forEach(d => d.onclick = (e) => {
         const ed = e.target.closest('[data-edit]');
