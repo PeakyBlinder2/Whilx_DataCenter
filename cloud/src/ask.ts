@@ -28,7 +28,8 @@ Do not sign answers with any name.`;
 // The index, as text: one line per thing, newest first
 async function context(db: D1Database): Promise<string> {
   const q = async (sql: string) => ((await db.prepare(sql).all()).results || []) as any[];
-  const [logs, systems, projects, plans, reports, commits] = await Promise.all([
+  const [total, logs, systems, projects, plans, reports, commits] = await Promise.all([
+    q("SELECT COUNT(*) AS n FROM logs"),
     q("SELECT id, row, uploaded, by, systems FROM logs ORDER BY id DESC LIMIT 300"),
     q("SELECT id, kind, vehicle, updates, compressor, count FROM systems ORDER BY id"),
     q("SELECT id, title, system, head_msg, head_by, head_at, commits, reqs, budget FROM projects ORDER BY title"),
@@ -37,7 +38,9 @@ async function context(db: D1Database): Promise<string> {
     q("SELECT page, at, by, msg FROM page_commits ORDER BY id DESC LIMIT 30"),
   ]);
   const L: string[] = [];
-  L.push(`## Logs (${logs.length} newest; id | date start | name | type | campaign | systems | units | inflate PSI/min | deflate PSI/min | uploaded by | purpose)`);
+  const n = Number(total[0]?.n || 0);
+  L.push(`The Data Center holds ${n} logs in all; ${logs.length === n ? "every one is listed below" : `the ${logs.length} newest are listed below`}.`);
+  L.push(`## Logs (id | date start | name | type | campaign | systems | units | inflate PSI/min | deflate PSI/min | uploaded by | purpose)`);
   for (const x of logs) {
     let r: any = {};
     try { r = JSON.parse(x.row || "{}"); } catch { /* keep empty */ }
