@@ -213,3 +213,13 @@ CREATE TABLE IF NOT EXISTS reports (
   uploaded TEXT NOT NULL,
   size     INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS chats (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  name     TEXT NOT NULL,                        -- who asked (people.name); each person sees only their own
+  title    TEXT NOT NULL DEFAULT '',             -- the first question
+  mode     TEXT NOT NULL DEFAULT 'chat',         -- chat (Haiku, low) | report (Sonnet 5.5, medium; guided questions first)
+  turns    TEXT NOT NULL DEFAULT '[]',           -- JSON [{q, a, mode, at}], the last 40
+  created  TEXT NOT NULL,
+  updated  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS chats_name ON chats (name, updated);

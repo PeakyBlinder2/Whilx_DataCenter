@@ -5,7 +5,8 @@
 // ANTHROPIC_API_KEY (wrangler secret put ANTHROPIC_API_KEY); without it the box says so.
 import Anthropic from "@anthropic-ai/sdk";
 
-const MODEL = "claude-haiku-5-5";   // Yuval 06.12: Haiku, low effort only
+const MODEL = "claude-haiku-5-5";          // Yuval 06.12: questions on Haiku, low effort only
+const REPORT_MODEL = "claude-sonnet-5-5";  // Yuval 06.12: a report or an analysis on Sonnet 5.5, medium effort
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const cut = (s: any, n: number) => { s = String(s ?? "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
@@ -25,8 +26,30 @@ system, project, plan or report you name, with these paths only:
   plan: /planner.html?id=<plan id>   report: /reports/<report id>   all logs: /logs.html
 Do not sign answers with any name.`;
 
+// Haiku's chat: an analysis or report request is handed over, not answered
+const ROUTE = `
+
+If the person asks for a report or an analysis that needs computing across logs or runs (trends, correlations, comparisons,
+"make a report about ..."), do not answer it: reply with exactly the one word REPORT and nothing else.`;
+
+// Sonnet's report chat: guided questions first, then the report
+const REPORT = `
+
+You are in report mode: the person wants an analysis or a report. Work in two steps.
+1. Before writing anything, ask guided questions in one short message: 2 to 5 numbered questions, each with suggested answers
+   in brackets and your default marked, about what is still open: which logs (campaign, system, dates, units), which runs
+   (inflate, deflate, pressure range), which variables and how to group them, what to leave out, and how the result should look.
+   End with: "Answer what you like, or say go to use the defaults."
+2. Once the person has answered (or said go), write the report in markdown: a title; Scope (the logs and runs used, with links);
+   Method (what was computed and how); Results (tables with the numbers, computed from the rows in the index; give counts and
+   ranges, and a simple linear fit with its slope and R squared when asking how one value changes with another); Findings
+   (short, numbered); Limits (too few points, missing values, outliers); Next steps. Use only the data in the index and say
+   when it is too thin to conclude. No person's name anywhere in the report; end with the line
+   "Whilx Inc. · Data Center report · <today's date>".
+After the report, answer follow-ups in the same way (a new report: guided questions first).`;
+
 // The index, as text: one line per thing, newest first
-async function context(db: D1Database): Promise<string> {
+async function context(db: D1Database, runs = false): Promise<string> {
   const q = async (sql: string) => ((await db.prepare(sql).all()).results || []) as any[];
   const [total, logs, systems, projects, plans, reports, commits] = await Promise.all([
     q("SELECT COUNT(*) AS n FROM logs"),
@@ -65,9 +88,39 @@ async function context(db: D1Database): Promise<string> {
   for (const p of plans) L.push([p.id, cut(p.title, 80), p.system, p.project, p.edited_by, (p.edited_at || "").slice(0, 16)].join(" | "));
   L.push("", "## Reports (id | title | campaign | system | made | summary)");
   for (const r of reports) L.push([r.id, cut(r.title, 80), r.campaign, r.system, (r.made || "").slice(0, 16), cut(r.summary, 300)].join(" | "));
+  if (runs) {   // report mode: every inflate and deflate measured (src/index.ts ingest), without its curve
+    const rr = await q("SELECT log_id, unit, n, system, kind, date, at, tire, tire_l, p0, p1, temp, temp1, flow, rate FROM runs ORDER BY log_id DESC, unit, n");
+    L.push("", `## Runs (${rr.length}: every inflate and deflate; log id | unit | n | system | kind | date | time | tire | tire L | PSI start | PSI end | unit °C start | unit °C end | flow s | PSI/min)`);
+    for (const r of rr) L.push([r.log_id, r.unit, r.n, r.system, r.kind, r.date, r.at, r.tire, num(r.tire_l, 0), num(r.p0, 1), num(r.p1, 1),
+      num(r.temp, 1), num(r.temp1, 1), num(r.flow, 1), num(r.rate, 3)].join(" | "));
+  }
   L.push("", "## Latest changes to system pages, test plans and project requirements (page | at | by | what)");
   for (const c of commits) L.push([c.page, (c.at || "").slice(0, 16), c.by, cut(c.msg, 160)].join(" | "));
   return L.join("\n");
+}
+
+type Turn = { q: string; a: string; mode: "chat" | "report"; at: string };
+
+// One call to Claude: the mode's model and effort, the mode's instructions, the index as one cached block
+async function call(client: Anthropic, mode: "chat" | "report", index: string, turns: Turn[], question: string, who: string): Promise<string> {
+  const history = turns.slice(mode === "report" ? -10 : -6)
+    .flatMap((t) => [{ role: "user" as const, content: t.q }, { role: "assistant" as const, content: t.a }]);
+  const params: any = {
+    model: mode === "report" ? REPORT_MODEL : MODEL,
+    max_tokens: mode === "report" ? 16000 : 4000,
+    output_config: { effort: mode === "report" ? "medium" : "low" },
+    system: [
+      { type: "text", text: SYSTEM + (mode === "report" ? REPORT : ROUTE) },
+      { type: "text", text: "# Data Center index\n" + index, cache_control: { type: "ephemeral" } },   // follow-ups read it from the cache
+    ],
+    messages: [...history, { role: "user", content: `${question}\n\n(asked by ${who}, ${new Date().toISOString().slice(0, 16)} UTC)` }],
+  };
+  const r: any = mode === "report"
+    // Sonnet 5.5: a declined request is re-run on a fallback model the API picks
+    ? await client.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" })
+    : await client.messages.create(params);
+  if (r.stop_reason === "refusal") return "I can't help with that one. Try asking it another way.";
+  return r.content.map((c: any) => (c.type === "text" ? c.text : "")).join("").trim() || "No answer came back. Try again.";
 }
 
 export async function ask(req: Request, db: D1Database, key: string | undefined, who: string): Promise<Response> {
@@ -75,26 +128,25 @@ export async function ask(req: Request, db: D1Database, key: string | undefined,
   const b = (await req.json().catch(() => ({}))) as any;
   const question = String(b.question || "").trim().slice(0, 2000);
   if (!question) return json({ error: "Write a question first." }, 400);
-  const history = (Array.isArray(b.history) ? b.history : []).slice(-6)
-    .filter((h: any) => h && typeof h.q === "string" && typeof h.a === "string")
-    .flatMap((h: any) => [{ role: "user" as const, content: h.q.slice(0, 2000) }, { role: "assistant" as const, content: h.a.slice(0, 8000) }]);
+  // the chat it belongs to (the asker's own), or a new one
+  const row: any = b.chat ? await db.prepare("SELECT * FROM chats WHERE id = ? AND name = ?").bind(Number(b.chat), who).first() : null;
+  const turns: Turn[] = row ? JSON.parse(row.turns || "[]") : [];
+  let mode: "chat" | "report" = row?.mode === "report" ? "report" : "chat";
 
-  const index = await context(db);
   const client = new Anthropic({ apiKey: key });
   try {
-    const r = await client.messages.create({
-      model: MODEL,
-      max_tokens: 4000,
-      output_config: { effort: "low" },           // always low (Yuval)
-      system: [
-        { type: "text", text: SYSTEM },
-        { type: "text", text: "# Data Center index\n" + index, cache_control: { type: "ephemeral" } },   // follow-ups read it from the cache
-      ],
-      messages: [...history, { role: "user", content: `${question}\n\n(asked by ${who}, ${new Date().toISOString().slice(0, 16)} UTC)` }],
-    } as any);
-    if (r.stop_reason === "refusal") return json({ answer: "I can't help with that one. Try asking it another way." });
-    const answer = r.content.map((c: any) => (c.type === "text" ? c.text : "")).join("").trim();
-    return json({ answer: answer || "No answer came back. Try again." });
+    let answer = await call(client, mode, await context(db, mode === "report"), turns, question, who);
+    if (mode === "chat" && /^\W*REPORT\W*$/.test(answer)) {   // Haiku saw an analysis request: Sonnet takes the chat from here
+      mode = "report";
+      answer = await call(client, mode, await context(db, true), turns, question, who);
+    }
+    turns.push({ q: question, a: answer, mode, at: new Date().toISOString().slice(0, 19) });
+    const t = new Date().toISOString().slice(0, 19);
+    let id = row?.id;
+    if (row) await db.prepare("UPDATE chats SET mode = ?, turns = ?, updated = ? WHERE id = ?").bind(mode, JSON.stringify(turns.slice(-40)), t, row.id).run();
+    else id = Number((await db.prepare("INSERT INTO chats (name, title, mode, turns, created, updated) VALUES (?,?,?,?,?,?)")
+      .bind(who, question.replace(/\s+/g, " ").slice(0, 100), mode, JSON.stringify(turns), t, t).run()).meta.last_row_id);
+    return json({ answer, chat: id, mode });
   } catch (e: any) {
     const status = e instanceof Anthropic.RateLimitError ? 429 : 502;
     const msg = e instanceof Anthropic.AuthenticationError ? "The assistant's API key was refused: check ANTHROPIC_API_KEY."
@@ -102,4 +154,10 @@ export async function ask(req: Request, db: D1Database, key: string | undefined,
       : "The assistant could not answer: " + String(e?.message || e).slice(0, 200);
     return json({ error: msg }, status);
   }
+}
+
+// GET /api/chats: the asker's last chats, newest first (the home page shows them folded)
+export async function chats(db: D1Database, who: string): Promise<Response> {
+  const { results } = await db.prepare("SELECT id, title, mode, turns, created, updated FROM chats WHERE name = ? ORDER BY updated DESC LIMIT 8").bind(who).all();
+  return json({ chats: (results as any[]).map((c) => ({ ...c, turns: JSON.parse(c.turns || "[]"), updated: c.updated + "Z", created: c.created + "Z" })) });
 }

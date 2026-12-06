@@ -61,6 +61,19 @@
   .qa .a th, .qa .a td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--line); }
   .qa .a code { font-size: 13px; padding: 1px 5px; border-radius: 6px; background: var(--fill-2); }
   .qa .a.wait { color: var(--muted); }
+  .qa .a h3 { margin: 12px 0 6px; font-size: 17px; } .qa .a h4 { margin: 10px 0 4px; font-size: 15px; } .qa .a h3:first-child { margin-top: 0; }
+  .qa .a hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
+  #askPast:not(:empty) { margin-top: 20px; display: grid; gap: 8px; }
+  .ph { margin: 0 0 2px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .pc { border-radius: 14px; background: var(--fill); }
+  .pc > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+  .pc > summary::-webkit-details-marker { display: none; }
+  .pc > summary::before { content: '›'; color: var(--muted); font-weight: 700; transition: transform 160ms var(--ease); }
+  .pc[open] > summary::before { transform: rotate(90deg); }
+  .pc > summary b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .pc > summary .muted { font-size: 13px; white-space: nowrap; }
+  .pcb { display: grid; gap: 12px; padding: 0 16px 14px; }
+  .pcb .qa .a { background: var(--card); }
   .qa .a.err { color: var(--bad); }
   @media (max-width: 820px) { .hero { grid-template-columns: 1fr; padding: 24px; } .wheel { width: 220px; height: 220px; margin: 0 auto; } .word { font-size: 56px; } }
 </style>
@@ -97,15 +110,16 @@
 
   <section class="card ask" aria-labelledby="askH">
     <div class="ask-h"><span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>
-      <h2 id="askH">Ask the Data Center</h2><span class="space"></span><button class="btn" id="askClear" hidden>New chat</button></div>
+      <h2 id="askH">Ask the Data Center</h2><span class="pill acc" id="askMode" hidden title="A report: Claude Sonnet 5.5 asks a few questions first, then writes it">Report mode</span><span class="space"></span><button class="btn" id="askClear" hidden>New chat</button></div>
     <div class="ask-in"><textarea id="askQ" placeholder="Ask about logs, a system or a project, or what changed lately…" aria-label="Your question"></textarea>
       <button class="btn primary" id="askGo">Ask</button></div>
     <div class="chips">
-      <button class="chip" data-q="Compare the inflate and deflate rates of this week's logs, system by system, and point out anything unusual.">Logs analysis</button>
+      <button class="chip" data-q="Make a report about how PSI/min changes with the logged unit temperature.">Logs analysis</button>
       <button class="chip" data-q="Give me a short status of each project: its system, its last change, and its requirements.">System or project</button>
       <button class="chip" data-q="What changed in the Data Center in the last few days? New logs, system updates, plans and project changes.">Last updates</button>
     </div>
     <div class="thread" id="askT" aria-live="polite"></div>
+    <div id="askPast"></div>
   </section>
 
   <div class="grid" id="stats" style="margin-bottom:18px"></div>
@@ -121,8 +135,10 @@
   const w = document.querySelector('.word');
   w.innerHTML = [...'Whilx'].map((c, i) => `<span class="${c === 'x' ? 'a' : ''}" style="animation-delay:${80 + i * 70}ms">${c}</span>`).join('');
 
-  // ---- the assistant: POST /api/ask; the last 6 exchanges go back with each question
-  const HIST = [], esc = WX.esc;
+  // ---- the assistant: POST /api/ask {question, chat}. Questions go to Haiku; a report or analysis request turns the chat
+  // into report mode (Sonnet 5.5: guided questions first, then the report). Each person's last chats show folded below.
+  const esc = WX.esc, $a = (id) => document.getElementById(id);
+  let CHAT = { id: null, mode: 'chat', turns: [] }, PAST = [];
   function md(t) {   // a small markdown: escaped first, links only to this site's own paths
     const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
       .replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, '<a href="$2">$1</a>');
@@ -138,32 +154,66 @@
         const ol = /^\s*\d+\./.test(l), items = [];
         while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, '')); i--;
         out.push(`<${ol ? 'ol' : 'ul'}>${items.map((x) => `<li>${inline(x)}</li>`).join('')}</${ol ? 'ol' : 'ul'}>`);
-      } else if (/^#{1,4}\s+/.test(l)) out.push(`<p><b>${inline(l.replace(/^#+\s+/, ''))}</b></p>`);
+      } else if (/^#{1,2}\s+/.test(l)) out.push(`<h3>${inline(l.replace(/^#+\s+/, ''))}</h3>`);
+      else if (/^#{3,6}\s+/.test(l)) out.push(`<h4>${inline(l.replace(/^#+\s+/, ''))}</h4>`);
+      else if (/^\s*(---|\*\*\*)\s*$/.test(l)) out.push('<hr>');
       else if (l.trim()) out.push(`<p>${inline(l)}</p>`);
     }
     return out.join('');
   }
+  const isReport = (a) => /Data Center report/.test(a);   // a written report ends with that footer line
+  const turnHtml = (t, i) => `<div class="qa"><div class="q">${esc(t.q)}</div><div class="a">${md(t.a)}</div>` +
+    (isReport(t.a) ? `<div class="row" style="margin-top:6px"><span class="space"></span><button class="btn" data-page="${i}">Open as page</button></div>` : '') + '</div>';
+  function drawChat() {
+    $a('askT').innerHTML = CHAT.turns.map(turnHtml).join('');
+    $a('askMode').hidden = CHAT.mode !== 'report';
+    $a('askClear').hidden = !CHAT.turns.length;
+    $a('askQ').placeholder = CHAT.mode === 'report' ? 'Answer the questions, or say go…' : 'Ask about logs, a system or a project, or what changed lately…';
+  }
+  function drawPast() {
+    const list = PAST.filter((c) => c.id !== CHAT.id);
+    $a('askPast').innerHTML = list.length ? '<h3 class="ph">Your last chats</h3>' + list.map((c) => `<details class="pc">
+      <summary><b>${esc(c.title)}</b>${c.mode === 'report' ? '<span class="pill acc">Report</span>' : ''}<span class="space"></span>
+        <span class="muted">${c.turns.length} question${c.turns.length === 1 ? '' : 's'} · ${WX.when(c.updated)}</span></summary>
+      <div class="pcb">${c.turns.map(turnHtml).join('')}<div class="row"><span class="space"></span><button class="btn" data-cont="${c.id}">Continue this chat</button></div></div></details>`).join('') : '';
+  }
+  async function loadPast() { try { PAST = (await WX.api('/api/chats')).chats; } catch (e) { PAST = []; } drawPast(); }
+  function openPage(t) {   // a written report as its own page: print it or save it as PDF
+    const w = window.open('', '_blank'); if (!w) return;
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>Data Center report</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 24px;color:#10212f}
+      table{border-collapse:collapse;margin:8px 0}th,td{text-align:left;padding:5px 10px;border-bottom:1px solid #dde5eb}a{color:#1468a8}code{background:#eef3f6;padding:1px 5px;border-radius:5px}</style>${md(t.a)}`);
+    w.document.close();
+  }
   async function askIt() {
-    const box = document.getElementById('askQ'), go = document.getElementById('askGo'), q = box.value.trim();
+    const box = $a('askQ'), go = $a('askGo'), q = box.value.trim();
     if (!q || go.disabled) return;
     const el = document.createElement('div'); el.className = 'qa';
     el.innerHTML = `<div class="q">${esc(q)}</div><div class="a wait">Thinking…</div>`;
-    document.getElementById('askT').prepend(el);
+    $a('askT').append(el);
     box.value = ''; go.disabled = true;
-    const a = el.querySelector('.a');
     try {
-      const r = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: q, history: HIST.slice(-6) }) });
+      const r = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: q, chat: CHAT.id }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || r.statusText);
-      a.className = 'a'; a.innerHTML = md(j.answer); HIST.push({ q, a: j.answer });
-      document.getElementById('askClear').hidden = false;
-    } catch (e) { a.className = 'a err'; a.textContent = String(e.message || e); box.value = box.value || q; }
+      CHAT.id = j.chat; CHAT.mode = j.mode; CHAT.turns.push({ q, a: j.answer });
+      drawChat(); loadPast();
+    } catch (e) { const a = el.querySelector('.a'); a.className = 'a err'; a.textContent = String(e.message || e); box.value = box.value || q; }
     finally { go.disabled = false; box.focus(); }
   }
-  document.getElementById('askGo').onclick = askIt;
-  document.getElementById('askQ').onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); askIt(); } };
-  document.querySelectorAll('.chip[data-q]').forEach((c) => { c.onclick = () => { const b = document.getElementById('askQ'); b.value = c.dataset.q; b.focus(); }; });
-  document.getElementById('askClear').onclick = () => { HIST.length = 0; document.getElementById('askT').innerHTML = ''; document.getElementById('askClear').hidden = true; };
+  $a('askGo').onclick = askIt;
+  $a('askQ').onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); askIt(); } };
+  document.querySelectorAll('.chip[data-q]').forEach((c) => { c.onclick = () => { $a('askQ').value = c.dataset.q; $a('askQ').focus(); }; });
+  $a('askClear').onclick = () => { CHAT = { id: null, mode: 'chat', turns: [] }; drawChat(); drawPast(); $a('askQ').focus(); };
+  document.querySelector('.ask').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.cont) { const c = PAST.find((x) => x.id === +b.dataset.cont); if (!c) return;
+      CHAT = { id: c.id, mode: c.mode, turns: c.turns.slice() }; drawChat(); drawPast(); $a('askQ').focus(); }
+    else if (b.dataset.page != null) {
+      const inPast = b.closest('.pc'), c = inPast ? PAST.find((x) => x.id === +inPast.querySelector('[data-cont]').dataset.cont) : CHAT;
+      if (c) openPage(c.turns[+b.dataset.page]);
+    }
+  });
+  loadPast();
 
   WX.start('home').then(async (me) => {
     const L = await WX.api('/api/logs');

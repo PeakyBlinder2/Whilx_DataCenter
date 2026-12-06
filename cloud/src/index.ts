@@ -21,7 +21,7 @@ import { engineering } from "./eng";
 import { plans } from "./plans";
 import { perfmodel } from "./perfmodel";
 import { history, record, systemSnap } from "./history";
-import { ask } from "./ask";
+import { ask, chats } from "./ask";
 
 export interface Env {
   ASSETS: Fetcher;
@@ -554,6 +554,7 @@ async function api(req: Request, env: Env, url: URL, me: Me): Promise<Response> 
   const hist = await history(req, env.DB, url, { name: me.name, developer: dev });   // every page's commits (src/history.ts)
   if (hist) return hist;
 
+  if (p === "/api/chats" && req.method === "GET") return chats(env.DB, me.name);                                   // 06.12: one's last chats
   if (p === "/api/ask" && req.method === "POST") return ask(req, env.DB, env.ANTHROPIC_API_KEY, me.name);   // 06.12: the home page assistant
   if (p === "/api/me" && req.method === "GET") {
     const { skin, layout, view_as } = me.profile;
